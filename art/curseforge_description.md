@@ -55,7 +55,9 @@ NeroCoasters needs only Neroland Core. These links with other Nero mods are plan
 
 *Concept art:*
 
-![Concept art: fireworks above a coaster that has just been finished](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/concept/nerocoasters_concept_fireworks.jpg)
+![Fireworks along a coaster that has just been finished](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_17_fireworks.png)
+
+![The Ride Designer: a planned ride with its ratings](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_13_ride_designer_report.png)
 
 ## Good to know
 
