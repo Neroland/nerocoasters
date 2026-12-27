@@ -31,6 +31,7 @@ import za.co.neroland.nerocoasters.block.ShowLightBlock;
 import za.co.neroland.nerocoasters.client.RideSettings.Option;
 import za.co.neroland.nerocoasters.client.mesh.ShowMesh;
 import za.co.neroland.nerocoasters.client.mesh.ViewCone;
+import za.co.neroland.nerocoasters.music.Song;
 import za.co.neroland.nerocoasters.registry.ModSounds;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -53,6 +54,8 @@ final class ShowEffects {
     private static final int AIM = 10;
 
     private static final Map<BlockPos, Shown> FOUND = new HashMap<>();
+    /** The songs of the Ride Speakers that were heard here. */
+    private static final Map<BlockPos, Song> SONGS = new HashMap<>();
     private static final Confetti CONFETTI = new Confetti(5);
     private static @Nullable ClientLevel level;
     private static int next;
@@ -85,6 +88,10 @@ final class ShowEffects {
         }
     }
 
+    static void song(BlockPos pos, Song song) {
+        SONGS.put(pos.immutable(), song);
+    }
+
     private static boolean shows(BlockState state) {
         return state.getBlock() instanceof EffectBlock || state.getBlock() instanceof RideCameraBlock
                 || state.getBlock() instanceof RideGateBlock;
@@ -104,6 +111,7 @@ final class ShowEffects {
         if (minecraft.level != level) {
             level = minecraft.level;
             FOUND.clear();
+            SONGS.clear();
             CONFETTI.clear();
         }
         if (level == null || minecraft.player == null) {
@@ -245,7 +253,7 @@ final class ShowEffects {
         return (random.nextDouble() * 2 - 1) * much;
     }
 
-    /** One tune at every signal; choosing another one plays a taste of it. */
+    /** One tune, or the song it was given, at every signal; choosing another one plays a taste of it. */
     private static void speak(ClientLevel level, BlockPos pos, Shown shown, BlockState before, BlockState now, boolean begins,
             boolean near) {
         int tune = now.getValue(RideSpeakerBlock.TUNE);
@@ -257,21 +265,44 @@ final class ShowEffects {
         if (shown.tune < 0) {
             return;
         }
-        Vec at = middle(pos);
+        if (shown.tune == RideSpeakerBlock.SONG) {
+            sing(level, pos, shown, now, near);
+            return;
+        }
         for (Tunes.Note note : Tunes.of(shown.tune)) {
             if (note.tick() != shown.beat) {
                 continue;
             }
             sound(level, pos, ModSounds.tune(shown.tune), 2, note.pitch());
             if (near) {
-                Vec from = at.plus(vec(facing(now)).times(0.7));
-                level.addParticle(ParticleTypes.NOTE, from.x(), from.y() + 0.2, from.z(), note.key() / 24.0, 0, 0);
+                floats(level, pos, now, note.key());
             }
         }
         shown.beat++;
         if (shown.beat > Math.min(shown.until, Tunes.length(shown.tune))) {
             shown.tune = -1;
         }
+    }
+
+    /** One tick of the song a speaker was given. */
+    private static void sing(ClientLevel level, BlockPos pos, Shown shown, BlockState now, boolean near) {
+        Song song = SONGS.getOrDefault(pos, Song.NONE);
+        for (int note : song.at(shown.beat, false)) {
+            sound(level, pos, BoardMusic.sound(note), 2 * Song.loud(note), BoardMusic.pitch(note));
+            if (near) {
+                floats(level, pos, now, Song.key(note) % 25);
+            }
+        }
+        shown.beat++;
+        if (shown.beat > Math.min(shown.until, song.to())) {
+            shown.tune = -1;
+        }
+    }
+
+    /** A note out of a speaker. */
+    private static void floats(ClientLevel level, BlockPos pos, BlockState now, int key) {
+        Vec from = middle(pos).plus(vec(facing(now)).times(0.7));
+        level.addParticle(ParticleTypes.NOTE, from.x(), from.y() + 0.2, from.z(), key / 24.0, 0, 0);
     }
 
     /** Whole blocks from a light to the first thing that stops it. */

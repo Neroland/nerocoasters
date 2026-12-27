@@ -6,20 +6,26 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.compat.MusicDisk;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.design.PlanCode;
 import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.flat.FlatKind;
+import za.co.neroland.nerocoasters.music.Music;
+import za.co.neroland.nerocoasters.music.SongReader;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.TestRun;
@@ -36,7 +42,8 @@ import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
 /**
- * A Control Desk's readings and buttons for the ride with the nearest station or base. It holds no items. Anybody may read it;
+ * A Control Desk's readings and buttons for the ride with the nearest station or base. It keeps no items: a disk
+ * put in for its song goes back to whoever put it there. Anybody may read it;
  * a button only does something for a player who may run or change the ride, and the server checks that on every press.
  * Nothing here says who the ride belongs to or who is riding; only its owner sees who else may run it.
  */
@@ -100,7 +107,17 @@ public class DeskMenu extends AbstractContainerMenu {
     /** For a flat ride the number of its {@link FlatKind} plus one, and its size; 0 for a coaster. */
     public static final int FLAT = RUNNABLE + 9;
     public static final int FLAT_SIZE = RUNNABLE + 10;
-    public static final int DATA = RUNNABLE + 11;
+    public static final int PHOTO_PRICE = RUNNABLE + 11;
+    /** The credits guests paid; two values. */
+    public static final int TAKINGS = RUNNABLE + 12;
+    /** The choice of {@link Music}. */
+    public static final int MUSIC = RUNNABLE + 14;
+    /** The song in the ride: its notes, 0 while there is none, and its length. */
+    public static final int SONG_NOTES = RUNNABLE + 15;
+    public static final int SONG_SECONDS = RUNNABLE + 16;
+    /** What came of the last copy at this desk: a {@link SongReader.Said} by its number plus one. */
+    public static final int SONG_SAID = RUNNABLE + 17;
+    public static final int DATA = RUNNABLE + 18;
 
     public static final int BUTTON_SEND = 0;
     public static final int BUTTON_OPEN = 1;
@@ -120,9 +137,22 @@ public class DeskMenu extends AbstractContainerMenu {
     public static final int BUTTON_EVERY = 67;
     static final int[] EVERY_STEPS = {-30, -5, 5, 30};
     public static final int BUTTON_MOBS = 71;
+    /** From here, a button for each of {@link #PRICE_STEPS}, for the price of a photo. */
+    public static final int BUTTON_PHOTO_PRICE = 72;
+    /** From here, a button for each choice of {@link Music}, and one that copies the song of the disk. */
+    public static final int BUTTON_MUSIC = 85;
+    public static final int BUTTON_COPY = BUTTON_MUSIC + Music.CHOICES;
     /** From here, one for each player on the list, by the number the server gave them. */
     public static final int BUTTON_REMOVE = 100;
     public static final int BUTTON_ADD = BUTTON_REMOVE + DeskPeople.MOST;
+
+    /** Where the slot for a disk and the player's own slots are; all of them only on the music page. */
+    public static final int DISK_X = 9;
+    public static final int DISK_Y = 115;
+    public static final int INVENTORY_X = 48;
+    public static final int INVENTORY_Y = 144;
+    public static final int HOTBAR_Y = 202;
+    private static final int CELL = 18;
 
     private static final double REACH_BUFFER = 4.0;
     /** How often the names are looked up again. */
@@ -137,23 +167,64 @@ public class DeskMenu extends AbstractContainerMenu {
     /** The last words sent, on the client the last ones that came. */
     private RidePayloads.@Nullable DeskInfo info;
     private long lookAt;
+    private final Container disk = new SimpleContainer(1);
+    /** Client only: whether the slots are shown. */
+    private boolean music;
 
     /** The client's menu. */
     public DeskMenu(int containerId, Inventory inventory) {
-        this(containerId, BlockPos.ZERO, new SimpleContainerData(DATA), null);
+        this(containerId, inventory, BlockPos.ZERO, new SimpleContainerData(DATA), null);
     }
 
-    private DeskMenu(int containerId, BlockPos pos, ContainerData data, @Nullable ServerPlayer viewer) {
+    private DeskMenu(int containerId, Inventory inventory, BlockPos pos, ContainerData data, @Nullable ServerPlayer viewer) {
         super(ModMenus.DESK.get(), containerId);
         this.pos = pos;
         this.data = data;
         this.viewer = viewer;
+        addSlot(new Slot(disk, 0, DISK_X, DISK_Y, Slot.Section.CONTAINER) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return MusicDisk.is(stack);
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+
+            @Override
+            public boolean isActive() {
+                return music;
+            }
+        });
+        for (int slot = 9; slot < 36; slot++) {
+            addSlot(new Slot(inventory, slot, INVENTORY_X + slot % 9 * CELL, INVENTORY_Y + (slot / 9 - 1) * CELL,
+                    Slot.Section.INVENTORY) {
+                @Override
+                public boolean isActive() {
+                    return music;
+                }
+            });
+        }
+        for (int slot = 0; slot < 9; slot++) {
+            addSlot(new Slot(inventory, slot, INVENTORY_X + slot * CELL, HOTBAR_Y, Slot.Section.HOTBAR) {
+                @Override
+                public boolean isActive() {
+                    return music;
+                }
+            });
+        }
         addDataSlots(data);
+    }
+
+    /** Client only: shows or hides the slots. */
+    public void showMusic(boolean shown) {
+        music = shown;
     }
 
     public static void open(ServerLevel level, BlockPos pos, ServerPlayer player) {
         BlockPos at = pos.immutable();
-        MenuOpener.open(player, new SimpleMenuProvider((id, inventory, viewer) -> new DeskMenu(id, at,
+        MenuOpener.open(player, new SimpleMenuProvider((id, inventory, viewer) -> new DeskMenu(id, inventory, at,
                 new Readings(level, at, player), player), Component.translatable("nerocoasters.desk.title")));
     }
 
@@ -165,6 +236,7 @@ public class DeskMenu extends AbstractContainerMenu {
         private final ServerPlayer player;
         private int[] values = new int[DATA];
         private long readAt = Long.MIN_VALUE;
+        private int said;
 
         Readings(ServerLevel level, BlockPos pos, ServerPlayer player) {
             this.level = level;
@@ -177,6 +249,7 @@ public class DeskMenu extends AbstractContainerMenu {
             if (readAt != level.getGameTime()) {
                 readAt = level.getGameTime();
                 values = read(level, pos, player);
+                values[SONG_SAID] = said;
             }
             return values[index];
         }
@@ -217,10 +290,15 @@ public class DeskMenu extends AbstractContainerMenu {
         Park park = ride.park();
         out[MOST_PRICE] = mostPrice();
         out[PRICE] = Math.min(park.price(), out[MOST_PRICE]);
+        out[PHOTO_PRICE] = Math.min(park.photoPrice(), out[MOST_PRICE]);
         out[EVERY] = park.every();
         out[MOBS] = park.mobs() ? 1 : 0;
         two(out, RUNS, park.runs());
         two(out, GUESTS, park.guests());
+        two(out, TAKINGS, park.takings());
+        out[MUSIC] = ride.music().choice();
+        out[SONG_NOTES] = ride.music().song().size();
+        out[SONG_SECONDS] = ride.music().song().seconds();
         out[FAMILY] = ride.livery().family().ordinal();
         for (Livery.Coat coat : Livery.Coat.values()) {
             out[PAINT + coat.ordinal()] = ride.livery().paint(coat);
@@ -342,6 +420,11 @@ public class DeskMenu extends AbstractContainerMenu {
         return button(BUTTON_PRICE, PRICE_STEPS, step);
     }
 
+    /** The button that changes the price of a photo by {@code step}, one of {@link #PRICE_STEPS}; -1 for any other. */
+    public static int photoPrice(int step) {
+        return button(BUTTON_PHOTO_PRICE, PRICE_STEPS, step);
+    }
+
     /** The button that changes the seconds between trains by {@code step}, one of {@link #EVERY_STEPS}. */
     public static int every(int step) {
         return button(BUTTON_EVERY, EVERY_STEPS, step);
@@ -361,8 +444,12 @@ public class DeskMenu extends AbstractContainerMenu {
         return switch (button) {
             case BUTTON_SEND, BUTTON_OPEN, BUTTON_STOP, BUTTON_DISPATCH, BUTTON_STORE, BUTTON_BRING_BACK, BUTTON_MOBS -> true;
             default -> button >= BUTTON_PRICE && button < BUTTON_PRICE + PRICE_STEPS.length
-                    || button >= BUTTON_EVERY && button < BUTTON_EVERY + EVERY_STEPS.length;
+                    || button >= BUTTON_EVERY && button < BUTTON_EVERY + EVERY_STEPS.length || pricesPhotos(button);
         };
+    }
+
+    private static boolean pricesPhotos(int button) {
+        return button >= BUTTON_PHOTO_PRICE && button < BUTTON_PHOTO_PRICE + PRICE_STEPS.length;
     }
 
     /** The price or the seconds after {@code button}; {@code now} for a button that is no step. */
@@ -399,9 +486,15 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_MORE_TRAINS -> value(TRAINS) > 0 && value(TRAINS) < value(MOST_TRAINS);
             case BUTTON_STORE -> is(TRANSFER) && (is(STORING) || value(TRAINS) - value(STORED) > 1);
             case BUTTON_BRING_BACK -> value(STORED) > 0;
+            case BUTTON_MUSIC + Music.SONG -> value(SONG_NOTES) > 0;
+            case BUTTON_COPY -> !disk.getItem(0).isEmpty();
             default -> {
                 if (button >= BUTTON_PRICE && button < BUTTON_PRICE + PRICE_STEPS.length) {
                     yield stepped(button, value(PRICE), BUTTON_PRICE, PRICE_STEPS, 0, value(MOST_PRICE)) != value(PRICE);
+                }
+                if (pricesPhotos(button)) {
+                    yield stepped(button, value(PHOTO_PRICE), BUTTON_PHOTO_PRICE, PRICE_STEPS, 0, value(MOST_PRICE))
+                            != value(PHOTO_PRICE);
                 }
                 yield button < BUTTON_EVERY || button >= BUTTON_EVERY + EVERY_STEPS.length || stepped(button, value(EVERY),
                         BUTTON_EVERY, EVERY_STEPS, Park.SHORTEST, Park.LONGEST) != value(EVERY);
@@ -411,7 +504,41 @@ public class DeskMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        ItemStack stack = slot.getItem();
+        ItemStack before = stack.copy();
+        // From the disk's slot to the player, and from the player to it.
+        if (stack.isEmpty() || !(index == 0 ? moveItemStackTo(stack, 1, slots.size(), true)
+                : moveItemStackTo(stack, 0, 1, false))) {
+            return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        return before;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (player instanceof ServerPlayer) {
+            clearContainer(player, disk);
+        }
+    }
+
+    /** Copies the notes of the disk into the ride; the disk stays where it is. */
+    private boolean copy(RideStore store, Ride ride) {
+        SongReader.Result read = MusicDisk.read(disk.getItem(0));
+        if (data instanceof Readings readings) {
+            readings.said = read.said().ordinal() + 1;
+        }
+        if (read.song().size() == 0) {
+            return false;
+        }
+        store.setMusic(ride, ride.music().with(read.song()));
+        return true;
     }
 
     @Override
@@ -443,11 +570,7 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_SEND -> {
                 return run.send();
             }
-            case BUTTON_OPEN -> {
-                store.setOpen(ride, !ride.open());
-                // The player decided; no test lap opens it later.
-                store.setWorks(ride, ride.works().withReopen(false));
-            }
+            case BUTTON_OPEN -> TrackWork.setOpen(level, ride, !ride.open());
             // Works with riders aboard too: that is what it is for.
             case BUTTON_STOP -> run.halt(!run.halted());
             case BUTTON_DISPATCH -> store.setDispatch(ride, ride.dispatch().next());
@@ -466,16 +589,26 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_BRING_BACK -> {
                 return TrackWork.bringBack(level, ride, sp);
             }
+            case BUTTON_COPY -> {
+                return copy(store, ride);
+            }
             case BUTTON_MOBS -> store.setPark(ride, ride.park().withMobs(!ride.park().mobs()));
             default -> {
                 if (runs(id)) {
                     Park park = ride.park();
                     int most = mostPrice();
-                    // With tickets switched off on the server the price stays as it was.
-                    store.setPark(ride, id >= BUTTON_EVERY
+                    // With tickets switched off on the server the prices stay as they were.
+                    store.setPark(ride, pricesPhotos(id)
+                            ? most == 0 ? park : park.withPhotoPrice(stepped(id, Math.min(park.photoPrice(), most),
+                                    BUTTON_PHOTO_PRICE, PRICE_STEPS, 0, most))
+                            : id >= BUTTON_EVERY
                             ? park.withEvery(stepped(id, park.every(), BUTTON_EVERY, EVERY_STEPS, Park.SHORTEST, Park.LONGEST))
                             : most == 0 ? park : park.withPrice(stepped(id, Math.min(park.price(), most), BUTTON_PRICE,
                                     PRICE_STEPS, 0, most)));
+                    return true;
+                }
+                if (id >= BUTTON_MUSIC && id < BUTTON_COPY) {
+                    store.setMusic(ride, ride.music().with(id - BUTTON_MUSIC));
                     return true;
                 }
                 if (id >= BUTTON_REMOVE) {

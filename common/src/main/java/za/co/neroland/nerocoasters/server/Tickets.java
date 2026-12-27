@@ -11,13 +11,15 @@ import za.co.neroland.nerolandcore.economy.CurrencyApi;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.TicketBook;
 
 /**
  * What a seat costs and who has a ticket. A guest agrees to the price at the gate or at a car, and pays the ride's owner
- * when the train leaves with them in it. Server thread only, memory only; it tells nobody but the guest and logs
- * nothing.
+ * when the train leaves with them in it. A photo is paid for when they take it at a Photo Booth. Server thread only,
+ * memory only; it tells nobody but the guest and logs nothing.
  */
 public final class Tickets {
 
@@ -29,14 +31,31 @@ public final class Tickets {
 
     /** What {@code ride} asks of a guest; 0 while nobody can be paid. */
     public static int price(Ride ride) {
+        return asked(ride, ride.park().price());
+    }
+
+    /** What {@code ride} asks of a guest for a photo; 0 while nobody can be paid. */
+    static int photoPrice(Ride ride) {
+        return asked(ride, ride.park().photoPrice());
+    }
+
+    private static int asked(Ride ride, int price) {
         return ride.owner() == null || !NeroCoastersConfig.ticketsEnabled() || !CurrencyApi.hasRealProvider() ? 0
-                : Math.min(ride.park().price(), NeroCoastersConfig.maxTicketPrice());
+                : Math.min(price, NeroCoastersConfig.maxTicketPrice());
     }
 
     /** What a seat costs {@code player}: whoever runs the ride and creative builders sit for free. */
     static int price(ServerPlayer player, Ride ride) {
-        int price = price(ride);
-        return price == 0 || player.hasInfiniteMaterials() || TrackWork.mayRun(player, ride) ? 0 : price;
+        return free(player, ride) ? 0 : price(ride);
+    }
+
+    /** What a photo costs {@code player}, by the same rule. */
+    static int photoPrice(ServerPlayer player, Ride ride) {
+        return free(player, ride) ? 0 : photoPrice(ride);
+    }
+
+    private static boolean free(ServerPlayer player, Ride ride) {
+        return player.hasInfiniteMaterials() || TrackWork.mayRun(player, ride);
     }
 
     /** Whether {@code player} may take a seat now without another ticket. */
@@ -70,7 +89,7 @@ public final class Tickets {
     }
 
     /** The train leaves with {@code player}: they pay the owner. False when they have to get off. */
-    static boolean pay(ServerPlayer player, Ride ride) {
+    static boolean pay(ServerPlayer player, RideStore store, Ride ride) {
         int price = price(player, ride);
         if (price == 0) {
             return true;
@@ -82,12 +101,31 @@ public final class Tickets {
         }
         int amount = Math.min(price, ticket.price());
         BOOK.use(player.getUUID());
-        if (!CurrencyApi.transfer(player.getUUID(), ride.owner(), CoreCurrencies.CREDITS, amount,
-                NeroCoastersCommon.MOD_ID, "ride_ticket")) {
+        if (!transfer(player, store, ride, amount, "ride_ticket")) {
             say(player, "too_poor", amount);
             return false;
         }
         say(player, "paid", amount);
+        CoasterMilestones.record(player.level().getServer(), ride.owner(), CoasterMilestones.FIRST_TICKET_SOLD);
+        return true;
+    }
+
+    /** {@code player} takes a photo of {@code ride} for {@code price}. False when they cannot pay. */
+    static boolean payPhoto(ServerPlayer player, RideStore store, Ride ride, int price) {
+        if (!transfer(player, store, ride, price, "ride_photo")) {
+            say(player, "photo_too_poor", price);
+            return false;
+        }
+        say(player, "photo_paid", price);
+        return true;
+    }
+
+    private static boolean transfer(ServerPlayer player, RideStore store, Ride ride, int amount, String reason) {
+        if (!CurrencyApi.transfer(player.getUUID(), ride.owner(), CoreCurrencies.CREDITS, amount,
+                NeroCoastersCommon.MOD_ID, reason)) {
+            return false;
+        }
+        store.setPark(ride, ride.park().withPaid(amount));
         return true;
     }
 

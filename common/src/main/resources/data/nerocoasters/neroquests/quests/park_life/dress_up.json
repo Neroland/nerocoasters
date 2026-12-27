@@ -1,0 +1,42 @@
+{
+  "title": "quest.nerocoasters.park_life.dress_up.title",
+  "description": "quest.nerocoasters.park_life.dress_up.desc",
+  "icon": "nerocoasters:entrance_gate",
+  "prerequisites": [
+    "nerocoasters:park_life/first_ride"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:entrance_gate",
+      "count": 1
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:ride_sign",
+      "count": 1
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:queue_fence",
+      "count": 8
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:show_light",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 100
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:confetti_cannon",
+      "count": 1
+    }
+  ],
+  "scope": "player"
+}

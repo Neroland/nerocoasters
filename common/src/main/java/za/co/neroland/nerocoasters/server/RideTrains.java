@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +14,8 @@ import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TrainMotion;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
+import za.co.neroland.nerocoasters.progression.GuestCount;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -55,6 +58,10 @@ final class RideTrains implements Runner {
         private int waited;
         /** Whether it left a station and has not come to the next. */
         private boolean out;
+        /** What its guests went through since then. */
+        private boolean launched;
+        private boolean upsideDown;
+        private boolean fast;
 
         private Crew(Traffic.Train train) {
             this.train = train;
@@ -242,6 +249,9 @@ final class RideTrains implements Runner {
         for (Crew crew : crews) {
             changed |= crew.train.takeChanged();
             place(crew);
+            if (crew.out) {
+                feel(crew);
+            }
             if (crew.out && crew.train.state() == TrainState.BOARDING) {
                 arrive(crew);
             }
@@ -325,7 +335,7 @@ final class RideTrains implements Runner {
         }
         boolean taken = crew.aboard() > 0;
         for (ServerPlayer player : crew.players()) {
-            if (!Tickets.pay(player, ride)) {
+            if (!Tickets.pay(player, RideStore.get(level), ride)) {
                 player.stopRiding();
             }
         }
@@ -335,9 +345,13 @@ final class RideTrains implements Runner {
             return false;
         }
         crew.out = true;
+        crew.launched = false;
+        crew.upsideDown = false;
+        crew.fast = false;
         int guests = crew.players().size();
         if (guests > 0) {
             RideStore.get(level).setPark(ride, ride.park().withRun(guests));
+            GuestCount.left(level, guests);
         }
         return true;
     }
@@ -347,9 +361,33 @@ final class RideTrains implements Runner {
         crew.out = false;
         crew.cars.forEach(MobRiders::off);
         for (ServerPlayer player : crew.players()) {
+            rode(crew, player);
             if (!Tickets.covered(player, ride)) {
                 player.stopRiding();
             }
+        }
+    }
+
+    /** Takes note of what the train does now. */
+    private void feel(Crew crew) {
+        TrainMotion motion = crew.train.motion();
+        crew.launched |= motion.touches(track.path(), track.forces(), Section.LAUNCH);
+        crew.upsideDown |= places.up(motion.distance).y() < CoasterMilestones.UPSIDE_DOWN;
+        crew.fast |= Math.abs(motion.speed) >= CoasterMilestones.FAST;
+    }
+
+    /** {@code player} came round with {@code crew}. */
+    private void rode(Crew crew, ServerPlayer player) {
+        MinecraftServer server = level.getServer();
+        CoasterMilestones.record(server, player.getUUID(), CoasterMilestones.FIRST_RIDE);
+        if (crew.launched) {
+            CoasterMilestones.record(server, player.getUUID(), CoasterMilestones.FIRST_LAUNCH);
+        }
+        if (crew.upsideDown) {
+            CoasterMilestones.record(server, player.getUUID(), CoasterMilestones.FIRST_INVERSION);
+        }
+        if (crew.fast) {
+            CoasterMilestones.record(server, player.getUUID(), CoasterMilestones.HUNDRED_KMH);
         }
     }
 
@@ -556,7 +594,7 @@ final class RideTrains implements Runner {
             Traffic.Train train = crew.train;
             TrainMotion motion = train.motion();
             runs.add(new RidePayloads.Run(train.number(), state(train), motion.distance, motion.speed, motion.turns,
-                    train.stopAt()));
+                    train.stopAt(), train.out()));
         }
         List<RidePayloads.Move> moves = new ArrayList<>();
         for (Traffic.Moving moving : traffic.movers()) {

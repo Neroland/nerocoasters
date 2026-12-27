@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:steel_car",
+  "tier": "bronze",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:first_ride"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.all_aboard.title",
+  "description": "trophy.nerocoasters.all_aboard.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 10
+}

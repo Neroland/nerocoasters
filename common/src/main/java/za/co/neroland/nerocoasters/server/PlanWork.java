@@ -448,7 +448,8 @@ public final class PlanWork {
                 known = null;
                 return;
             }
-            working = CompletableFuture.supplyAsync(() -> work(plan), Util.backgroundExecutor());
+            double gravity = run.gravity();
+            working = CompletableFuture.supplyAsync(() -> work(plan, gravity), Util.backgroundExecutor());
         }
         if (sums != null && !stale) {
             look(sums);
@@ -474,10 +475,10 @@ public final class PlanWork {
         unseen.clear();
     }
 
-    private static Sums work(RidePlan plan) {
+    private static Sums work(RidePlan plan, double gravity) {
         PlanReport report = null;
         try {
-            report = PlanReport.of(plan, 1);
+            report = PlanReport.of(plan, gravity);
         } catch (RuntimeException e) {
             // The blocks of the plan are known without it; the screen shows no numbers.
             NeroCoastersTelemetry.captureHandledException(e, "designer", "report");
@@ -739,7 +740,7 @@ public final class PlanWork {
         sent = true;
         send(to, new RidePayloads.PlanSync(ride.id(), now.plan().closed(), now.plan().nodes(),
                 report == null ? new short[0] : report.lean(), now.supports(), report == null ? new short[0] : report.seat(),
-                stalled, now.blocked(), now.plan().cars(), 1, now.plan().livery()));
+                stalled, now.blocked(), now.plan().cars(), (float) run.gravity(), now.plan().livery()));
     }
 
     private RidePayloads.PlanSync nothing() {

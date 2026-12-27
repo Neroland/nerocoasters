@@ -37,7 +37,7 @@ A ride needs Neroland energy to run.
 ![A Power Inlet](images/first-ride-power-inlet.png) ![A Power Inlet with power](images/first-ride-power-inlet-lit.png)
 
 The **Power Inlet** feeds the nearest ride, up to 16 blocks from its station's Track Node or a flat ride's base. Give it
-energy from any Neroland energy source or cable. Its lens lights up while it has power.
+energy from any Neroland energy source or cable, also from [other Nero mods](Other-Nero-Mods.md#power). Its lens lights up while it has power.
 
 ![A Ride Generator](images/first-ride-ride-generator.png) ![A Ride Generator burning](images/first-ride-ride-generator-lit.png)
 
@@ -86,4 +86,5 @@ one run through it.
 
 ## Other worlds
 
-A ride uses the gravity of the world it stands in.
+A ride uses the gravity of the world it stands in. With Nerospace that makes a difference: see
+[Other Nero mods](Other-Nero-Mods.md#other-worlds).

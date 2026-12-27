@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:ride_photo",
+  "tier": "bronze",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:first_photo"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.smile_please.title",
+  "description": "trophy.nerocoasters.smile_please.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 30
+}

@@ -7,7 +7,7 @@ block, and a Builder Cart puts the ride up behind it.
 
 | | Ride | What it does |
 |-|------|--------------|
-| ![Carousel](images/carousel.png) | Carousel | Pairs of mounts go round and gently up and down to an organ tune. For everybody. |
+| ![Carousel](images/carousel.png) | Carousel | Pairs of mounts go round and gently up and down to an organ tune, or to [any other music](Control-Desk.md#the-music-tab). For everybody. |
 | ![Sky Wheel](images/sky-wheel.png) | Sky Wheel | A tall wheel with cabins for four. The best view of your park. |
 | ![Star Flyer](images/star-flyer.png) | Star Flyer | Double chairs on chains rise up a mast and swing far out as they turn. |
 | ![Drop Tower](images/drop-tower.png) | Drop Tower | Sixteen seats climb a mast, wait at the top, and fall. Magnets catch them. |

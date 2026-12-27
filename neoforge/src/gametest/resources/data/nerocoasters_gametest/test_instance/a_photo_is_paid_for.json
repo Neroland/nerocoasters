@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "nerocoasters_gametest:a_photo_is_paid_for",
+  "environment": "nerocoasters_gametest:bank",
+  "structure": "nerocoasters_gametest:ride_field",
+  "max_ticks": 4000
+}

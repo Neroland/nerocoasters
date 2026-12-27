@@ -32,6 +32,7 @@ Coasters are not for every stomach. These settings change only what you see, and
 | Softer roll | Off | Curves and banks tilt your view only half as much. |
 | Wider view at speed | On | Your view gets a little wider the faster you go. |
 | Reduced effects | Off | Flames, lights and other [effects](Sensors-and-Effects.md) are dim and steady. |
+| Ride music | 100% | How loud you hear the [music on board](Control-Desk.md#the-music-tab), in steps of 25%. 0% is silent. |
 
 If riding makes you feel unwell, try Level horizon first and switch Wider view at speed off.
 

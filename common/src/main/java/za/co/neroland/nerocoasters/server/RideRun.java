@@ -19,11 +19,13 @@ import za.co.neroland.nerocoasters.design.Part;
 import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.music.Music;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.Rating;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TestRun;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -47,6 +49,9 @@ public final class RideRun {
     private static final int SYNC_EVERY = 10;
     private static final int PAINT_EVERY = 4;
     private static final int LOOK_EVERY = 20;
+    /** How often the world is asked for its gravity, and the smallest change that counts. */
+    private static final int WEIGH_EVERY = 100;
+    private static final double SAME = 0.005;
     /** How much further than their view distance a player may be from a ride they are still shown. */
     private static final int SLACK = 16;
 
@@ -61,6 +66,8 @@ public final class RideRun {
     /** Its trains or cabins while somebody is near and they can run; else null. */
     private @Nullable Runner runner;
     private boolean halted;
+    /** Whether its owner was told of as the builder of a ride that works. */
+    private boolean credited;
     private int clock;
     /** Whether blocks were laid or broke since the viewers were told. */
     private boolean untold;
@@ -73,8 +80,15 @@ public final class RideRun {
     private final BuildRun build;
     private List<RidePower.Inlet> inlets = List.of();
     private final Set<ServerPlayer> viewers = new HashSet<>();
+    /** What the viewers know of its music. */
+    private Music toldMusic = Music.NONE;
     private Vec low = Vec.ZERO;
     private Vec high = Vec.ZERO;
+    /** The share of Earth's gravity it runs with, and what the world said last. */
+    private double gravity;
+    private double weighed;
+    /** The track is being worked out for another gravity: until then nothing leaves. */
+    private boolean reweighing;
     /** How it feels; null until somebody asks. */
     private @Nullable Rating rating;
 
@@ -82,6 +96,8 @@ public final class RideRun {
         this.level = level;
         this.ride = ride;
         this.clock = ride.id();
+        this.weighed = weigh();
+        this.gravity = weighed;
         this.plan = new PlanWork(level, ride, this);
         this.build = new BuildRun(level, ride, this);
     }
@@ -139,7 +155,7 @@ public final class RideRun {
 
     /** Whether a train stands ready in a station and nothing keeps it there. */
     public boolean ready() {
-        return runner != null && status().well() && ride.broken().isEmpty() && runner.ready();
+        return runner != null && settled() && status().well() && ride.broken().isEmpty() && runner.ready();
     }
 
     public boolean halted() {
@@ -335,12 +351,14 @@ public final class RideRun {
 
     void tick() {
         clock++;
+        gravitate();
         // Every tick: a client that saw another world in between has forgotten the ride and needs all of it again.
         viewers.removeIf(player -> player.isRemoved() || player.level() != level);
         if (clock % LOOK_EVERY == 0) {
             look();
         }
         rework();
+        reweighing &= !settled();
         plan.tick();
         build.tick();
         boolean building = BuildRun.building(ride);
@@ -366,13 +384,34 @@ public final class RideRun {
             rest();
         }
         if (runner == null) {
-            runner = flat != null ? new FlatRun(level, ride, flat, inlets)
+            runner = flat != null ? new FlatRun(level, ride, flat, gravity, inlets)
                     : new RideTrains(level, ride, track, places, inlets);
+        }
+        if (reweighing) {
+            return;
         }
         runner.tick(inlets, halted || !ride.broken().isEmpty(),
                 track == null || track.test() == null || track.test().finished());
+        if (!credited && clock % LOOK_EVERY == 0) {
+            credit();
+        }
         if (runner.takeChanged() || clock % SYNC_EVERY == 0 && runner.moving()) {
             sendTrains(viewers);
+        }
+    }
+
+    /** The ride works: a milestone of whoever owns it, and another when they have a whole park. */
+    private void credit() {
+        if (ride.owner() == null || ride.show() || !ride.broken().isEmpty() || !status().well()) {
+            return;
+        }
+        credited = true;
+        CoasterMilestones.record(level.getServer(), ride.owner(), CoasterMilestones.FIRST_RIDE_BUILT);
+        long whole = RideStore.get(level).ownedBy(ride.owner()).stream()
+                .filter(other -> other.broken().isEmpty() && (other.flat() != null || other.closed() && other.cars() > 0))
+                .count();
+        if (whole >= CoasterMilestones.BIG_PARK_RIDES) {
+            CoasterMilestones.record(level.getServer(), ride.owner(), CoasterMilestones.BIG_PARK);
         }
     }
 
@@ -383,6 +422,44 @@ public final class RideRun {
             runner = null;
             sendTrains(viewers);
         }
+    }
+
+    // ---- the world --------------------------------------------------------------------------------------------
+
+    /** The share of Earth's gravity the ride runs with. */
+    public double gravity() {
+        return gravity;
+    }
+
+    /** Asks the world now and then, and follows it once nobody is out on the ride: nothing jumps under a rider. */
+    private void gravitate() {
+        if (clock % WEIGH_EVERY == 0) {
+            weighed = weigh();
+        }
+        if (Math.abs(weighed - gravity) > SAME && !busy()) {
+            gravity = weighed;
+            stale = true;
+            reweighing = true;
+            plan.changed();
+        }
+    }
+
+    /** Rounded as the viewers get it, so their sums are the same. */
+    private double weigh() {
+        BlockPos at = home();
+        return at == null ? 1 : (float) WorldGravity.at(level, at);
+    }
+
+    /** Its station or base; null while it has no place. */
+    private @Nullable BlockPos home() {
+        Flat flat = ride.flat();
+        if (flat != null) {
+            return Ride.pos(flat.base());
+        }
+        RidePlan drawn = ride.works().plan();
+        List<TrackNode> nodes = ride.nodes().isEmpty() && drawn != null ? drawn.nodes() : ride.nodes();
+        return nodes.stream().filter(node -> node.section() == Section.STATION).findFirst()
+                .or(() -> nodes.stream().findFirst()).map(Ride::at).orElse(null);
     }
 
     // ---- the track --------------------------------------------------------------------------------------------
@@ -406,7 +483,7 @@ public final class RideRun {
             stale = false;
             List<TrackNode> nodes = ride.nodes();
             boolean closed = ride.closed();
-            RideForces forces = ride.forces(1);
+            RideForces forces = ride.forces(gravity);
             planning = CompletableFuture.supplyAsync(() -> work(nodes, closed, forces), Util.backgroundExecutor());
         }
     }
@@ -487,6 +564,10 @@ public final class RideRun {
             moved = false;
             measure();
         }
+        if (!toldMusic.equals(ride.music())) {
+            toldMusic = ride.music();
+            sendMusic(viewers);
+        }
         List<ServerPlayer> fresh = new ArrayList<>();
         double reach = level.getServer().getPlayerList().getViewDistance() * 16.0;
         for (ServerPlayer player : level.players()) {
@@ -508,6 +589,9 @@ public final class RideRun {
             viewers.addAll(fresh);
             sendTrack(fresh);
             sendTrains(fresh);
+            if (toldMusic.choice() != Music.OWN) {
+                sendMusic(fresh);
+            }
             plan.greet(fresh);
             build.greet(fresh);
         }
@@ -553,12 +637,19 @@ public final class RideRun {
         sendTrack(viewers);
     }
 
+    private void sendMusic(Iterable<ServerPlayer> to) {
+        RidePayloads.RideMusic sync = new RidePayloads.RideMusic(ride.id(), toldMusic.heard());
+        for (ServerPlayer player : to) {
+            CoasterNetwork.send(player, sync);
+        }
+    }
+
     private void sendTrack(Iterable<ServerPlayer> to) {
         // A ride that is only a plan has no track to send yet, but its plan and its cart need a ride to belong to.
         RidePayloads.RideSync sync = new RidePayloads.RideSync(ride.id(), ride.closed(), ride.nodes(),
                 track == null ? new short[0] : track.lean(), ride.works().supports(), List.copyOf(ride.broken()),
                 ride.works().building(), track == null ? 1 : track.forces().cars(),
-                track == null && ride.flat() == null ? 1 : (float) (ride.forces(1).gravity() / RideForces.EARTH),
+                (float) (track == null ? gravity : track.forces().gravity() / RideForces.EARTH),
                 ride.livery(), ride.flat());
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);

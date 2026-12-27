@@ -94,7 +94,7 @@ public final class RidePower {
     }
 
     /** The first block of a ride's station, or the base of a flat ride; null while it has neither. */
-    static @Nullable BlockPos home(Ride ride) {
+    public static @Nullable BlockPos home(Ride ride) {
         if (ride.flat() != null) {
             return Ride.pos(ride.flat().base());
         }

@@ -9,6 +9,11 @@ plugins {
     id("za.co.neroland.fabric")
 }
 
+// Nerospace, compileOnly against its public API (compat/nerospace); never shipped or required.
+dependencies {
+    nerolandNode.siblingCompileOnly("nerospace", rootProject.property("nerospace_version").toString())
+}
+
 // Client game test harness (Fabric API fabric-client-gametest-api-v1) - the 26.4.1 Fabric cell only.
 // A separate `gametest` source set (fabric/src/gametest, its own fabric.mod.json) that Loom runs as a second mod in
 // the `runClientGameTest` task. It is never part of sourceSets.main, so nothing here reaches the shipped jar.

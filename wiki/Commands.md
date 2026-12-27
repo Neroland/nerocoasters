@@ -16,7 +16,7 @@ Every command of the server starts with `/nerocoasters`.
 
 ## What the export holds
 
-For each ride you own: the world it is in, its number, its name, how many Track Nodes it has and where its first node
-is. For each ride you help run: its world and
+For each ride you own: the world it is in, its number, its name, how many Track Nodes it has, where its first node
+is, what a photo costs and the credits it took in. For each ride you help run: its world and
 its number. NeroCoasters keeps nothing else about you. See the
 [privacy notice](https://github.com/Neroland/nerocoasters/blob/main/PRIVACY.md).

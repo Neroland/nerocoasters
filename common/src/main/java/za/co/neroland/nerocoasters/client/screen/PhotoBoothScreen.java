@@ -22,6 +22,7 @@ public class PhotoBoothScreen extends PanelScreen<PhotoBoothMenu> {
     private static final int BUTTON_W = 62;
     private static final int BUTTON_H = 24;
     private static final int TEXT_W = INNER - 2 * BUTTON_W - 14;
+    private static final int PRICE_W = 48;
 
     private final Flat.Push[] buttons = new Flat.Push[2 * PhotoBoothMenu.PHOTOS];
 
@@ -80,8 +81,14 @@ public class PhotoBoothScreen extends PanelScreen<PhotoBoothMenu> {
                 continue;
             }
             int y = rowY(i);
+            int price = menu.value(i, PhotoBoothMenu.PRICE);
             Flat.text(graphics, font, Names.family(Family.byNumber(menu.value(i, PhotoBoothMenu.FAMILY))).getString(), PAD + 8,
-                    y + 4, TEXT_W, Flat.TEXT, Flat.Align.LEFT);
+                    y + 4, price > 0 ? TEXT_W - PRICE_W - 2 : TEXT_W, Flat.TEXT, Flat.Align.LEFT);
+            if (price > 0) {
+                Flat.text(graphics, font, Component.translatable("nerocoasters.desk.price.credits",
+                        DeskScreen.count(price)).getString(), PAD + 8 + TEXT_W - PRICE_W, y + 4, PRICE_W, Flat.LIME,
+                        Flat.Align.RIGHT);
+            }
             Flat.caption(graphics, font, Component.translatable("nerocoasters.photo_booth.speed",
                     decimal(menu.value(i, PhotoBoothMenu.SPEED) / 10.0)), PAD + 8, y + 14, TEXT_W, Flat.Align.LEFT);
             Flat.caption(graphics, font, Component.translatable("nerocoasters.photo_booth.numbers",

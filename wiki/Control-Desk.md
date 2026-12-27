@@ -45,12 +45,13 @@ starts and set up the Park tab, just like a coaster. Its size is changed at its 
 |---------|--------------|
 | Name | What the ride is called. Signs, photos and blueprints show it. |
 | Ticket | What a seat costs, in credits. See [Gates and tickets](Gates-and-Tickets.md#tickets). |
+| Photos | What a guest pays for a photo at a Photo Booth. See [On-ride photos](On-Ride-Photos.md#what-a-photo-costs). |
 | Time between trains | How long a ride set to "On a timer" waits before it sends the next train, from 15 to 600. It starts at 60. |
 | Mobs may ride | Lets villagers walk to the train by themselves and small animals hop in. See [Park](Park.md#guests-who-are-not-players). |
 | Operators | The people who help run the ride. |
 
-Hold Shift or Ctrl for bigger steps. The page also shows two totals: how often a train has left with riders, and how many guests they were. Nobody's name is with
-them.
+Hold Shift or Ctrl for bigger steps. The page also shows three totals: how often a train has left with riders, how many guests they were, and the
+credits they paid for tickets and photos. Nobody's name is with them.
 
 ### Operators
 
@@ -61,12 +62,29 @@ name to take them off again. Only the owner and server operators see the names.
 |-|-------|----------|---------------|
 | Read the desk | Yes | Yes | Yes |
 | Send, stop, open and close, and choose when the train leaves | Yes | Yes | No |
-| Set the price and start repairs | Yes | Yes | No |
+| Set the prices, pick the music and start repairs | Yes | Yes | No |
 | Ride for free | Yes | Yes | No |
 | Rename the ride, change the track, use the Ride Designer or take the ride down | Yes | No | No |
 | Choose the operators | Yes | No | No |
 
 Server operators can do everything the owner can.
+
+## The Music tab
+
+Here you pick what plays on board. The music starts when the ride leaves and stops when it is back, and everybody on a train
+hears the same. Within 24 blocks of a train, people beside the track hear it too.
+
+| Choice | What plays |
+|--------|------------|
+| Off | Nothing. A new coaster starts out like this. |
+| Organ | The [Carousel](Flat-Rides.md#carousel)'s own fairground organ. Only a Carousel has it, and it starts out with it. |
+| Waltz, Fanfare, Hills, Countdown, Evening, Gallop, Stars, Last level | One of the eight tunes the Ride Speaker knows, over and over. |
+| Disk song | The song you copied from a Custom Disk of NeroNotes. |
+
+To use a song of your own, put the Custom Disk in the slot and press **Copy song**. The ride keeps the notes and you keep the
+disk. More about it in [Other Nero mods](Other-Nero-Mods.md#your-own-music).
+
+Every player sets how loud they hear it in their own [ride settings](Riding.md#comfort).
 
 ## Readings
 

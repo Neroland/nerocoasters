@@ -27,6 +27,7 @@ import za.co.neroland.nerolandcore.data.SavedDataRecovery;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.music.Music;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackCells;
@@ -295,6 +296,11 @@ public final class RideStore extends SavedData {
         setDirty();
     }
 
+    public void setMusic(Ride ride, Music music) {
+        ride.setMusic(music);
+        setDirty();
+    }
+
     /**
      * Takes {@code player} off every ride they own or operate; the rides stay, and anybody may change one without an
      * owner. How many there were.
@@ -309,6 +315,7 @@ public final class RideStore extends SavedData {
             if (player.equals(ride.owner())) {
                 ride.setOwner(null);
                 ride.setName("");
+                ride.setPark(ride.park().withoutTakings());
                 changed++;
             } else if (operates) {
                 changed++;

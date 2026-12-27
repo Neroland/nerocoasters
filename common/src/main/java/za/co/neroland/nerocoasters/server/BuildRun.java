@@ -27,6 +27,7 @@ import za.co.neroland.nerocoasters.design.PlanReport.Found;
 import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.BuildOrder;
@@ -617,6 +618,9 @@ public final class BuildRun {
     private void done() {
         RideStore.get(level).setWorks(ride, ride.works().withBuilding(false, false));
         run.brokenChanged();
+        if (!ride.show()) {
+            CoasterMilestones.record(level.getServer(), ride.owner(), CoasterMilestones.CART_BUILT);
+        }
         BlockPos home = RidePower.home(ride);
         if (home != null) {
             level.playSound(null, home, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 1, 1);

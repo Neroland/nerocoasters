@@ -107,6 +107,12 @@ class DeskMenuTest {
             assertEquals(60, DeskMenu.stepped(button, 60, DeskMenu.BUTTON_EVERY, DeskMenu.EVERY_STEPS, Park.SHORTEST,
                     Park.LONGEST));
         }
+        for (int step : DeskMenu.PRICE_STEPS) {
+            int button = DeskMenu.photoPrice(step);
+            assertTrue(DeskMenu.runs(button) && !DeskMenu.coasterOnly(button));
+            assertEquals(500 + step,
+                    DeskMenu.stepped(button, 500, DeskMenu.BUTTON_PHOTO_PRICE, DeskMenu.PRICE_STEPS, 0, 1000));
+        }
         for (int step : DeskMenu.EVERY_STEPS) {
             int button = DeskMenu.every(step);
             assertTrue(DeskMenu.runs(button));
@@ -134,7 +140,8 @@ class DeskMenuTest {
             assertTrue(DeskMenu.runs(button));
         }
         for (int button : new int[] {DeskMenu.BUTTON_TAKE_CAR, DeskMenu.BUTTON_FEWER_TRAINS, DeskMenu.BUTTON_MORE_TRAINS,
-                DeskMenu.BUTTON_PAINT, DeskMenu.BUTTON_REMOVE, DeskMenu.BUTTON_ADD, 255}) {
+                DeskMenu.BUTTON_PAINT, DeskMenu.BUTTON_REMOVE, DeskMenu.BUTTON_ADD, DeskMenu.BUTTON_MUSIC,
+                DeskMenu.BUTTON_COPY, 255}) {
             assertFalse(DeskMenu.runs(button));
         }
     }
@@ -144,7 +151,9 @@ class DeskMenuTest {
         assertTrue(DeskMenu.BUTTON_PAINT + Livery.Coat.values().length * Livery.PAINTS <= DeskMenu.BUTTON_PRICE);
         assertTrue(DeskMenu.BUTTON_PRICE + DeskMenu.PRICE_STEPS.length <= DeskMenu.BUTTON_EVERY);
         assertTrue(DeskMenu.BUTTON_EVERY + DeskMenu.EVERY_STEPS.length <= DeskMenu.BUTTON_MOBS);
-        assertTrue(DeskMenu.BUTTON_MOBS < DeskMenu.BUTTON_REMOVE);
+        assertTrue(DeskMenu.BUTTON_MOBS < DeskMenu.BUTTON_PHOTO_PRICE);
+        assertTrue(DeskMenu.BUTTON_PHOTO_PRICE + DeskMenu.PRICE_STEPS.length <= DeskMenu.BUTTON_MUSIC);
+        assertTrue(DeskMenu.BUTTON_COPY < DeskMenu.BUTTON_REMOVE);
         assertTrue(DeskMenu.BUTTON_ADD + DeskPeople.MOST <= 256);
     }
 

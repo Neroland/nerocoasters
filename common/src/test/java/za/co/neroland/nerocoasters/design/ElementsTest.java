@@ -248,4 +248,21 @@ class ElementsTest {
         assertFalse(has(PlanReport.of(closed, 1), Problem.CROSSES));
         assertTrue(closed.nodes().stream().anyMatch(n -> n.section() == Section.BRAKE), "brakes before the station");
     }
+
+    @Test
+    void finishBringsAPlanHomeOnEveryWorld() {
+        for (double gravity : new double[] {0.05, 0.17, 0.4, 1.5, 3}) {
+            for (Part part : new Part[] {Part.TURN, Part.HILL, Part.OVERBANK}) {
+                RidePlan plan = Elements.add(Elements.add(station(), Part.LIFT_HILL, 36, false), Part.DROP, 28, false);
+                double speed = PlanReport.of(plan, gravity).endSpeed();
+                plan = Elements.add(plan, part, Elements.fitting(part, speed, gravity), true, gravity);
+                RidePlan closed = Elements.add(plan, Part.FINISH, Elements.sizes(Part.FINISH)[1], false, gravity);
+                String name = part + " at " + gravity + " g";
+                assertNotNull(closed, name);
+                PlanReport report = PlanReport.of(closed, gravity);
+                assertFalse(has(report, Problem.STALLS), name + " stalls");
+                assertFalse(gravity <= 1 && has(report, Problem.TOO_HEAVY), name + " is too heavy");
+            }
+        }
+    }
 }

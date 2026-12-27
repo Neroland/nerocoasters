@@ -1,0 +1,34 @@
+{
+  "title": "quest.nerocoasters.park_life.flat_tour.title",
+  "description": "quest.nerocoasters.park_life.flat_tour.desc",
+  "icon": "nerocoasters:sky_wheel",
+  "prerequisites": [
+    "nerocoasters:park_life/carousel"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:rode_sky_wheel"
+    },
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:rode_star_flyer"
+    },
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:rode_drop_tower"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 200
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:show_light",
+      "count": 4
+    }
+  ],
+  "scope": "player"
+}

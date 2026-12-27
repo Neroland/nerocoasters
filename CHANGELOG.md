@@ -6,6 +6,30 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0-beta.1] - 2026-12-27
+
+Everything here is optional. NeroCoasters still needs only Neroland Core.
+
+### Added
+
+- **Coasters on other planets.** With Nerospace, a ride uses the gravity of the world it stands in, and the Ride Designer tests a plan with it.
+- **Music on board.** Pick one of eight tunes for a ride on the Control Desk's new Music tab, or copy your own song from a NeroNotes Custom Disk.
+- **Your own song on a Ride Speaker.** Use a Custom Disk on it.
+- **Photos can cost credits.** Set a price on the Park tab. The desk also shows what a ride has taken in.
+- **Rides on the map.** With NeroMaps, you see your own rides everywhere and other rides within 128 blocks, with their track, ratings, price and wait.
+- **Your rides in the companion app.** See how they are doing, open and close them, and hear when one breaks down.
+- **A Fairground for NeroColonies,** in three levels, that lifts a colony's morale.
+- **A chapter of 17 quests** for NeroQuests, Park Life, and **ten trophies** for NeroTrophies.
+- **Track Sensors with a chosen strength.** Set a signal from 1 to 15, so that every sensor can start its own scene on a NeroDecor Chroma Hub.
+- A setting for how loud you hear the music on board, and the server setting `linkModuleEnabled`.
+- A wiki page: Other Nero mods.
+
+### Privacy
+
+- A ride can now also keep the price of a photo, a total of the credits it took in, and the notes of a song. None of them says who paid, or who wrote the song.
+- Milestones for quests and trophies are kept by Neroland Core: that you reached one, never on which ride.
+- The map and the companion app never show who owns a ride or who rode it.
+
 ## [0.5.0-beta.1] - 2026-12-27
 
 ### Added

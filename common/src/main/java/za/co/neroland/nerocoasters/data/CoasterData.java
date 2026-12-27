@@ -19,6 +19,7 @@ import za.co.neroland.nerolandcore.data.PlayerDataExport;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.park.RideIntegrations;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.server.PhotoBook;
@@ -56,6 +57,7 @@ public final class CoasterData {
         TrackWork.forget(player);
         Tickets.forget(player);
         PhotoBook.forget(player);
+        RideIntegrations.forget(player);
         if (detached != null) {
             detached.erase(player);
         }
@@ -95,12 +97,16 @@ public final class CoasterData {
                     row.addProperty("flat_ride", ride.flat().kind().id());
                     row.addProperty("base", Ride.pos(ride.flat().base()).toShortString());
                 }
+                row.addProperty("music", ride.music().choice());
+                row.addProperty("song_notes", ride.music().song().size());
                 row.addProperty("track_nodes", ride.nodes().size());
                 List<TrackNode> nodes = ride.nodes().isEmpty() && ride.works().plan() != null
                         ? ride.works().plan().nodes() : ride.nodes();
                 if (!nodes.isEmpty()) {
                     row.addProperty("first_node", Ride.at(nodes.get(0)).toShortString());
                 }
+                row.addProperty("photo_price", ride.park().photoPrice());
+                row.addProperty("takings", ride.park().takings());
                 rides.add(row);
             }
         }

@@ -54,7 +54,14 @@ public class EffectBlock extends Block {
             boolean movedByPiston) {
         boolean signal = level.hasNeighborSignal(pos);
         if (!level.isClientSide() && signal != state.getValue(POWERED)) {
+            if (signal) {
+                begins(level, pos, state);
+            }
             level.setBlock(pos, state.setValue(POWERED, signal), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** On the server, just before a signal sets it off. */
+    protected void begins(Level level, BlockPos pos, BlockState state) {
     }
 }

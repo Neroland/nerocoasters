@@ -44,6 +44,12 @@ public interface ClientSink {
     default void desk(RidePayloads.DeskInfo desk) {
     }
 
+    default void music(RidePayloads.RideMusic music) {
+    }
+
+    default void speaker(RidePayloads.SpeakerSong song) {
+    }
+
     /** Opens the picture of an on-ride photo. Called by the item on its own client; nothing is sent for it. */
     default void photo(Photo photo) {
     }

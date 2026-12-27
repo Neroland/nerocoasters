@@ -97,7 +97,8 @@ make more. See [Running several trains](Running-Several-Trains.md).
 | Dark grey | The train does not get here |
 
 The screen shows the ride's excitement, intensity and nausea from 0 to 10, its length, height, top speed, time and
-strongest forces, and the most important problem with the node it is near.
+strongest forces, and the most important problem with the node it is near. On a world with another gravity it also shows that, because
+the test uses it. See [Other Nero mods](Other-Nero-Mods.md#other-worlds).
 
 ![A test run on a plan](images/ride-designer-test.jpg)
 

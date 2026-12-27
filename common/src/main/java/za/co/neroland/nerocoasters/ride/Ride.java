@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.flat.FlatKind;
+import za.co.neroland.nerocoasters.music.Music;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
@@ -85,7 +86,8 @@ public final class Ride {
             LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(Ride::livery),
             Codec.INT.optionalFieldOf("trains", 1).forGetter(Ride::trains),
             Codec.INT.optionalFieldOf("away", 0).forGetter(Ride::away),
-            Park.CODEC.optionalFieldOf("park", Park.NEW).forGetter(Ride::park))
+            Park.CODEC.optionalFieldOf("park", Park.NEW).forGetter(Ride::park),
+            Music.CODEC.optionalFieldOf("music", Music.NONE).forGetter(Ride::music))
             .apply(i, Ride::new));
 
     private final int id;
@@ -106,15 +108,16 @@ public final class Ride {
     private int trains;
     private int away;
     private Park park;
+    private Music music;
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
         this(id, Optional.ofNullable(owner), "", new Course(nodes, closed, Optional.empty()), List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
-                Works.NONE, List.of(), Livery.PLAIN, 1, 0, Park.NEW);
+                Works.NONE, List.of(), Livery.PLAIN, 1, 0, Park.NEW, Music.NONE);
     }
 
     private Ride(int id, Optional<UUID> owner, String name, Course course, List<BlockPos> broken,
             boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed,
-            Livery livery, int trains, int away, Park park) {
+            Livery livery, int trains, int away, Park park, Music music) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
@@ -132,6 +135,7 @@ public final class Ride {
         this.trains = limited(trains);
         this.away = away;
         this.park = park;
+        this.music = music;
     }
 
     /** The block a node stands in. */
@@ -249,6 +253,15 @@ public final class Ride {
 
     void setPark(Park next) {
         park = next;
+    }
+
+    /** What it plays on board. */
+    public Music music() {
+        return music;
+    }
+
+    void setMusic(Music next) {
+        music = next;
     }
 
     /** The cars each of its trains was given; a short station may take fewer. */

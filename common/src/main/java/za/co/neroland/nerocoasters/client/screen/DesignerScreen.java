@@ -630,6 +630,9 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             if (tab == 0) {
                 small(graphics, Component.translatable("nerocoasters.part." + part.id()), half, Flat.TEXT,
                         Flat.Align.LEFT);
+            } else if (tab == 2 && menu.value(DesignerData.GRAVITY) != 100) {
+                small(graphics, say("gravity", String.format(Locale.ROOT, "%.2f", menu.value(DesignerData.GRAVITY) / 100.0)),
+                        half, Flat.TEXT, Flat.Align.LEFT);
             } else if (tab == 3) {
                 small(graphics, Names.facts(family()), foot, Flat.TEXT, Flat.Align.LEFT);
             }

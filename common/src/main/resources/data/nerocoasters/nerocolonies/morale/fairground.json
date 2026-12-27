@@ -1,0 +1,7 @@
+{
+  "buildings": [
+    {"building": "nerocoasters:fairground_1", "bonus": 2},
+    {"building": "nerocoasters:fairground_2", "bonus": 3},
+    {"building": "nerocoasters:fairground_3", "bonus": 4}
+  ]
+}

@@ -30,6 +30,8 @@ final class ParkPage {
     private Flat.Push rename;
     private Flat.Push cheaper;
     private Flat.Push dearer;
+    private Flat.Push photoCheaper;
+    private Flat.Push photoDearer;
     private Flat.Push sooner;
     private Flat.Push later;
     private Flat.Push mobs;
@@ -68,11 +70,17 @@ final class ParkPage {
         rename = screen.own(DeskLayout.RENAME, Flat.Kind.PLAIN, say("rename"), say("rename.hover"), this::rename);
         cheaper = step(DeskLayout.CHEAPER, "-", "price.hover", () -> DeskMenu.price(-size(1, 10, 100)));
         dearer = step(DeskLayout.DEARER, "+", "price.hover", () -> DeskMenu.price(size(1, 10, 100)));
+        photoCheaper = step(DeskLayout.PHOTO_CHEAPER, "-", "photo_price.hover",
+                () -> DeskMenu.photoPrice(-size(1, 10, 100)));
+        photoDearer = step(DeskLayout.PHOTO_DEARER, "+", "photo_price.hover",
+                () -> DeskMenu.photoPrice(size(1, 10, 100)));
         sooner = step(DeskLayout.SOONER, "-", "every.hover", () -> DeskMenu.every(-size(5, 30, 30)));
         later = step(DeskLayout.LATER, "+", "every.hover", () -> DeskMenu.every(size(5, 30, 30)));
         mobs = screen.own(DeskLayout.MOBS, Flat.Kind.SWITCH, say("mobs"), say("mobs.hover"),
                 () -> screen.press(DeskMenu.BUTTON_MOBS));
         screen.readingAt(DeskLayout.PRICE).say(say("price.hover"));
+        screen.readingAt(DeskLayout.PHOTO_PRICE).say(say("photo_price.hover"));
+        screen.readingAt(DeskLayout.TAKINGS).say(say("takings.hover"));
         screen.readingAt(DeskLayout.EVERY).say(say("every.hover"));
         runs = screen.readingAt(DeskLayout.RUNS);
         screen.readingAt(DeskLayout.GUESTS).say(say("guests.hover"));
@@ -153,6 +161,8 @@ final class ParkPage {
         rename.show(editable && typed != null && !PlanCode.name(typed).equals(known()), false);
         cheaper.show(menu.active(DeskMenu.price(-1)), false);
         dearer.show(menu.active(DeskMenu.price(1)), false);
+        photoCheaper.show(menu.active(DeskMenu.photoPrice(-1)), false);
+        photoDearer.show(menu.active(DeskMenu.photoPrice(1)), false);
         sooner.show(menu.active(DeskMenu.every(-5)), false);
         later.show(menu.active(DeskMenu.every(5)), false);
         mobs.say(screen.says("mobs.hover"));
@@ -172,7 +182,8 @@ final class ParkPage {
     }
 
     void plates(GuiGraphicsExtractor graphics, int x, int y) {
-        for (Box box : List.of(DeskLayout.NAME, DeskLayout.PRICE, DeskLayout.EVERY, DeskLayout.RUNS, DeskLayout.GUESTS)) {
+        for (Box box : List.of(DeskLayout.NAME, DeskLayout.PRICE, DeskLayout.PHOTO_PRICE, DeskLayout.EVERY, DeskLayout.RUNS,
+                DeskLayout.GUESTS, DeskLayout.TAKINGS)) {
             Flat.well(graphics, x + box.x(), y + box.y(), box.w(), box.h());
         }
         for (int list = 0; list < LISTS; list++) {
@@ -193,14 +204,16 @@ final class ParkPage {
         }
         caption(graphics, font, say("price"), DeskLayout.caption(
                 new Box(DeskLayout.CHEAPER.x(), DeskLayout.CHEAPER.y(), DeskLayout.MOBS.w(), 16)));
+        caption(graphics, font, say("photo_price"), DeskLayout.caption(
+                new Box(DeskLayout.PHOTO_CHEAPER.x(), DeskLayout.PHOTO_CHEAPER.y(), DeskLayout.MOBS.w(), 16)));
         caption(graphics, font, screen.says("every"), DeskLayout.caption(
                 new Box(DeskLayout.SOONER.x(), DeskLayout.SOONER.y(), DeskLayout.MOBS.w(), 16)));
-        int price = menu.value(DeskMenu.PRICE);
-        value(graphics, font, (menu.value(DeskMenu.MOST_PRICE) == 0 ? say("price.off") : price == 0 ? say("price.free")
-                : say("price.credits", DeskScreen.count(price))).getString(), DeskLayout.PRICE, Flat.Align.MIDDLE);
+        value(graphics, font, price(DeskMenu.PRICE, "price.off"), DeskLayout.PRICE, Flat.Align.MIDDLE);
+        value(graphics, font, price(DeskMenu.PHOTO_PRICE, "photo_price.off"), DeskLayout.PHOTO_PRICE, Flat.Align.MIDDLE);
         value(graphics, font, say("time", menu.value(DeskMenu.EVERY)).getString(), DeskLayout.EVERY, Flat.Align.MIDDLE);
         total(graphics, font, screen.says("runs"), menu.both(DeskMenu.RUNS), DeskLayout.RUNS);
         total(graphics, font, say("guests"), menu.both(DeskMenu.GUESTS), DeskLayout.GUESTS);
+        total(graphics, font, say("takings"), menu.both(DeskMenu.TAKINGS), DeskLayout.TAKINGS);
         for (int list = 0; list < LISTS; list++) {
             caption(graphics, font, say(HEADINGS[list]), DeskLayout.heading(list));
             for (int row = 0; row < DeskLayout.ROWS; row++) {
@@ -220,6 +233,13 @@ final class ParkPage {
                 }
             }
         }
+    }
+
+    /** One of the prices in words; {@code off} where nobody can ask for any. */
+    private String price(int index, String off) {
+        int price = menu.value(index);
+        return (menu.value(DeskMenu.MOST_PRICE) == 0 ? say(off) : price == 0 ? say("price.free")
+                : say("price.credits", DeskScreen.count(price))).getString();
     }
 
     private static void caption(GuiGraphicsExtractor graphics, Font font, Component text, Box at) {

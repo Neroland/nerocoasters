@@ -25,7 +25,9 @@ import za.co.neroland.nerocoasters.network.RidePayloads.PlanText;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideChange;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideFinished;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
+import za.co.neroland.nerocoasters.network.RidePayloads.RideMusic;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.SpeakerSong;
 import za.co.neroland.nerocoasters.network.RidePayloads.TrafficSync;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.CartState;
@@ -114,6 +116,20 @@ public final class ClientRides implements ClientSink {
         if (ride != null) {
             ride.take(sync);
         }
+    }
+
+    @Override
+    public void music(RideMusic sync) {
+        settle();
+        ClientRide ride = RIDES.get(sync.id());
+        if (ride != null) {
+            ride.take(sync.music());
+        }
+    }
+
+    @Override
+    public void speaker(SpeakerSong sync) {
+        ShowEffects.song(sync.pos(), sync.song());
     }
 
     @Override

@@ -1,0 +1,30 @@
+{
+  "title": "quest.nerocoasters.park_life.first_nodes.title",
+  "description": "quest.nerocoasters.park_life.first_nodes.desc",
+  "icon": "nerocoasters:track_node",
+  "prerequisites": [],
+  "objectives": [
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:track_node",
+      "count": 4
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:track_wrench",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 50
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:steel_track",
+      "count": 32
+    }
+  ],
+  "scope": "player"
+}

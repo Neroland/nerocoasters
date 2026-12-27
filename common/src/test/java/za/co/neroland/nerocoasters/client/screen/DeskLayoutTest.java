@@ -10,7 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.client.screen.DesignerLayout.Box;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.menu.PhotoBoothMenu;
+import za.co.neroland.nerocoasters.music.Music;
 
 /** The Park page of a Control Desk and the rows of a Photo Booth keep to their own places. */
 class DeskLayoutTest {
@@ -18,9 +20,11 @@ class DeskLayoutTest {
     @Test
     void theParkPageIsApartAndOnThePanel() {
         List<Box> all = new ArrayList<>(List.of(new Box(DeskLayout.X, 7, 90, 9), DeskLayout.RIGHTS, DeskLayout.tab(0),
-                DeskLayout.tab(1), DeskLayout.NAME, DeskLayout.RENAME, DeskLayout.CHEAPER, DeskLayout.PRICE,
+                DeskLayout.tab(1), DeskLayout.tab(2), DeskLayout.NAME, DeskLayout.RENAME, DeskLayout.CHEAPER, DeskLayout.PRICE,
                 DeskLayout.DEARER, DeskLayout.SOONER, DeskLayout.EVERY, DeskLayout.LATER, DeskLayout.MOBS, DeskLayout.RUNS,
-                DeskLayout.GUESTS, DeskLayout.caption(DeskLayout.NAME), DeskLayout.caption(DeskLayout.PRICE),
+                DeskLayout.GUESTS, DeskLayout.TAKINGS, DeskLayout.PHOTO_CHEAPER, DeskLayout.PHOTO_PRICE,
+                DeskLayout.PHOTO_DEARER, DeskLayout.caption(DeskLayout.PHOTO_PRICE),
+                DeskLayout.caption(DeskLayout.NAME), DeskLayout.caption(DeskLayout.PRICE),
                 DeskLayout.caption(DeskLayout.EVERY)));
         for (int list = 0; list < 2; list++) {
             all.add(DeskLayout.heading(list));
@@ -30,6 +34,24 @@ class DeskLayoutTest {
                 all.add(DeskLayout.act(list, row));
             }
         }
+        apart(all);
+    }
+
+    @Test
+    void theMusicPageIsApartAndOnThePanel() {
+        List<Box> all = new ArrayList<>(List.of(new Box(DeskLayout.X, 7, 90, 9), DeskLayout.RIGHTS, DeskLayout.tab(0),
+                DeskLayout.tab(1), DeskLayout.tab(2), DeskLayout.caption(DeskLayout.music(Music.TUNE)), DeskLayout.DISK,
+                DeskLayout.COPY, DeskLayout.KEPT, DeskLayout.SAID, new Box(DeskMenu.DISK_X - 1, DeskMenu.DISK_Y - 1, 18, 18)));
+        for (int choice = 0; choice < Music.CHOICES; choice++) {
+            all.add(DeskLayout.music(choice));
+        }
+        // The player's own slots: three rows and the one in the hands.
+        all.add(new Box(DeskMenu.INVENTORY_X - 1, DeskMenu.INVENTORY_Y - 1, 9 * 18, 3 * 18));
+        all.add(new Box(DeskMenu.INVENTORY_X - 1, DeskMenu.HOTBAR_Y - 1, 9 * 18, 18));
+        apart(all);
+    }
+
+    private static void apart(List<Box> all) {
         for (int i = 0; i < all.size(); i++) {
             Box box = all.get(i);
             assertTrue(box.w() > 0 && box.h() > 0 && box.x() >= DeskLayout.X && box.y() >= 3

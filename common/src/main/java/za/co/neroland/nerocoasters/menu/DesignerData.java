@@ -70,7 +70,9 @@ public final class DesignerData {
     public static final int TRAINS = 53;
     /** The most trains that can run on it at once. */
     public static final int MOST_TRAINS = 54;
-    public static final int COUNT = 55;
+    /** Hundredths of Earth's gravity. */
+    public static final int GRAVITY = 55;
+    public static final int COUNT = 56;
 
     /** The viewer may change this ride. */
     public static final int FLAG_EDITABLE = 1;

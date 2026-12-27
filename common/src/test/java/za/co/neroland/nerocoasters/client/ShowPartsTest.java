@@ -51,4 +51,20 @@ class ShowPartsTest {
         }
         assertEquals(Tunes.of(0), Tunes.of(Tunes.COUNT));
     }
+
+    @Test
+    void aTunePlayedOverAndOverLeavesNothingOut() {
+        for (int i = 0; i < Tunes.COUNT; i++) {
+            int period = 1;
+            while (period < 400 && !(Tunes.at(i, period).equals(Tunes.at(i, 0)) && period > Tunes.length(i))) {
+                period++;
+            }
+            assertTrue(period < 400, "tune " + i + " never starts again");
+            int notes = 0;
+            for (int tick = period; tick < 2 * period; tick++) {
+                notes += Tunes.at(i, tick).size();
+            }
+            assertEquals(Tunes.of(i).size(), notes);
+        }
+    }
 }

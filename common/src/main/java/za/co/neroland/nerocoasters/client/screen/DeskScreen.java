@@ -68,8 +68,9 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     private static final int PAINT_ROW = 9;
     private static final int SWATCH = 10;
     private static final int PAINT_X = WIDTH - PAD - Livery.PAINTS * SWATCH;
-    private static final String[] TABS = {"ride", "park"};
+    private static final String[] TABS = {"ride", "park", "music"};
     private static final int PARK = 1;
+    private static final int MUSIC = 2;
     private static final String[] FACTS = {"length", "seconds", "top_speed", "hardest"};
     private static final String[] FLAT_FACTS = {"guests", "time", "energy", "room"};
     private static final int THIRD = (INNER - 2 * GAP) / 3;
@@ -94,14 +95,16 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     private final List<Flat.Push> paints = new ArrayList<>();
     private final List<Flat.Push> tabs = new ArrayList<>();
     /** What is on each page. */
-    private final List<List<Flat.Piece>> pages = List.of(new ArrayList<>(), new ArrayList<>());
+    private final List<List<Flat.Piece>> pages = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
     private final ParkPage park;
+    private final MusicPage music;
     private Flat.Reading rights;
     private int tab;
 
     public DeskScreen(DeskMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, WIDTH, HEIGHT);
         park = new ParkPage(this, menu);
+        music = new MusicPage(this, menu);
     }
 
     int left() {
@@ -139,6 +142,7 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         rights = readingAt(DeskLayout.RIGHTS);
         page(0, this::buildRide);
         page(PARK, () -> park.build(font));
+        page(MUSIC, music::build);
     }
 
     private void turnTo(int page) {
@@ -220,6 +224,7 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         rights.say(Component.translatable(menu.is(DeskMenu.RUNNABLE) ? "nerocoasters.desk.operator.hover"
                 : "nerocoasters.screen.read_only"));
         park.refresh(tab == PARK);
+        music.refresh(tab == MUSIC);
         boolean halted = menu.is(DeskMenu.HALTED);
         send.show(menu.active(DeskMenu.BUTTON_SEND), false);
         stop.show(menu.active(DeskMenu.BUTTON_STOP), halted);
@@ -247,7 +252,7 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     /** Shows either what goes with a coaster or what goes with a flat ride. */
     private void kind() {
         boolean flat = menu.flat();
-        boolean here = tab != PARK;
+        boolean here = tab == 0;
         send.setMessage(says("send"));
         send.say(says("send.hover"));
         stop.say(says("stop.hover"));
@@ -358,6 +363,10 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
             park.plates(graphics, x, y);
             return;
         }
+        if (tab == MUSIC) {
+            music.plates(graphics, x, y);
+            return;
+        }
         Flat.well(graphics, x + PAD, y + STATUS_Y, INNER, STATUS_H);
         graphics.fill(x + PAD, y + STATUS_Y, x + PAD + 4, y + STATUS_Y + STATUS_H, color());
         Flat.well(graphics, x + PAD, y + TRAIN_Y, TRAIN_W, TRAIN_H);
@@ -412,6 +421,10 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         }
         if (tab == PARK) {
             park.paint(graphics, font);
+            return;
+        }
+        if (tab == MUSIC) {
+            music.paint(graphics, font);
             return;
         }
         String key = !ride ? "nerocoasters.desk.no_ride"

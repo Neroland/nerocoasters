@@ -37,7 +37,9 @@ public class PhotoBoothMenu extends AbstractContainerMenu {
     public static final int FORCE = 3;
     /** Blocks. */
     public static final int HEIGHT = 4;
-    public static final int VALUES = 5;
+    /** In credits; 0 is free. */
+    public static final int PRICE = 5;
+    public static final int VALUES = 6;
     public static final int DATA = PHOTOS * VALUES;
 
     /** From here, one for each photo: take it with the player's name on it, or without. */
@@ -87,8 +89,12 @@ public class PhotoBoothMenu extends AbstractContainerMenu {
         public int get(int index) {
             if (readAt != level.getGameTime()) {
                 readAt = level.getGameTime();
-                photos = arranged(photos, PhotoBook.of(player));
+                List<Photo> now = PhotoBook.of(player);
+                photos = arranged(photos, now);
                 values = read(photos);
+                for (int i = 0; i < PHOTOS; i++) {
+                    values[i * VALUES + PRICE] = photos[i] == null ? 0 : PhotoBook.price(player, now.indexOf(photos[i]));
+                }
             }
             return values[index];
         }

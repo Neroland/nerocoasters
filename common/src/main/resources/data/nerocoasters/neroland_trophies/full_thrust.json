@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:starsteel_track",
+  "tier": "silver",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:first_launch"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.full_thrust.title",
+  "description": "trophy.nerocoasters.full_thrust.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 70
+}

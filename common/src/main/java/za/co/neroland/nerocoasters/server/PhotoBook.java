@@ -10,13 +10,17 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.item.PhotoItem;
 import za.co.neroland.nerocoasters.physics.Force;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Photo;
 import za.co.neroland.nerocoasters.ride.PhotoRolls;
 import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -41,15 +45,42 @@ public final class PhotoBook {
         return ROLLS.of(player.getUUID(), now(player));
     }
 
+    /** What photo {@code index} of {@link #of} costs {@code player} now: never more than when it was taken. */
+    public static int price(ServerPlayer player, int index) {
+        PhotoRolls.Bill bill = ROLLS.bill(player.getUUID(), index, now(player));
+        RideStore store = store(player, bill);
+        Ride ride = store == null ? null : store.ride(bill.ride());
+        return ride == null ? 0 : Math.min(bill.price(), Tickets.photoPrice(player, ride));
+    }
+
+    /** The rides of the world {@code bill} is from, which need not be the one its player is in. */
+    private static @Nullable RideStore store(ServerPlayer player, PhotoRolls.Bill bill) {
+        for (ServerLevel level : player.level().getServer().getAllLevels()) {
+            if (level.dimension().identifier().toString().equals(bill.world())) {
+                return RideStore.get(level);
+            }
+        }
+        return null;
+    }
+
     /**
-     * Gives {@code player} photo {@code index} of {@link #of}, with their own name on it when {@code signed}. False when
-     * there is no such photo.
+     * Gives {@code player} photo {@code index} of {@link #of}, with their own name on it when {@code signed}, and has
+     * them pay for it. False when there is no such photo or they cannot pay.
      */
     public static boolean take(ServerPlayer player, int index, boolean signed) {
+        int price = price(player, index);
+        if (price > 0) {
+            PhotoRolls.Bill bill = ROLLS.bill(player.getUUID(), index, now(player));
+            RideStore store = store(player, bill);
+            if (!Tickets.payPhoto(player, store, store.ride(bill.ride()), price)) {
+                return false;
+            }
+        }
         Photo photo = ROLLS.take(player.getUUID(), index, now(player));
         if (photo == null) {
             return false;
         }
+        CoasterMilestones.record(player.level().getServer(), player.getUUID(), CoasterMilestones.FIRST_PHOTO);
         ItemStack stack = PhotoItem.of(photo.signed(signed
                 ? Optional.of(player.getGameProfile().name()) : Optional.empty()));
         if (!player.getInventory().add(stack)) {
@@ -66,7 +97,9 @@ public final class PhotoBook {
         }
         for (int seat = 0; seat < seated.size(); seat++) {
             if (seated.get(seat) instanceof ServerPlayer player) {
-                ROLLS.add(player.getUUID(), photo(level, ride, track, car, places, seat, speed), now(player));
+                ROLLS.add(player.getUUID(), photo(level, ride, track, car, places, seat, speed),
+                        new PhotoRolls.Bill(level.dimension().identifier().toString(), ride.id(), Tickets.photoPrice(ride)),
+                        now(player));
             }
         }
     }

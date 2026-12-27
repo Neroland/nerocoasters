@@ -1,0 +1,26 @@
+{
+  "title": "quest.nerocoasters.park_life.villager_guest.title",
+  "description": "quest.nerocoasters.park_life.villager_guest.desc",
+  "icon": "nerocoasters:ride_sign",
+  "prerequisites": [
+    "nerocoasters:park_life/dress_up"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:first_villager_guest"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 100
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:queue_fence",
+      "count": 16
+    }
+  ],
+  "scope": "player"
+}

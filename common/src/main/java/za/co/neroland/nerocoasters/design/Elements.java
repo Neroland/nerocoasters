@@ -44,13 +44,19 @@ public final class Elements {
         return new RidePlan(List.of(start, end), false, List.of(Part.STATION, Part.STRAIGHT), cars, true, livery);
     }
 
+    /** {@link #add(RidePlan, Part, int, boolean, double)} on Earth. */
+    public static @Nullable RidePlan add(RidePlan plan, Part part, int size, boolean left) {
+        return add(plan, part, size, left, 1);
+    }
+
     /**
      * {@code plan} with {@code part} behind its last node; null when it does not fit there (the plan is closed, or a
      * station would not be level) or its family cannot have it. {@link Part#FINISH} lays the way back to the first node and closes the plan.
      *
-     * @param left which way a part that can go either way goes
+     * @param left    which way a part that can go either way goes
+     * @param gravity the share of Earth's gravity
      */
-    public static @Nullable RidePlan add(RidePlan plan, Part part, int size, boolean left) {
+    public static @Nullable RidePlan add(RidePlan plan, Part part, int size, boolean left, double gravity) {
         Family family = plan.livery().family();
         if (plan.closed() || plan.nodes().size() < 2 || refused(part, family) != null) {
             return null;
@@ -69,7 +75,7 @@ public final class Elements {
         }
         int[] sizes = sizes(part, family);
         if (part == Part.FINISH) {
-            return WayHome.lay(from, end, Math.max(sizes[0], Math.min(sizes[2], size)));
+            return WayHome.lay(from, end, Math.max(sizes[0], Math.min(sizes[2], size)), gravity);
         }
         double fitted = Math.max(sizes[0], Math.min(sizes[2], size));
         boolean toLeft = left && part.sided();

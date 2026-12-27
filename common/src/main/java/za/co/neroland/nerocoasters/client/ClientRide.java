@@ -18,6 +18,7 @@ import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.music.Music;
 import za.co.neroland.nerocoasters.network.RidePayloads.FlatSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.Run;
@@ -63,6 +64,7 @@ public final class ClientRide {
 
     private @Nullable TrafficSync last;
     private List<ClientTrain> trains = List.of();
+    private Music music = Music.NONE;
     /** The moving track as the server sent it last, carried on every tick: ticks moved, and which way. */
     private int[] times = new int[0];
     private int[] ways = new int[0];
@@ -202,6 +204,15 @@ public final class ClientRide {
     }
 
     /** The server sent where the trains are. */
+    /** What it plays on board. */
+    Music music() {
+        return music;
+    }
+
+    void take(Music next) {
+        music = next;
+    }
+
     void take(TrafficSync next) {
         last = next;
         List<ClientTrain> now = new ArrayList<>();

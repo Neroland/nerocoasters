@@ -243,6 +243,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         PlanWork.Known known = work.known();
         two(out, DesignerData.RIDE, ride.id());
         out[DesignerData.NODES] = plan.nodes().size();
+        out[DesignerData.GRAVITY] = (int) Math.round(run.gravity() * 100);
         out[DesignerData.CARS] = plan.cars();
         out[DesignerData.TRAINS] = plan.trains();
         out[DesignerData.CART] = run.build().state().ordinal();
@@ -441,7 +442,8 @@ public class DesignerMenu extends AbstractContainerMenu {
                     // Finding the way home takes too long for the server thread.
                     int wide = size();
                     boolean toLeft = left;
-                    PlanWork.draw(level, sp, () -> Elements.add(plan, Part.FINISH, wide, toLeft), next -> {
+                    double gravity = run.gravity();
+                    PlanWork.draw(level, sp, () -> Elements.add(plan, Part.FINISH, wide, toLeft, gravity), next -> {
                         if (stillValid(sp) && plan.equals(work.current())) {
                             work.edit(next, sp);
                         }
@@ -469,8 +471,8 @@ public class DesignerMenu extends AbstractContainerMenu {
             case DesignerData.BUTTON_FEWER_TRAINS -> plan.trains() > 1 && work.edit(plan.withTrains(plan.trains() - 1), sp);
             case DesignerData.BUTTON_MORE_TRAINS -> plan.trains() < most(report)
                     && work.edit(plan.withTrains(plan.trains() + 1), sp);
-            case DesignerData.BUTTON_FIT -> resize(Elements.fitting(part, report == null ? 0 : report.endSpeed(), 1,
-                    livery.family(), plan.cars()));
+            case DesignerData.BUTTON_FIT -> resize(Elements.fitting(part, report == null ? 0 : report.endSpeed(),
+                    run.gravity(), livery.family(), plan.cars()));
             case DesignerData.BUTTON_TAKE_CART -> run.build().takeCart(sp);
             case DesignerData.BUTTON_SAVE -> save(sp, ride, plan);
             case DesignerData.BUTTON_COPY -> {

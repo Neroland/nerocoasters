@@ -31,6 +31,8 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
     /** Below this share of weight a rider floats. */
     private static final double FLOATING = 0.15;
     private static final int LONGEST = 40 * 900;
+    /** A train slower than this for so many steps is stuck; where little pulls it, it takes its time. */
+    private static final double SLOW = 0.4;
     private static final int STUCK = 160;
     /** A holding brake stops the car in front this far before its end. */
     public static final double END = 1;
@@ -105,8 +107,8 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
                 speeds[now] = before;
                 last = now;
             }
-            slow = train.speed < 0.4 ? slow + 1 : 0;
-            if (train.speed < -2 || slow > STUCK) {
+            slow = train.speed < SLOW * ride.pace() ? slow + 1 : 0;
+            if (train.speed < -2 || slow > STUCK / ride.pace()) {
                 return new TestRun(false, track.onTrack(train.distance), k * TrainMotion.STEP, top, most, least, side, air, bump,
                         bumpAt, new float[0]);
             }
@@ -155,8 +157,8 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
         int slow = 0;
         for (int k = 0; k < LONGEST && train.distance < end; k++) {
             train.step(track, ride, true, Double.NaN);
-            slow = train.speed < 0.4 ? slow + 1 : 0;
-            if (train.speed < -2 || slow > STUCK) {
+            slow = train.speed < SLOW * ride.pace() ? slow + 1 : 0;
+            if (train.speed < -2 || slow > STUCK / ride.pace()) {
                 return false;
             }
         }

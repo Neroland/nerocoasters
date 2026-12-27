@@ -3,6 +3,8 @@ package za.co.neroland.nerocoasters.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.netty.handler.codec.DecoderException;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,6 +16,8 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.flat.FlatKind;
+import za.co.neroland.nerocoasters.music.Music;
+import za.co.neroland.nerocoasters.music.Song;
 import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Missing;
@@ -419,8 +423,9 @@ public final class RidePayloads {
      * @param distance where its leading car is, in blocks from the first node, counting on over every lap
      * @param turns    how often it turned back at the end of a spur
      * @param stopAt   where it stops next
+     * @param out      ticks since it left a station
      */
-    public record Run(int number, TrainState state, double distance, double speed, int turns, double stopAt) {
+    public record Run(int number, TrainState state, double distance, double speed, int turns, double stopAt, int out) {
 
         private static void write(FriendlyByteBuf b, Run run) {
             b.writeByte(run.number);
@@ -429,11 +434,12 @@ public final class RidePayloads {
             b.writeDouble(run.speed);
             b.writeVarInt(run.turns);
             b.writeDouble(run.stopAt);
+            b.writeVarInt(run.out);
         }
 
         private static Run read(FriendlyByteBuf b) {
             return new Run(b.readByte(), TrainState.byNumber(b.readByte()), b.readDouble(), b.readDouble(), b.readVarInt(),
-                    b.readDouble());
+                    b.readDouble(), b.readVarInt());
         }
     }
 
@@ -512,6 +518,65 @@ public final class RidePayloads {
 
         @Override
         public Type<FlatSync> type() {
+            return TYPE;
+        }
+    }
+
+    private static void writeSong(FriendlyByteBuf b, Song song) {
+        int[] notes = song.notes();
+        b.writeVarInt(song.from());
+        b.writeVarInt(song.to());
+        b.writeVarInt(notes.length);
+        for (int note : notes) {
+            b.writeInt(note);
+        }
+    }
+
+    private static Song readSong(FriendlyByteBuf b) {
+        int from = b.readVarInt();
+        int to = b.readVarInt();
+        int size = b.readVarInt();
+        if (size < 0 || size > Song.MOST) {
+            throw new DecoderException("a song with " + size + " notes");
+        }
+        int[] notes = new int[size];
+        for (int i = 0; i < size; i++) {
+            notes[i] = b.readInt();
+        }
+        return Song.of(notes, from, to);
+    }
+
+    /** What a ride plays on board, see {@link Music#heard()}. */
+    public record RideMusic(int id, Music music) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<RideMusic> TYPE = payloadType("music");
+        public static final StreamCodec<FriendlyByteBuf, RideMusic> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeByte(p.music.choice());
+            writeSong(b, p.music.song());
+        }, b -> {
+            int id = b.readVarInt();
+            int choice = b.readByte();
+            return new RideMusic(id, new Music(choice, readSong(b)));
+        });
+
+        @Override
+        public Type<RideMusic> type() {
+            return TYPE;
+        }
+    }
+
+    /** The song in the Ride Speaker at {@code pos}, which is about to play. */
+    public record SpeakerSong(BlockPos pos, Song song) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<SpeakerSong> TYPE = payloadType("speaker");
+        public static final StreamCodec<FriendlyByteBuf, SpeakerSong> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeBlockPos(p.pos);
+            writeSong(b, p.song);
+        }, b -> new SpeakerSong(b.readBlockPos(), readSong(b)));
+
+        @Override
+        public Type<SpeakerSong> type() {
             return TYPE;
         }
     }

@@ -39,6 +39,7 @@ import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.design.Supports;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TrainMotion;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Dispatch;
@@ -104,6 +105,13 @@ public final class TrackWork {
                 || player.level().getServer().getPlayerList().isOp(player.nameAndId());
     }
 
+    /** Opens or closes {@code ride} because a player said so: no test lap opens it later. */
+    public static void setOpen(ServerLevel level, Ride ride, boolean open) {
+        RideStore store = RideStore.get(level);
+        store.setOpen(ride, open);
+        store.setWorks(ride, ride.works().withReopen(false));
+    }
+
     private static boolean refused(ServerPlayer player, ServerLevel level, Ride ride) {
         if (!mayEdit(player, ride)) {
             say(player, "not_yours");
@@ -138,6 +146,9 @@ public final class TrackWork {
         RideBlock kind = ride == null ? null : RideBlock.of(store, ride, pos);
         if (kind != null && ride.broken().contains(pos) && kind.is(level.getBlockState(pos), material(ride))) {
             mend(level, ride, pos);
+            if (player != null) {
+                CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.FIRST_REPAIR);
+            }
         } else if (ride == null && player != null && ModBlocks.isSupport(level.getBlockState(pos))) {
             holdFrom(level, store, pos, player);
         } else if (ride == null && RideBlock.NODE.is(level.getBlockState(pos), Material.STEEL)) {
@@ -802,6 +813,7 @@ public final class TrackWork {
             return true;
         }
         mend(level, found.ride, found.pos);
+        CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.FIRST_REPAIR);
         if (!player.hasInfiniteMaterials()) {
             stack.shrink(1);
         }
@@ -821,6 +833,7 @@ public final class TrackWork {
             return FieldRepairable.Result.REFUSED;
         }
         mend(level, ride, found.pos);
+        CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.FIRST_REPAIR);
         told(ride, player);
         return FieldRepairable.Result.REPAIRED;
     }
@@ -1163,7 +1176,8 @@ public final class TrackWork {
 
     /** Puts supports under a show ride where they fit. */
     private static void prop(ServerLevel level, RideStore store, Ride ride, int cars) {
-        TrackPath path = PlanReport.of(RidePlan.of(ride.nodes(), true, cars, ride.livery()), 1).path();
+        TrackPath path = PlanReport.of(RidePlan.of(ride.nodes(), true, cars, ride.livery()),
+                WorldGravity.at(level, Ride.at(ride.nodes().get(0)))).path();
         if (path == null) {
             return;
         }

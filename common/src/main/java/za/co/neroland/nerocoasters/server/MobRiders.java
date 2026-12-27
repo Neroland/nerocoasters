@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.ride.Ride;
 
 /**
@@ -117,19 +118,21 @@ public final class MobRiders {
             guests.sort(Comparator.comparingDouble(mob -> mob.distanceToSqr(car)));
             for (Mob mob : guests.subList(0, Math.min(free, guests.size()))) {
                 coming.add(mob);
-                come(mob, car);
+                come(level, ride, mob, car);
             }
         }
     }
 
     /** One more step of {@code mob} to {@code car}, or into it. */
-    private static void come(Mob mob, CarEntity car) {
+    private static void come(ServerLevel level, Ride ride, Mob mob, CarEntity car) {
         Vec3 beside = car.beside(mob);
         if (beside == null) {
             return;
         }
         if (mob.position().distanceTo(beside) < STEP) {
-            mob.startRiding(car);
+            if (mob.startRiding(car) && !ride.show()) {
+                CoasterMilestones.record(level.getServer(), ride.owner(), CoasterMilestones.FIRST_VILLAGER_GUEST);
+            }
         } else if (mob.getBrain().checkMemory(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED)) {
             mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(beside, PACE, 0));
         } else {

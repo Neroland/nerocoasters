@@ -1,8 +1,13 @@
 package za.co.neroland.nerocoasters.client.screen;
 
 import za.co.neroland.nerocoasters.client.screen.DesignerLayout.Box;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.music.Music;
 
-/** Where the tabs of a Control Desk, everything on its second one and what only a flat ride has on the first are, from the panel's corner. Plain Java. */
+/**
+ * Where the tabs of a Control Desk, everything on the park and music pages and the picture of a flat ride are, from the
+ * panel's corner. Plain Java.
+ */
 final class DeskLayout {
 
     static final int WIDTH = 256;
@@ -11,12 +16,13 @@ final class DeskLayout {
     static final int INNER = WIDTH - 2 * X;
     private static final int GAP = 4;
     private static final int HALF = (INNER - GAP) / 2;
-    private static final int TAB_W = 44;
+    private static final int TAB_W = 34;
+    static final int TABS = 3;
     /** How tall the small line above a field is. */
     private static final int CAPTION = 8;
 
     /** What the viewer may do here, between the title and the tabs. */
-    static final Box RIGHTS = new Box(100, 8, 54, 8);
+    static final Box RIGHTS = new Box(99, 8, 42, 8);
 
     /** The picture of a flat ride, and its name beside it. */
     static final Box PICTURE = new Box(X, 102, 62, 39);
@@ -35,22 +41,44 @@ final class DeskLayout {
     static final Box EVERY = new Box(SOONER.x() + STEP_W + 1, STEPS_Y, HALF - 2 * STEP_W - 2, 16);
     static final Box LATER = new Box(X + INNER - STEP_W, STEPS_Y, STEP_W, 16);
 
-    private static final int TOTALS_Y = 77;
-    private static final int TOTAL_W = (HALF - GAP) / 2;
-    static final Box MOBS = new Box(X, TOTALS_Y, HALF, 20);
-    static final Box RUNS = new Box(X + HALF + GAP, TOTALS_Y, TOTAL_W, 20);
-    static final Box GUESTS = new Box(X + INNER - TOTAL_W, TOTALS_Y, TOTAL_W, 20);
+    private static final int PHOTO_Y = 85;
+    static final Box PHOTO_CHEAPER = new Box(X, PHOTO_Y, STEP_W, 16);
+    static final Box PHOTO_PRICE = new Box(X + STEP_W + 1, PHOTO_Y, HALF - 2 * STEP_W - 2, 16);
+    static final Box PHOTO_DEARER = new Box(X + HALF - STEP_W, PHOTO_Y, STEP_W, 16);
+    static final Box MOBS = new Box(X + HALF + GAP, PHOTO_Y, HALF, 16);
+
+    private static final int TOTALS_Y = 105;
+    private static final int TOTAL_W = (INNER - 2 * GAP) / 3;
+    static final Box RUNS = new Box(X, TOTALS_Y, TOTAL_W, 20);
+    static final Box GUESTS = new Box(X + TOTAL_W + GAP, TOTALS_Y, TOTAL_W, 20);
+    static final Box TAKINGS = new Box(X + INNER - TOTAL_W, TOTALS_Y, TOTAL_W, 20);
 
     /** How many players of a list are shown at once. */
-    static final int ROWS = 8;
-    private static final int LISTS_Y = 114;
+    static final int ROWS = 6;
+    private static final int LISTS_Y = 142;
     private static final int ROW_H = 14;
+
+    private static final int MUSIC_Y = 30;
+    private static final int MUSIC_H = 15;
+    private static final int THIRD = (INNER - 2 * GAP) / 3;
+    /** The line above the slot for a disk; the slot is at {@link DeskMenu#DISK_X}. */
+    static final Box DISK = new Box(X, 104, 110, 8);
+    static final Box COPY = new Box(X + 24, 115, 86, 16);
+    static final Box KEPT = new Box(X + 116, 106, INNER - 116, 9);
+    static final Box SAID = new Box(X + 116, 119, INNER - 116, 9);
 
     private DeskLayout() {
     }
 
+    /** One of the choices of music, three in a row: the tunes first. */
+    static Box music(int choice) {
+        int place = choice >= Music.TUNE && choice < Music.SONG ? choice - Music.TUNE
+                : Music.TUNES + (choice == Music.SONG ? 0 : choice == Music.OFF ? 1 : 2);
+        return new Box(X + place % 3 * (THIRD + GAP), MUSIC_Y + place / 3 * (MUSIC_H + 2), THIRD, MUSIC_H);
+    }
+
     static Box tab(int i) {
-        return new Box(WIDTH - X - (2 - i) * TAB_W - (1 - i) * 2, 4, TAB_W, 14);
+        return new Box(WIDTH - X - (TABS - i) * TAB_W - (TABS - 1 - i) * 2, 4, TAB_W, 14);
     }
 
     /** The small line above {@code field}. */

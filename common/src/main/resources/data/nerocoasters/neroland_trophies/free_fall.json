@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:drop_tower",
+  "tier": "silver",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:rode_drop_tower"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.free_fall.title",
+  "description": "trophy.nerocoasters.free_fall.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 50
+}

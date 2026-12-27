@@ -52,6 +52,10 @@ public final class NeroCoastersConfig {
             "mobRiders", true, true,
             "whether villagers and small animals can ride");
 
+    private static final ConfigValue<Boolean> LINK_MODULE = SCHEMA.bool(
+            "linkModuleEnabled", true, true,
+            "whether the NeroLink companion app may show players their own rides and open and close them");
+
     private NeroCoastersConfig() {
     }
 
@@ -91,6 +95,11 @@ public final class NeroCoastersConfig {
     /** Whether villagers and small animals can ride. */
     public static boolean mobRiders() {
         return MOB_RIDERS.get();
+    }
+
+    /** Whether the companion app sees rides at all. */
+    public static boolean linkModuleEnabled() {
+        return LINK_MODULE.get();
     }
 
     /** Registers the schema with Core's ConfigManager. Called once from common init. */

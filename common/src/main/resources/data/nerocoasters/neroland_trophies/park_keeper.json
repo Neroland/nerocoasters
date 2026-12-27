@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:control_desk",
+  "tier": "gold",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:big_park"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.park_keeper.title",
+  "description": "trophy.nerocoasters.park_keeper.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 90
+}

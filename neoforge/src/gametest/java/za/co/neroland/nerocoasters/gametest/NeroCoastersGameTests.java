@@ -2,10 +2,15 @@ package za.co.neroland.nerocoasters.gametest;
 
 import java.util.function.Consumer;
 
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
@@ -19,6 +24,14 @@ public final class NeroCoastersGameTests {
 
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
             DeferredRegister.create(Registries.TEST_FUNCTION, MOD_ID);
+
+    /** What the mod reads of NeroNotes, by its ids, so that nothing here needs NeroNotes. */
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("neronotes");
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
+            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, "neronotes");
+    static final DeferredItem<Item> DISK = ITEMS.registerSimpleItem("custom_disk");
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<CompoundTag>> DISK_CONTENTS = COMPONENTS.register(
+            "disk_contents", () -> DataComponentType.<CompoundTag>builder().persistent(CompoundTag.CODEC).build());
 
     static {
         FUNCTIONS.register("train_comes_back", () -> RideTests::trainComesBack);
@@ -41,8 +54,12 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("a_train_is_stored_and_comes_back", () -> TrainTests::aTrainIsStoredAndComesBack);
         FUNCTIONS.register("tickets_and_gates", () -> ParkTests::ticketsAndGates);
         FUNCTIONS.register("sensor_camera_and_sign", () -> ParkTests::sensorCameraAndSign);
+        FUNCTIONS.register("a_photo_is_paid_for", () -> ParkTests::paidPhoto);
+        FUNCTIONS.register("a_weak_world_makes_a_slow_lap", () -> TrainTests::weakWorld);
         FUNCTIONS.register("animals_ride", () -> ParkTests::animalsRide);
         FUNCTIONS.register("effects_follow_their_signal", () -> ParkTests::effectsFollowTheirSignal);
+        FUNCTIONS.register("songs_come_from_a_disk", () -> MusicTests::songsComeFromADisk);
+        FUNCTIONS.register("a_sensor_gives_its_strength", () -> MusicTests::aSensorGivesItsStrength);
         FUNCTIONS.register("sky_wheel_goes_round", () -> FlatTests::skyWheel);
         FUNCTIONS.register("drop_tower_goes_round", () -> FlatTests::dropTower);
         FUNCTIONS.register("star_flyer_goes_round", () -> FlatTests::starFlyer);
@@ -54,5 +71,7 @@ public final class NeroCoastersGameTests {
 
     public NeroCoastersGameTests(IEventBus modEventBus) {
         FUNCTIONS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        COMPONENTS.register(modEventBus);
     }
 }

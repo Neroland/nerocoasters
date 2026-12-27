@@ -1,0 +1,27 @@
+{
+  "title": "quest.nerocoasters.park_life.big_park.title",
+  "description": "quest.nerocoasters.park_life.big_park.desc",
+  "icon": "nerocoasters:timber_car",
+  "prerequisites": [
+    "nerocoasters:park_life/first_ride",
+    "nerocoasters:park_life/carousel"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:big_park"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 400
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:starsteel_track",
+      "count": 32
+    }
+  ],
+  "scope": "player"
+}

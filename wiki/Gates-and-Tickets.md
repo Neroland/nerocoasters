@@ -36,7 +36,7 @@ Good to know:
 Tickets need a mod that keeps credits, such as NeroEconomy. Without one, every ride is free and the gates work all the
 same.
 
-Nobody is told who rode. The desk only counts runs and guests, and a ticket is forgotten when it is used up, when its 10
+Nobody is told who rode. The desk only counts runs, guests and the credits they paid, and a ticket is forgotten when it is used up, when its 10
 minutes are over or when the server stops.
 
 ## Settings for a server
@@ -45,7 +45,7 @@ In `config/nerocoasters.properties`:
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| `ticketsEnabled` | `true` | Whether rides can cost something at all. |
-| `maxTicketPrice` | `1000` | The highest price an owner can set, up to 10,000 credits. |
+| `ticketsEnabled` | `true` | Whether rides and photos can cost something at all. |
+| `maxTicketPrice` | `1000` | The highest price an owner can set for a ticket or a photo, up to 10,000 credits. |
 
 The recipes are on the [Park](Park.md#recipes) page.

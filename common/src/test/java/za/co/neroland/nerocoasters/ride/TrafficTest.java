@@ -73,6 +73,28 @@ class TrafficTest {
     }
 
     @Test
+    void theClockOfARoundStartsWhenTheTrainLeaves() {
+        Traffic traffic = new Traffic(ride(TestTracks.familyRide()), 1, 0);
+        Traffic.Train train = traffic.trains().get(0);
+        for (int t = 0; t < 60; t++) {
+            traffic.tick(true, NONE, NONE);
+            assertEquals(0, train.out());
+        }
+        assertTrue(traffic.send(train));
+        int ticks = 0;
+        do {
+            traffic.tick(true, NONE, NONE);
+            ticks++;
+            assertTrue(train.state() == TrainState.BOARDING || train.out() == ticks, "not " + ticks + " but " + train.out());
+        } while (train.state() != TrainState.BOARDING && ticks < 6000);
+        assertEquals(TrainState.BOARDING, train.state());
+        for (int t = 0; t < 60 && !traffic.send(train); t++) {
+            traffic.tick(true, NONE, NONE);
+        }
+        assertEquals(0, train.out(), "the next round begins anew");
+    }
+
+    @Test
     void severalTrainsNeverMeetAndCarryMore() {
         RideTrack ride = ride(TestTracks.blocks());
         assertTrue(ride.mostTrains() >= 2, ride.holds().toString());

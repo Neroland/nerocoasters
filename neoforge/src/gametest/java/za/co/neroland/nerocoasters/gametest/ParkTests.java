@@ -41,6 +41,7 @@ import za.co.neroland.nerocoasters.block.ShowLightBlock;
 import za.co.neroland.nerocoasters.block.TrackEyeBlockEntity;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Photo;
@@ -152,9 +153,15 @@ final class ParkTests {
             built.press(DeskMenu.BUTTON_SEND);
             built.check(bank.balances.get(id) == 5, "the guest pays when the train leaves");
             built.check(bank.balances.get(built.player.getUUID()) == PRICE, "the owner is paid");
+            built.check(built.ride().park().takings() == PRICE, "the takings were not counted");
             built.check(built.ride().park().guests() == 1 && built.ride().park().runs() == 1, "one guest was counted");
+            built.check(built.reached(built.player, CoasterMilestones.FIRST_TICKET_SOLD), "a ticket was sold");
+            built.check(built.reached(built.player, CoasterMilestones.FIRST_RIDE_BUILT), "a ride was built");
+            built.check(!built.reached(guest, CoasterMilestones.FIRST_RIDE), "the ride is not over");
         }).then(() -> built.state() == TrainState.BOARDING).now(() -> {
             built.check(!guest.isPassenger(), "the ticket was for one round");
+            built.check(built.reached(guest, CoasterMilestones.FIRST_RIDE), "the guest rode");
+            built.check(!built.reached(guest, CoasterMilestones.FIRST_INVERSION), "nothing turned them over");
             built.car().interact(guest, InteractionHand.MAIN_HAND, Vec3.ZERO);
             built.car().interact(guest, InteractionHand.MAIN_HAND, Vec3.ZERO);
             built.check(!guest.isPassenger(), "who cannot pay does not ride");
@@ -198,6 +205,7 @@ final class ParkTests {
             built.check(PhotoBook.take(built.player, 0, false) && built.held(ModItems.RIDE_PHOTO.get()) == 1,
                     "the photo did not come out");
             built.check(!PhotoBook.take(built.player, 0, false), "a photo is taken once");
+            built.check(built.reached(built.player, CoasterMilestones.FIRST_PHOTO), "a photo was taken");
         }).then(() -> !on(built, sensor) && !on(built, camera)).then(() -> {
             RideSignBlockEntity.Shown shown = ((RideSignBlockEntity) built.level.getBlockEntity(sign)).shown();
             return shown != null && shown.name().equals("Comet") && shown.excitement() > 0 && shown.price() == 0
@@ -297,5 +305,49 @@ final class ParkTests {
         pig.snapTo(at);
         built.level.addFreshEntity(pig);
         return pig;
+    }
+
+    /** A guest pays the owner for a photo when they take it, at no more than it cost when it was shot. */
+    static void paidPhoto(GameTestHelper helper) {
+        BuiltRide built = new BuiltRide(helper);
+        CurrencyProvider before = CurrencyApi.provider();
+        Bank bank = new Bank();
+        ServerPlayer guest = helper.makeMockServerPlayerInLevel();
+        guest.setGameMode(GameType.SURVIVAL);
+        guest.snapTo(built.player.position());
+        UUID id = guest.getUUID();
+        UUID owner = built.player.getUUID();
+        new Steps(helper, () -> {
+            CurrencyApi.setProvider(before);
+            helper.getLevel().getServer().getPlayerList().remove(guest);
+            built.clear();
+        }).now(built::layTrack).now(built::placeMachines).then(built::addCars)
+                .then(() -> built.run().ready() && built.run().energy() > 2000).now(() -> {
+            CurrencyApi.setProvider(bank);
+            bank.balances.put(id, PRICE - 1L);
+            built.level.setBlockAndUpdate(built.origin.offset(26, 1, 7), ModBlocks.RIDE_CAMERA.get().defaultBlockState());
+            built.press(DeskMenu.photoPrice(10));
+            built.press(DeskMenu.photoPrice(10));
+            built.check(built.ride().park().photoPrice() == 20 && built.ride().park().price() == 0,
+                    "the desk sets the price of a photo alone");
+            RideStore.get(built.level).setPark(built.ride(), built.ride().park().withPhotoPrice(PRICE));
+            built.board();
+            built.car().interact(guest, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            built.check(guest.isPassenger(), "the ride itself is free");
+            built.check(built.run().send(), "the train did not leave");
+        }).then(() -> !PhotoBook.of(guest).isEmpty()).now(() -> {
+            built.check(PhotoBook.price(guest, 0) == PRICE, "a photo costs " + PhotoBook.price(guest, 0));
+            built.check(PhotoBook.price(built.player, 0) == 0, "the owner's photo is free");
+            RideStore.get(built.level).setPark(built.ride(), built.ride().park().withPhotoPrice(PRICE * 2));
+            built.check(PhotoBook.price(guest, 0) == PRICE, "the price went up after the photo");
+            built.check(!PhotoBook.take(guest, 0, false) && PhotoBook.of(guest).size() == 1, "who cannot pay gets no photo");
+            built.check(bank.balances.get(id) == PRICE - 1L && built.ride().park().takings() == 0, "nothing was paid");
+            bank.balances.put(id, PRICE + 5L);
+            built.check(PhotoBook.take(guest, 0, false), "the photo did not come out");
+            built.check(guest.getInventory().countItem(ModItems.RIDE_PHOTO.get()) == 1, "the guest has no photo");
+            built.check(bank.balances.get(id) == 5 && bank.balances.get(owner) == PRICE, "the owner is paid");
+            built.check(built.ride().park().takings() == PRICE, "the takings were not counted");
+            built.check(!PhotoBook.take(guest, 0, false) && bank.balances.get(id) == 5, "a photo is paid for once");
+        }).start();
     }
 }

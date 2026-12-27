@@ -1,0 +1,91 @@
+{
+  "title": "chapter.nerocoasters.park_life.title",
+  "icon": "nerocoasters:steel_car",
+  "quests": [
+    {
+      "quest": "nerocoasters:park_life/first_nodes",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "quest": "nerocoasters:park_life/power_and_desk",
+      "x": 2,
+      "y": 0
+    },
+    {
+      "quest": "nerocoasters:park_life/first_ride_built",
+      "x": 4,
+      "y": 0
+    },
+    {
+      "quest": "nerocoasters:park_life/first_ride",
+      "x": 6,
+      "y": 0
+    },
+    {
+      "quest": "nerocoasters:park_life/designer",
+      "x": 2,
+      "y": -2
+    },
+    {
+      "quest": "nerocoasters:park_life/cart_built",
+      "x": 4,
+      "y": -2
+    },
+    {
+      "quest": "nerocoasters:park_life/upside_down",
+      "x": 8,
+      "y": -1
+    },
+    {
+      "quest": "nerocoasters:park_life/launch",
+      "x": 8,
+      "y": -3
+    },
+    {
+      "quest": "nerocoasters:park_life/hundred",
+      "x": 10,
+      "y": -2
+    },
+    {
+      "quest": "nerocoasters:park_life/photo",
+      "x": 8,
+      "y": 1
+    },
+    {
+      "quest": "nerocoasters:park_life/carousel",
+      "x": 4,
+      "y": 2
+    },
+    {
+      "quest": "nerocoasters:park_life/flat_tour",
+      "x": 6,
+      "y": 2
+    },
+    {
+      "quest": "nerocoasters:park_life/repair",
+      "x": 6,
+      "y": -2
+    },
+    {
+      "quest": "nerocoasters:park_life/dress_up",
+      "x": 8,
+      "y": 3
+    },
+    {
+      "quest": "nerocoasters:park_life/villager_guest",
+      "x": 10,
+      "y": 3
+    },
+    {
+      "quest": "nerocoasters:park_life/big_park",
+      "x": 10,
+      "y": 1
+    },
+    {
+      "quest": "nerocoasters:park_life/crowd",
+      "x": 12,
+      "y": 3
+    }
+  ]
+}

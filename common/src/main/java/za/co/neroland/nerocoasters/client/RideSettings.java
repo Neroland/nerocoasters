@@ -46,9 +46,15 @@ public final class RideSettings {
         }
     }
 
+    /** How loud the music of a ride is at first, and how much a step changes it, in percent. */
+    private static final int LOUDEST = 100;
+    private static final int STEP = 25;
+    private static final String MUSIC = "music";
+
     private static RideSettings mine = new RideSettings();
 
     private final Set<Option> on = EnumSet.noneOf(Option.class);
+    private int music = LOUDEST;
 
     RideSettings() {
         for (Option option : Option.values()) {
@@ -64,6 +70,25 @@ public final class RideSettings {
     /** Switches one of this player's own settings and keeps it. */
     public static void change(Option option, boolean now) {
         mine.set(option, now);
+        save();
+    }
+
+    /** How loud this player hears the music of a ride, 0 to 100. */
+    public static int music() {
+        return mine.music;
+    }
+
+    /** One step quieter, and from silence to the loudest. */
+    public static void changeMusic() {
+        mine.music = quieter(mine.music);
+        save();
+    }
+
+    static int quieter(int now) {
+        return now <= 0 ? LOUDEST : Math.max(0, now - STEP);
+    }
+
+    private static void save() {
         try {
             mine.write(file());
         } catch (IOException | RuntimeException e) {
@@ -112,7 +137,20 @@ public final class RideSettings {
                 out.set(option, Boolean.parseBoolean(said));
             }
         }
+        try {
+            out.setMusic(Integer.parseInt(lines.getProperty(MUSIC, "").trim()));
+        } catch (NumberFormatException e) {
+            // Missing or not a number: as loud as at first.
+        }
         return out;
+    }
+
+    int getMusic() {
+        return music;
+    }
+
+    void setMusic(int next) {
+        music = Math.max(0, Math.min(LOUDEST, next));
     }
 
     void write(Path file) throws IOException {
@@ -120,6 +158,7 @@ public final class RideSettings {
         for (Option option : Option.values()) {
             lines.setProperty(option.id(), Boolean.toString(get(option)));
         }
+        lines.setProperty(MUSIC, Integer.toString(music));
         Files.createDirectories(file.toAbsolutePath().getParent());
         try (OutputStream out = Files.newOutputStream(file)) {
             lines.store(out, "NeroCoasters: how you like to ride");

@@ -29,6 +29,7 @@ import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.server.RideRun;
 import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.server.TrackWork;
+import za.co.neroland.nerocoasters.server.WorldGravity;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -40,6 +41,8 @@ final class TrainTests {
     /** No car is this fast, in blocks a tick: a longer step means it was put somewhere. */
     private static final double JUMP = 3;
     private static final int CUT = 120;
+    /** A share of Earth's gravity. */
+    private static final double WEAK = 0.4;
 
     private TrainTests() {
     }
@@ -374,5 +377,37 @@ final class TrainTests {
         player.stopRiding();
         TrackWork.removeShow(level, ride);
         level.getServer().getPlayerList().remove(player);
+    }
+
+    /** Where little pulls the train a lap takes longer, and a change of the world waits until nobody is out. */
+    static void weakWorld(GameTestHelper helper) {
+        BuiltRide built = new BuiltRide(helper);
+        AABB field = new AABB(built.origin).inflate(90, 40, 60);
+        long[] laps = new long[3];
+        WorldGravity.use((level, pos) -> field.contains(Vec3.atCenterOf(pos)) ? WEAK : 1);
+        new Steps(helper, () -> {
+            WorldGravity.use(null);
+            built.clear();
+        }).now(built::layTrack).now(built::placeMachines).then(built::addCars)
+                .then(() -> built.run().ready() && built.run().energy() > 2000).now(() -> {
+            built.check(Math.abs(built.run().gravity() - WEAK) < 1.0E-6, "it runs at " + built.run().gravity() + " g");
+            built.board();
+            built.check(built.run().send(), "the train did not leave");
+            laps[0] = built.level.getGameTime();
+        }).then(() -> built.front().y > 9).now(() -> WorldGravity.use(null)).then(() -> {
+            boolean back = built.state() == TrainState.BOARDING;
+            built.check(back || built.run().gravity() < 1, "the gravity changed under a rider");
+            return back;
+        }).now(() -> laps[1] = built.level.getGameTime()).then(() -> built.run().gravity() == 1 && built.run().ready())
+                .then(() -> built.run().energy() > 2000).now(() -> {
+            built.player.stopRiding();
+            built.board();
+            built.check(built.run().send(), "the train did not leave again");
+            laps[2] = built.level.getGameTime();
+        }).then(() -> built.front().y > 9).then(() -> built.state() == TrainState.BOARDING).now(() -> {
+            long weak = laps[1] - laps[0];
+            long earth = built.level.getGameTime() - laps[2];
+            built.check(weak > earth * 1.15, "a lap took " + weak + " ticks there and " + earth + " here");
+        }).start();
     }
 }

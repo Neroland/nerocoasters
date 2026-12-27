@@ -23,7 +23,7 @@ final class Tunes {
     }
 
     // One letter is one step: a is key 0, y is key 24, a dot is a rest. The second line plays along.
-    private static final List<List<Note>> ALL = List.of(
+    private static final List<Tune> ALL = List.of(
             // A waltz for the carousel mood.
             tune(4, "m.qt.qr.oq..o.rv.tq.om..", "a..h..f..a..f..h..h..a.."),
             // A fanfare: the gates are open.
@@ -44,7 +44,11 @@ final class Tunes {
     private Tunes() {
     }
 
-    private static List<Note> tune(int step, String... voices) {
+    /** @param period ticks until it starts again where it is played over and over */
+    private record Tune(int period, List<Note> notes) {
+    }
+
+    private static Tune tune(int step, String... voices) {
         List<Note> out = new ArrayList<>();
         for (String voice : voices) {
             for (int i = 0; i < voice.length(); i++) {
@@ -53,11 +57,18 @@ final class Tunes {
                 }
             }
         }
-        return List.copyOf(out);
+        return new Tune(voices[0].length() * step, List.copyOf(out));
     }
 
     static List<Note> of(int number) {
-        return ALL.get(Math.floorMod(number, COUNT));
+        return ALL.get(Math.floorMod(number, COUNT)).notes;
+    }
+
+    /** What is played at {@code tick} of a tune that starts again at its end. */
+    static List<Note> at(int number, long tick) {
+        Tune tune = ALL.get(Math.floorMod(number, COUNT));
+        long now = tick % tune.period;
+        return tune.notes.stream().filter(note -> note.tick() == now).toList();
     }
 
     /** Ticks from the first note to the last. */

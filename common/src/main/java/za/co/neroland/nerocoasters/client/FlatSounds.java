@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.flat.FlatProgram;
+import za.co.neroland.nerocoasters.music.Music;
 import za.co.neroland.nerocoasters.registry.ModSounds;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -60,7 +61,7 @@ final class FlatSounds {
             }
             bars(level, flat, heard, at, near);
             rising(level, flat, heard, at, near, ticks);
-            if (near && flat.flat().kind() == FlatKind.CAROUSEL) {
+            if (near && flat.flat().kind() == FlatKind.CAROUSEL && ride.music().choice() == Music.OWN) {
                 organ(level, flat);
             }
         }
@@ -118,12 +119,14 @@ final class FlatSounds {
     private static void organ(ClientLevel level, ClientFlat flat) {
         int before = Organ.step(flat.before());
         int now = Organ.step(flat.now());
-        if (now <= before) {
+        float loud = ORGAN * RideSettings.music() / 100;
+        if (now <= before || loud == 0) {
             return;
         }
         Vec at = flat.flat().middle().plus(Vec.UP.times(3));
         for (Organ.Pipe pipe : Organ.at(now)) {
-            RideSounds.play(level, at, (pipe.bass() ? ModSounds.ORGAN_BASS : ModSounds.ORGAN).get(), ORGAN * pipe.volume(), pipe.pitch());
+            RideSounds.play(level, at, (pipe.bass() ? ModSounds.ORGAN_BASS : ModSounds.ORGAN).get(), loud * pipe.volume(),
+                    pipe.pitch());
         }
     }
 

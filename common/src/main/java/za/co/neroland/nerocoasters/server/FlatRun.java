@@ -17,6 +17,8 @@ import za.co.neroland.nerocoasters.flat.FlatPlaces;
 import za.co.neroland.nerocoasters.flat.FlatProgram;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
+import za.co.neroland.nerocoasters.progression.GuestCount;
 import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
@@ -59,12 +61,12 @@ final class FlatRun implements Runner {
     private boolean held;
     private boolean changed = true;
 
-    FlatRun(ServerLevel level, Ride ride, Flat flat, List<RidePower.Inlet> inlets) {
+    FlatRun(ServerLevel level, Ride ride, Flat flat, double share, List<RidePower.Inlet> inlets) {
         this.level = level;
         this.ride = ride;
         this.flat = flat;
         this.flows = flat.kind().flows();
-        this.share = ride.forces(1).gravity() / RideForces.EARTH;
+        this.share = share;
         this.out = new boolean[flat.cabins()];
         this.powered = ride.show() || RidePower.stored(inlets) >= flat.kind().cost();
         this.program = plan(0);
@@ -290,6 +292,9 @@ final class FlatRun implements Runner {
         double past = clock.time < before ? before - program.seconds() : before;
         for (int i = 0; i < places.size(); i++) {
             FlatPlaces cabin = places.get(i);
+            if (out[i] && cabin.open(clock.time) && !cabin.open(past)) {
+                rode(i);
+            }
             if (out[i] && Math.floor(cabin.angle(past) / 360) < Math.floor(cabin.angle(clock.time) / 360)) {
                 out[i] = false;
                 leave(i);
@@ -340,7 +345,7 @@ final class FlatRun implements Runner {
     private int pay(int number) {
         int stay = 0;
         for (ServerPlayer player : players(number)) {
-            if (Tickets.pay(player, ride)) {
+            if (Tickets.pay(player, RideStore.get(level), ride)) {
                 stay++;
             } else {
                 player.stopRiding();
@@ -352,6 +357,7 @@ final class FlatRun implements Runner {
     private void count(int guests) {
         if (guests > 0) {
             RideStore.get(level).setPark(ride, ride.park().withRun(guests));
+            GuestCount.left(level, guests);
         }
     }
 
@@ -360,7 +366,16 @@ final class FlatRun implements Runner {
         changed = true;
         clock.rest();
         for (int i = 0; i < cabins.size(); i++) {
+            rode(i);
             leave(i);
+        }
+    }
+
+    /** The guests in cabin {@code number} had their ride. */
+    private void rode(int number) {
+        for (ServerPlayer player : players(number)) {
+            CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.FIRST_RIDE);
+            CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.rode(flat.kind()));
         }
     }
 

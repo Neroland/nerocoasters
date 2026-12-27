@@ -91,7 +91,8 @@ class DesignerMenuTest {
         assertTrue(DesignerData.BUTTON_SHIFT_FAR + 5 <= DesignerData.LAST_BUTTON);
         assertEquals(DesignerData.TIME_LEFT + 2, DesignerData.FAMILY);
         assertEquals(DesignerData.NODE_SETTING, DesignerData.PAINT + Livery.Coat.values().length);
-        assertEquals(DesignerData.COUNT, DesignerData.MOST_TRAINS + 1);
+        assertEquals(DesignerData.GRAVITY, DesignerData.MOST_TRAINS + 1);
+        assertEquals(DesignerData.COUNT, DesignerData.GRAVITY + 1);
     }
 
     @Test

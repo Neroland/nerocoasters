@@ -23,7 +23,7 @@ class PhotoRollsTest {
     @Test
     void theOldestMakesRoom() {
         for (int i = 0; i <= PhotoRolls.MOST; i++) {
-            rolls.add(RIDER, photo(i), i);
+            rolls.add(RIDER, photo(i), PhotoRolls.Bill.FREE, i);
         }
         assertEquals(PhotoRolls.MOST, rolls.of(RIDER, 10).size());
         assertEquals(1, rolls.of(RIDER, 10).get(0).car());
@@ -31,7 +31,7 @@ class PhotoRollsTest {
 
     @Test
     void aPhotoIsTakenOnce() {
-        rolls.add(RIDER, photo(0), 0);
+        rolls.add(RIDER, photo(0), PhotoRolls.Bill.FREE, 0);
         assertNull(rolls.take(RIDER, 1, 0));
         assertNull(rolls.take(RIDER, -1, 0));
         assertNull(rolls.take(new UUID(2, 2), 0, 0), "nobody gets the photo of another");
@@ -42,11 +42,23 @@ class PhotoRollsTest {
 
     @Test
     void photosRunOut() {
-        rolls.add(RIDER, photo(0), 0);
-        rolls.add(RIDER, photo(1), 100);
+        rolls.add(RIDER, photo(0), PhotoRolls.Bill.FREE, 0);
+        rolls.add(RIDER, photo(1), PhotoRolls.Bill.FREE, 100);
         assertEquals(1, rolls.of(RIDER, PhotoRolls.KEPT + 1).size());
         assertTrue(rolls.mentions(RIDER));
         rolls.prune(PhotoRolls.KEPT + 101);
         assertFalse(rolls.mentions(RIDER));
+    }
+
+    @Test
+    void aPhotoKeepsTheBillItWasTakenWith() {
+        PhotoRolls.Bill bill = new PhotoRolls.Bill("minecraft:overworld", 4, 25);
+        rolls.add(RIDER, photo(0), PhotoRolls.Bill.FREE, 0);
+        rolls.add(RIDER, photo(1), bill, 100);
+        assertEquals(bill, rolls.bill(RIDER, 1, 100));
+        assertEquals(bill, rolls.bill(RIDER, 0, PhotoRolls.KEPT + 1), "it moves up with its photo");
+        assertEquals(PhotoRolls.Bill.FREE, rolls.bill(RIDER, 1, PhotoRolls.KEPT + 1));
+        assertEquals(PhotoRolls.Bill.FREE, rolls.bill(RIDER, -1, 100));
+        assertEquals(PhotoRolls.Bill.FREE, rolls.bill(new UUID(2, 2), 0, 100));
     }
 }

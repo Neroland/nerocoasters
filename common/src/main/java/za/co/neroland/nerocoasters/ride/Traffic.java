@@ -30,6 +30,8 @@ public final class Traffic {
         private TrainState state = TrainState.RUNNING;
         private int waited;
         private int still;
+        /** Ticks since it left a station. */
+        private int out;
         private boolean changed = true;
 
         private Train(int number, double at) {
@@ -63,6 +65,11 @@ public final class Traffic {
         /** Ticks it has stood where it should not. */
         public int still() {
             return still;
+        }
+
+        /** Ticks since it last left a station, those it stood on the way too. */
+        public int out() {
+            return out;
         }
 
         /** Whether the viewers have to be told, asked once. */
@@ -392,6 +399,7 @@ public final class Traffic {
             train.waited++;
             return;
         }
+        train.out++;
         Hold hold = holds.get(train.next);
         if (train.state == TrainState.WAITING) {
             train.waited++;
@@ -416,7 +424,7 @@ public final class Traffic {
             return;
         }
         train.still++;
-        if (train.still > STALL_TICKS) {
+        if (train.still > STALL_TICKS / forces.pace()) {
             train.become(powered ? TrainState.STALLED : TrainState.NO_POWER);
         }
     }
@@ -461,6 +469,7 @@ public final class Traffic {
     }
 
     private void leave(Train train) {
+        train.out = train.state == TrainState.BOARDING ? 0 : train.out;
         train.next = (train.next + 1) % holds.size();
         train.waited = 0;
         aim(train);

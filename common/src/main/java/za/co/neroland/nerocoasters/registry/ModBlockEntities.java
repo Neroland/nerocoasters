@@ -16,6 +16,7 @@ import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
 import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.RideGeneratorBlockEntity;
 import za.co.neroland.nerocoasters.block.RideSignBlockEntity;
+import za.co.neroland.nerocoasters.block.RideSpeakerBlockEntity;
 import za.co.neroland.nerocoasters.block.TrackEyeBlockEntity;
 import za.co.neroland.nerocoasters.flat.FlatKind;
 
@@ -78,6 +79,14 @@ public final class ModBlockEntities {
             key -> new BlockEntityType<>(RideSignBlockEntity::new, Set.of(ModBlocks.RIDE_SIGN.get())));
             //?} else {
             /*key -> BlockEntityType.Builder.of(RideSignBlockEntity::new, ModBlocks.RIDE_SIGN.get()).build(null));
+            *///?}
+
+    public static final RegistryEntry<BlockEntityType<RideSpeakerBlockEntity>> RIDE_SPEAKER =
+            BLOCK_ENTITIES.register("ride_speaker",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(RideSpeakerBlockEntity::new, Set.of(ModBlocks.RIDE_SPEAKER.get())));
+            //?} else {
+            /*key -> BlockEntityType.Builder.of(RideSpeakerBlockEntity::new, ModBlocks.RIDE_SPEAKER.get()).build(null));
             *///?}
 
     private ModBlockEntities() {

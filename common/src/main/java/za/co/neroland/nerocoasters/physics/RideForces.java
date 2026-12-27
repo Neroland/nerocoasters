@@ -24,6 +24,11 @@ public record RideForces(double gravity, int cars, int mostCars, double spacing,
         return new RideForces(gravity, next, mostCars, spacing, liftSpeed, brakeSpeed, crawl, rolling, drag);
     }
 
+    /** How quickly things happen where little pulls the train, as a share of what they do on Earth; never above 1. */
+    public double pace() {
+        return Math.min(1, Math.sqrt(gravity / EARTH));
+    }
+
     /** From the middle of the first car to the middle of the last. */
     public double reach() {
         return (cars - 1) * spacing;

@@ -74,8 +74,12 @@ final class WayHome {
     private WayHome() {
     }
 
-    /** {@code plan} closed; {@code size} is the least radius of the turns, which are wider when the train is fast. */
-    static @Nullable RidePlan lay(RidePlan plan, TrackNode end, double size) {
+    /**
+     * {@code plan} closed; {@code size} is the least radius of the turns, which are wider when the train is fast.
+     *
+     * @param gravity the share of Earth's gravity
+     */
+    static @Nullable RidePlan lay(RidePlan plan, TrackNode end, double size, double gravity) {
         TrackPath path = TrackShape.of(plan.nodes(), false);
         TrackNode first = plan.nodes().get(0);
         Vec into = path.directionOf(0);
@@ -89,12 +93,13 @@ final class WayHome {
         Family family = plan.livery().family();
         double heavy = family.limits().mostSeat() - SPARE;
         double wider = PRESS * Elements.ease(family);
-        RideForces forces = family.forces(1, plan.cars());
+        RideForces forces = family.forces(gravity, plan.cars());
         List<double[]> stations = RideTrack.stations(path);
         double speed = stations.isEmpty() ? 0 : TestRun.reached(path, forces,
                 (stations.get(0)[0] + stations.get(0)[1]) / 2 + forces.reach() / 2)[path.size() - 1];
+        // Both as heights on Earth: riders bear as much on every world, but a way down makes a train less fast there.
         double climb = speed * speed / (2 * RideForces.EARTH);
-        double down = speed > 0 ? end.pos().y() - first.pos().y() : 0;
+        double down = speed > 0 ? gravity * (end.pos().y() - first.pos().y()) : 0;
         double radius = Math.max(size, Math.min(WIDEST, wider * (climb + 0.35 * Math.max(0, down))));
         double nextRadius = Math.max(size, Math.min(WIDEST, wider * (climb + down)));
         There there = there(path);

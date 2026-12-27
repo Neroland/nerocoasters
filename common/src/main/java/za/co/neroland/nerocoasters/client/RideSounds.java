@@ -65,6 +65,7 @@ final class RideSounds {
             hearTrack(level, ears, ride);
         }
         FlatSounds.tick(minecraft, level, ears, ticks);
+        BoardMusic.tick(minecraft, level, ears);
         if (minecraft.player.getVehicle() instanceof CarEntity car && (wind == null || wind.isStopped())
                 && speed(car) > WINDY) {
             wind = new Wind(car);
@@ -144,7 +145,7 @@ final class RideSounds {
     }
 
     /** The middle of the car nearest to the listener. */
-    private static @Nullable Vec nearest(ClientTrain train, Vec3 ears) {
+    static @Nullable Vec nearest(ClientTrain train, Vec3 ears) {
         CarPlaces places = train.places();
         if (places == null) {
             return null;

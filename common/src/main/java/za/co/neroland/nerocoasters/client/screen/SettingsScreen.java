@@ -12,15 +12,17 @@ import net.minecraft.network.chat.Component;
 import za.co.neroland.nerocoasters.client.RideSettings;
 import za.co.neroland.nerocoasters.client.RideSettings.Option;
 
-/** How this player likes to ride: one switch for each of their {@link RideSettings}. */
+/** How this player likes to ride: one switch for each of their {@link RideSettings}, and how loud its music is. */
 public final class SettingsScreen extends FlatScreen {
 
     private static final int WIDE = 236;
     private static final int FIRST = 24;
     private static final int ROW = 22;
-    private static final int HIGH = FIRST + Option.values().length * ROW + 42;
+    private static final int HIGH = FIRST + (Option.values().length + 1) * ROW + 42;
 
     private final Map<Option, Flat.Push> switches = new EnumMap<>(Option.class);
+
+    private Flat.Push music;
 
     public SettingsScreen(@Nullable Screen parent) {
         super(Component.translatable("nerocoasters.settings.title"), parent, WIDE, HIGH);
@@ -43,9 +45,19 @@ public final class SettingsScreen extends FlatScreen {
             switches.put(option, addRenderableWidget(row));
             y += ROW;
         }
+        music = addRenderableWidget(new Flat.Push(left() + PAD, y, WIDE - 2 * PAD, ROW - 4, Flat.Kind.PLAIN, loud(),
+                Component.translatable("nerocoasters.settings.music.hover"), () -> {
+                    RideSettings.changeMusic();
+                    music.setMessage(loud());
+                }));
+        music.show(true, false);
         addRenderableWidget(new Flat.Push(left() + WIDE / 2 - 40, top() + HIGH - 24, 80, 16, Flat.Kind.MAIN,
                 Component.translatable("nerocoasters.settings.done"), Component.translatable("nerocoasters.settings.done.hover"),
                 this::onClose));
+    }
+
+    private static Component loud() {
+        return Component.translatable("nerocoasters.settings.music", RideSettings.music() + "%");
     }
 
     private void flip(Option option) {

@@ -30,6 +30,7 @@ import za.co.neroland.nerolandcore.economy.CurrencyProvider;
 import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.flat.FlatKind;
+import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Material;
@@ -265,6 +266,8 @@ final class FlatTests {
             flat.built.player.stopRiding();
             flat.grounded(flat.built.player);
             flat.built.check(flat.ride().park().guests() == 1, "one guest was counted");
+            flat.built.check(flat.built.reached(flat.built.player, CoasterMilestones.rode(kind))
+                    && flat.built.reached(flat.built.player, CoasterMilestones.CART_BUILT), "a milestone is missing");
         }).start();
     }
 

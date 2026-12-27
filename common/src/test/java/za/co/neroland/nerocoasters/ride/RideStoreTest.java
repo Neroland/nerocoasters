@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.music.Music;
+import za.co.neroland.nerocoasters.music.Song;
 import za.co.neroland.nerocoasters.track.TestTracks;
 
 class RideStoreTest {
@@ -38,7 +40,8 @@ class RideStoreTest {
         RideStore store = new RideStore();
         Ride ride = store.add(null, TestTracks.familyRide(), true, false);
         UUID operator = new UUID(1, 2);
-        store.setPark(ride, Park.NEW.withOperator(operator, true).withPrice(5).withEvery(90).withMobs(true).withRun(3));
+        store.setPark(ride, Park.NEW.withOperator(operator, true).withPrice(5).withEvery(90).withMobs(true).withRun(3)
+                .withPhotoPrice(7).withPaid(40).withPaid(2));
         store.setDispatch(ride, Dispatch.TIMER);
         RideStore again = RideStore.CODEC.parse(JsonOps.INSTANCE,
                 RideStore.CODEC.encodeStart(JsonOps.INSTANCE, store).result().orElseThrow()).result().orElseThrow();
@@ -47,8 +50,20 @@ class RideStoreTest {
         assertEquals(Dispatch.TIMER, loaded.dispatch());
         assertEquals(1, again.operatedBy(operator).size());
         assertEquals(1, again.erase(operator));
-        assertEquals(new Park(List.of(), 5, 90, true, 1, 3), loaded.park());
+        assertEquals(new Park(List.of(), 5, 90, true, 1, 3, 7, 42), loaded.park());
         assertEquals(0, again.erase(operator));
+    }
+
+    @Test
+    void theMusicOfARideIsSaved() {
+        RideStore store = new RideStore();
+        Ride ride = store.add(null, TestTracks.familyRide(), true, false);
+        assertEquals(Music.NONE, ride.music());
+        store.setMusic(ride, Music.NONE.with(Song.of(new int[] {5 << 15 | 60 << 8}, 0, 40)));
+        RideStore again = RideStore.CODEC.parse(JsonOps.INSTANCE,
+                RideStore.CODEC.encodeStart(JsonOps.INSTANCE, store).result().orElseThrow()).result().orElseThrow();
+        assertEquals(ride.music(), again.ride(ride.id()).music());
+        assertEquals(Music.SONG, again.ride(ride.id()).music().choice());
     }
 
     @Test
@@ -69,5 +84,18 @@ class RideStoreTest {
     void aRideWithoutMovingTrackKeepsNothingFree() {
         RideStore store = new RideStore();
         assertEquals(List.of(), List.copyOf(store.swept(store.add(null, TestTracks.familyRide(), true, false))));
+    }
+
+    @Test
+    void theTakingsGoWithTheirOwner() {
+        RideStore store = new RideStore();
+        UUID owner = new UUID(1, 3);
+        Ride ride = store.add(owner, TestTracks.familyRide(), true, false);
+        store.setPark(ride, Park.NEW.withPhotoPrice(7).withPaid(40));
+        store.erase(owner);
+        assertEquals(0, ride.park().takings());
+        assertEquals(7, ride.park().photoPrice());
+        assertEquals(Park.HIGHEST_PRICE, Park.NEW.withPhotoPrice(Integer.MAX_VALUE).photoPrice());
+        assertEquals(0, Park.NEW.withPhotoPrice(-1).withPaid(-5).takings());
     }
 }

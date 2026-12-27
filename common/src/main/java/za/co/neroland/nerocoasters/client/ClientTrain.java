@@ -20,6 +20,8 @@ public final class ClientTrain {
     private static final double SNAP = 4;
     private static final double SNAP_SECONDS = 0.5;
     private static final double EASE = 0.8;
+    /** A clock that is off by no more ticks than this runs on, or its music would stumble. */
+    private static final int CLOCK_SNAP = 5;
 
     private final int number;
     private Run last;
@@ -28,6 +30,8 @@ public final class ClientTrain {
     private double laps;
     /** How far the train is shown from where it should be. */
     private double ease;
+    /** Ticks since it left a station, see {@link Run#out()}. */
+    private int clock;
     private double before;
     private double now;
     private double barsBefore;
@@ -46,6 +50,7 @@ public final class ClientTrain {
         this.number = run.number();
         this.last = run;
         this.forces = forces;
+        this.clock = run.out();
         snap(run);
         bars = run.state().locked() ? 1 : 0;
         barsBefore = bars;
@@ -72,6 +77,9 @@ public final class ClientTrain {
 
     void take(Run next, @Nullable TrackPath path) {
         last = next;
+        if (Math.abs(next.out() - clock) > CLOCK_SNAP) {
+            clock = next.out();
+        }
         // The server may count from another lap; the nearest one is meant.
         double lap = path != null && path.closed()
                 ? Math.round((now - next.distance()) / path.length()) * path.length() : 0;
@@ -96,6 +104,7 @@ public final class ClientTrain {
             case RUNNING, NO_POWER, STALLED -> true;
             default -> false;
         };
+        clock += under() ? 1 : 0;
         if (moving) {
             int turns = motion.turns;
             motion.tick(path, forces, powered, last.stopAt() + laps);
@@ -128,6 +137,16 @@ public final class ClientTrain {
 
     TrainState state() {
         return last.state();
+    }
+
+    /** Whether it is on its way, also where it waits. */
+    boolean under() {
+        return last.state() != TrainState.NONE && last.state() != TrainState.BOARDING && last.state() != TrainState.STOPPED
+                && last.state() != TrainState.STORED;
+    }
+
+    int clock() {
+        return clock;
     }
 
     int cars() {

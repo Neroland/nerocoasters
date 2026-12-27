@@ -95,4 +95,34 @@ class TrainMotionTest {
         assertEquals(a.distance, b.distance);
         assertEquals(a.speed, b.speed);
     }
+
+    @Test
+    void theWeakerTheGravityTheSlowerTheLapAndItAlwaysEnds() {
+        double last = 0;
+        for (double share : new double[] {3, 1, 0.4, 0.17, 0.05}) {
+            TestRun run = TestRun.of(track, Family.STEEL.forces(share, 4), 14);
+            assertTrue(run.finished(), "at " + share + " g it stalled at " + run.stalledAt());
+            assertTrue(run.seconds() > last, "at " + share + " g a lap took " + run.seconds());
+            last = run.seconds();
+        }
+    }
+
+    @Test
+    void nearlyWeightlessTrainsStillStopAtTheirMark() {
+        RideForces weak = Family.STEEL.forces(0.05, 4);
+        assertTrue(weak.pace() > 0.2 && weak.pace() < 0.25);
+        assertEquals(1, Family.STEEL.forces(3, 4).pace());
+        double mark = track.length() + 16;
+        TrainMotion train = new TrainMotion(16, 0);
+        int ticks = 0;
+        while (train.distance < mark && ticks++ < 20 * 900) {
+            train.tick(track, weak, true, train.distance > 60 ? mark : Double.NaN);
+        }
+        assertEquals(mark, train.distance, 0.02);
+        for (int i = 0; i < 200; i++) {
+            train.tick(track, weak, true, mark);
+        }
+        assertEquals(0, train.speed);
+        assertEquals(mark, train.distance, 0.02);
+    }
 }

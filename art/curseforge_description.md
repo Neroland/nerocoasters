@@ -30,6 +30,7 @@ Pick parts in the Ride Designer, from hills to loops, and the ride appears in fr
 - 📸 **Take home the photo.** A camera at the big drop catches every face, and a booth at the exit hands out the picture.
 - 🙌 **Arms up!** Hold Space on the way down. A small panel shows your speed, G-force and airtime, and comfort settings keep the horizon level if you need it.
 - 📋 **Share your rides.** Save a ride on a blueprint, or copy it as a code and send it to a friend.
+- 🎵 **Play your music.** Pick one of eight tunes for the train, or bring a song of your own.
 - ⚡ **Keep it running.** Rides need power, which a Ride Generator makes from furnace fuel.
 
 ## Your first ride
@@ -43,12 +44,6 @@ Pick parts in the Ride Designer, from hills to loops, and the ride appears in fr
 
 ![The whole ride seen from above](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_03_first_ride.png)
 
-## What is coming
-
-Planned for 1.0.0:
-
-- 🪐 **Coasters on other planets,** your own music along the ride, and more ways to play with other Nero mods.
-
 *Concept art:*
 
 ![Concept art: the view from the front seat at the top of the first drop](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/concept/nerocoasters_concept_front_seat.jpg)
@@ -57,9 +52,14 @@ Planned for 1.0.0:
 
 NeroCoasters needs only Neroland Core. All of these are optional:
 
-- **[Nerospace](https://www.curseforge.com/minecraft/mc-mods/nerospace)** (planned for 1.0.0): build a coaster on another planet and ride it in that planet's gravity.
-- **[NeroEconomy](https://www.curseforge.com/minecraft/mc-mods/neroeconomy)**: sell tickets for credits. Works today.
-- **[NeroNotes](https://www.curseforge.com/minecraft/mc-mods/neronotes)** (planned for 1.0.0): play your own music along the ride.
+- 🪐 **[Nerospace](https://www.curseforge.com/minecraft/mc-mods/nerospace)**: build a coaster on another planet and ride it in that planet's gravity.
+- 💰 **[NeroEconomy](https://www.curseforge.com/minecraft/mc-mods/neroeconomy)**: sell tickets and photos for credits.
+- 🎼 **[NeroNotes](https://www.curseforge.com/minecraft/mc-mods/neronotes)**: write a song, press it onto a disk and play it on the train.
+- 🌈 **[NeroDecor](https://www.curseforge.com/minecraft/mc-mods/nerodecor)**: change the light scene as the train passes.
+- 🗺️ **[NeroMaps](https://www.curseforge.com/minecraft/mc-mods/neromaps)**: see your rides on the map, with ratings, prices and waiting times.
+- 🏘️ **[NeroColonies](https://www.curseforge.com/minecraft/mc-mods/nerocolonies)**: let your colony build a Fairground that lifts its mood.
+- 🏆 **[NeroQuests](https://www.curseforge.com/minecraft/mc-mods/neroquests)** and **[NeroTrophies](https://www.curseforge.com/minecraft/mc-mods/nerotrophies)**: a chapter of 17 quests and ten trophies, from the first ride to a full park.
+- 📱 **[NeroLink](https://www.curseforge.com/minecraft/mc-mods/nerolink)**: check on your rides, and open or close them, from the companion app.
 
 *Fireworks when a ride is finished, and the Ride Designer:*
 

@@ -1,0 +1,27 @@
+{
+  "title": "quest.nerocoasters.park_life.designer.title",
+  "description": "quest.nerocoasters.park_life.designer.desc",
+  "icon": "nerocoasters:ride_designer",
+  "prerequisites": [
+    "nerocoasters:park_life/first_nodes"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:ride_designer",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 75
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:track_node",
+      "count": 8
+    }
+  ],
+  "scope": "player"
+}

@@ -5,7 +5,7 @@
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Neroland Core**. Draw smooth, free-form
 track in the world, let a cart build it from your materials, power it, and ride it.
 
-**Status: 0.5.0-beta.1.** Pick it, plan it, build it, ride it, and open a park around it:
+**Status: 0.6.0-beta.1.** Pick it, plan it, build it, ride it, and open a park around it:
 
 - **Eight coaster families:** Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail and Mag, each with its own track,
   supports and train. Paint the track, the supports and the cars in 16 colours.
@@ -33,15 +33,14 @@ track in the world, let a cart build it from your materials, power it, and ride 
 - **Friends who help:** let others run your ride without letting them change it.
 - **Power:** the Power Inlet feeds a ride with Neroland energy and the Ride Generator makes it from furnace fuel.
 - **The Control Desk:** send trains, add or store them, stop them in an emergency, or let a redstone signal send it.
+- **Music on board:** eight tunes to choose from.
+- **Better with other Nero mods,** none of them required: the gravity of Nerospace's planets, tickets and photos for NeroEconomy's
+  credits, your own songs from NeroNotes, light scenes with NeroDecor, rides on NeroMaps and in the companion app, a Fairground
+  for NeroColonies, and a chapter of quests and ten trophies.
 - `/nerocoasters gallery` builds a big show ride, one of every family, three with moving track, the four flat rides and a small park for
   operators in creative mode. The Nero Mods Demo world (Minecraft 26.3 and newer) has most of them to try.
 
 ![A train leaving the station](art/gallery/nerocoasters_gallery_01_train.png)
-
-## Planned for 1.0.0
-
-- **Better with other Nero mods,** none of them required: other planets' gravity, your own music on
-  the ride and more.
 
 ## Requirements
 
@@ -59,6 +58,7 @@ who rode. See
 - [Wiki](https://github.com/Neroland/nerocoasters/wiki)
 - [Changelog](CHANGELOG.md)
 - [Using Neroland Core](USING-CORE.md)
+- [Using NeroLink](USING-NEROLINK.md)
 
 ## License
 

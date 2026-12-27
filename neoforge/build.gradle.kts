@@ -7,6 +7,11 @@ plugins {
     id("za.co.neroland.neoforge")
 }
 
+// Nerospace, compileOnly against its public API (compat/nerospace); never shipped or required.
+dependencies {
+    nerolandNode.siblingCompileOnly("nerospace", rootProject.property("nerospace_version").toString())
+}
+
 // The shared unit tests also read fixtures from common/src/test/resources.
 sourceSets.test.get().resources.srcDir("${rootProject.projectDir}/common/src/test/resources")
 

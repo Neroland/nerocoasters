@@ -14,13 +14,23 @@ public final class PhotoRolls {
     /** The most photos a player has waiting; the oldest makes room. */
     public static final int MOST = 4;
 
-    private record Entry(Photo photo, long until) { }
+    /**
+     * Which ride a photo is of and what it cost when it was taken.
+     *
+     * @param world the id of the ride's dimension
+     */
+    public record Bill(String world, int ride, int price) {
+
+        public static final Bill FREE = new Bill("", 0, 0);
+    }
+
+    private record Entry(Photo photo, Bill bill, long until) { }
 
     private final Map<UUID, List<Entry>> rolls = new HashMap<>();
 
-    public void add(UUID player, Photo photo, long now) {
+    public void add(UUID player, Photo photo, Bill bill, long now) {
         List<Entry> roll = rolls.computeIfAbsent(player, p -> new ArrayList<>());
-        roll.add(new Entry(photo, now + KEPT));
+        roll.add(new Entry(photo, bill, now + KEPT));
         if (roll.size() > MOST) {
             roll.remove(0);
         }
@@ -30,6 +40,13 @@ public final class PhotoRolls {
     public List<Photo> of(UUID player, long now) {
         prune(now);
         return rolls.getOrDefault(player, List.of()).stream().map(Entry::photo).toList();
+    }
+
+    /** The bill of photo {@code index} of {@link #of}; free when there is none. */
+    public Bill bill(UUID player, int index, long now) {
+        prune(now);
+        List<Entry> roll = rolls.getOrDefault(player, List.of());
+        return index < 0 || index >= roll.size() ? Bill.FREE : roll.get(index).bill;
     }
 
     /** Takes photo {@code index} of {@link #of} off the roll; null when there is none. */

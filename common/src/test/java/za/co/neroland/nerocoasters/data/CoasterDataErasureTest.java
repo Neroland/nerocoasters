@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerolandcore.data.ErasureConformance;
 
+import za.co.neroland.nerocoasters.park.RideIntegrations;
+import za.co.neroland.nerocoasters.park.WatchMemory;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Park;
 import za.co.neroland.nerocoasters.ride.Photo;
@@ -33,6 +35,7 @@ class CoasterDataErasureTest {
     void clear() {
         CoasterData.useDetachedForTest(null);
         ParkMemory.clear();
+        RideIntegrations.stopping();
     }
 
     private static void remember(UUID player) {
@@ -50,6 +53,7 @@ class CoasterDataErasureTest {
         store.setPark(run, Park.NEW.withOperator(PLAYER, true).withOperator(OTHER, true));
         remember(PLAYER);
         remember(OTHER);
+        WatchMemory.remember(PLAYER, OTHER);
         CoasterData.useDetachedForTest(store);
         CoasterData.init();
         ErasureConformance.create()
@@ -57,11 +61,12 @@ class CoasterDataErasureTest {
                 .probe("nerocoasters:rides_operated", player -> !store.operatedBy(player).isEmpty())
                 .probe("nerocoasters:tickets", Tickets::mentions)
                 .probe("nerocoasters:photos", PhotoBook::mentions)
+                .probe("nerocoasters:ride_watch", RideIntegrations::mentions)
                 .verify(null, PLAYER);
         assertNull(own.owner());
         assertEquals("", own.name(), "a name is the words of the owner");
         assertEquals(1, store.ownedBy(OTHER).size(), "a bystander keeps their ride");
         assertEquals(2, store.operatedBy(OTHER).size());
-        assertTrue(Tickets.mentions(OTHER) && PhotoBook.mentions(OTHER));
+        assertTrue(Tickets.mentions(OTHER) && PhotoBook.mentions(OTHER) && RideIntegrations.mentions(OTHER));
     }
 }

@@ -1,0 +1,26 @@
+{
+  "title": "quest.nerocoasters.park_life.first_ride_built.title",
+  "description": "quest.nerocoasters.park_life.first_ride_built.desc",
+  "icon": "nerocoasters:steel_track",
+  "prerequisites": [
+    "nerocoasters:park_life/power_and_desk"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:first_ride_built"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 150
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:steel_car",
+      "count": 2
+    }
+  ],
+  "scope": "player"
+}

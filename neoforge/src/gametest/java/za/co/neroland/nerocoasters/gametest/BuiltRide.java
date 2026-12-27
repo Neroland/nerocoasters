@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -33,6 +34,7 @@ import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.server.TrackWork;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerolandcore.progression.ProgressionGates;
 
 /** The gallery's ride, built by hand by a survival player with the items it takes, with a desk and power beside it. */
 final class BuiltRide {
@@ -229,6 +231,11 @@ final class BuiltRide {
 
     void check(boolean good, String otherwise) {
         helper.assertTrue(good, otherwise);
+    }
+
+    /** Whether {@code who} has a milestone. */
+    boolean reached(ServerPlayer who, Identifier gate) {
+        return ProgressionGates.isOpen(level.getServer(), who.getUUID(), gate);
     }
 
     void clear() {
