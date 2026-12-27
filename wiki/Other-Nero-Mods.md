@@ -76,6 +76,8 @@ shows who owns a ride, who is on it or where its trains are.
 
 With **NeroColonies** 1.0.0 or later, a colony can build a Fairground. It is a place to meet, and it lifts the mood of the whole colony.
 
+![The three levels of the Fairground](images/fairground.jpg)
+
 | Level | Colony stage | Size | What stands there | Morale |
 |-------|--------------|------|-------------------|--------|
 | Fairground I | Settled | 11 x 11 | An arch and a carousel | +2 |
