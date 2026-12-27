@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "za.co.neroland.nerocoasters.gametest.FirstRideClientGameTest",
+      "za.co.neroland.nerocoasters.gametest.ParkClientGameTest",
       "za.co.neroland.nerocoasters.gallery.GalleryCaptureClientGameTest",
       "za.co.neroland.nerocoasters.gallery.DemoWorldClientGameTest"
     ]

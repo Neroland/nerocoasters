@@ -27,6 +27,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -148,6 +149,9 @@ public final class GalleryCaptureClientGameTest implements FabricClientGameTest 
                         } else if (parts.get(0).getAsString().equals("button")) {
                             context.runOnClient(mc -> mc.gameMode.handleInventoryButtonClick(
                                     mc.player.containerMenu.containerId, parts.get(1).getAsInt()));
+                        } else if (parts.get(0).getAsString().equals("shift")) {
+                            context.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId,
+                                    parts.get(1).getAsInt(), 0, ContainerInput.QUICK_MOVE, mc.player));
                         } else {
                             context.runOnClient(mc -> invoke(mc.gui.screen(), parts));
                         }

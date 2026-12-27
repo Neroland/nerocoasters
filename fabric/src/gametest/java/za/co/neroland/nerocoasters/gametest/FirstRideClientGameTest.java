@@ -81,7 +81,7 @@ public final class FirstRideClientGameTest implements FabricClientGameTest {
         throw new AssertionError("the train did not come back");
     }
 
-    private static void board(MinecraftServer server) {
+    static void board(MinecraftServer server) {
         ServerLevel level = level(server);
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);
         Ride ride = RideStore.get(level).rides().iterator().next();
@@ -92,12 +92,12 @@ public final class FirstRideClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static ServerLevel level(MinecraftServer server) {
+    static ServerLevel level(MinecraftServer server) {
         return server.overworld();
     }
 
     /** A station, a lift, a drop into a loop, a hill and the way back. */
-    private static List<TrackNode> loop() {
+    static List<TrackNode> loop() {
         return List.of(
                 node(0, 0, 0, Section.STATION),
                 node(20, 0, 0, Section.TRACK),

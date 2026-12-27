@@ -121,11 +121,16 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         for (int i = 0; i < TABS.length; i++) {
             int page = i;
             tabs.add(own(DeskLayout.tab(i), Flat.Kind.PLAIN, Component.translatable("nerocoasters.desk.tab." + TABS[i]),
-                    Component.translatable("nerocoasters.desk.tab." + TABS[i] + ".hover"), () -> tab = page));
+                    Component.translatable("nerocoasters.desk.tab." + TABS[i] + ".hover"), () -> turnTo(page)));
         }
         rights = readingAt(DeskLayout.RIGHTS);
         page(0, this::buildRide);
         page(PARK, () -> park.build(font));
+    }
+
+    private void turnTo(int page) {
+        tab = page;
+        refresh();
     }
 
     /** Everything {@code build} adds is on page {@code number}. */
