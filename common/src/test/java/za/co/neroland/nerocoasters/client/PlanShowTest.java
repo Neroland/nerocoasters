@@ -8,6 +8,7 @@ import java.util.concurrent.CountDownLatch;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.TestTracks;
 import za.co.neroland.nerocoasters.track.TrackPath;
 
@@ -17,7 +18,7 @@ class PlanShowTest {
     @Test
     void theGhostTrainGoesRoundOnce() {
         TrackPath path = TestTracks.path(TestTracks.familyRide());
-        GhostRun run = new GhostRun(path, 1, 4);
+        GhostRun run = new GhostRun(path, Family.STEEL.forces(1, 4));
         double start = run.distance();
         double last = start;
         int ticks = 0;

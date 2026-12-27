@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GWG",
+    "PPP",
+    "N N"
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "W": "#minecraft:wool",
+    "P": "#minecraft:planks",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "nerocoasters:timber_car",
+    "count": 1
+  }
+}

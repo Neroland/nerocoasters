@@ -21,6 +21,9 @@ You need iron, sticks, redstone, paper, glass, a chest, a piston, a little coppe
 | Ride Generator | iron, iron, iron / iron, furnace, iron / copper, redstone, copper | 1 |
 | Control Desk | lever, glass pane, stone button / iron, redstone, iron / iron, empty, iron | 1 |
 
+This page builds a steel coaster. There are seven more kinds, some of them cheaper and some much grander: see
+[Coaster families](Coaster-Families.md).
+
 One Steel Track is one block of track, and four iron ingots make sixteen. Do not craft all of it yet: the designer tells
 you how much the ride needs.
 
@@ -101,7 +104,7 @@ The ride tells you what it is missing:
 |---------|------------|
 | The track is not a closed circuit yet | Add Way home in the designer, or join the last node to the first with the wrench. |
 | It needs a station | Set a straight, level stretch to Station. |
-| It needs a car | Use a Steel Car on the station. |
+| It needs a car | Use a Steel Car on the station, or the car that belongs to your track. |
 | The train would stop half way | Make the lift higher, or the hills after it lower. |
 | The track is broken | Put the missing block back. See [repairs](Builder-Cart.md#repairs). |
 | Closed | Open the ride on the Control Desk. |

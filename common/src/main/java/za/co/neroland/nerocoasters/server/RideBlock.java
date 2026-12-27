@@ -13,11 +13,12 @@ import net.minecraft.world.level.material.Fluids;
 
 import org.jetbrains.annotations.Nullable;
 
-import za.co.neroland.nerocoasters.block.SteelSupportBlock;
+import za.co.neroland.nerocoasters.block.SupportBlock;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
 import za.co.neroland.nerocoasters.block.TrackPieceBlock;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
+import za.co.neroland.nerocoasters.ride.Material;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.track.TrackNode;
@@ -53,52 +54,62 @@ public enum RideBlock {
         return store.supports(ride).contains(pos) ? SUPPORT : store.pieces(ride).contains(pos) ? TRACK : NODE;
     }
 
-    /** What is made of {@code stack}; null for any other item. */
-    static @Nullable RideBlock of(ItemStack stack) {
+    /** What of a ride of {@code material} is made of {@code stack}; null for any other item. */
+    static @Nullable RideBlock of(ItemStack stack, Material material) {
         for (RideBlock kind : values()) {
-            if (stack.is(kind.item())) {
+            if (stack.is(kind.item(material))) {
                 return kind;
             }
         }
         return null;
     }
 
-    Item item() {
+    /** Whether any ride is built of {@code stack}. */
+    public static boolean isPart(ItemStack stack) {
+        for (Material material : Material.values()) {
+            if (of(stack, material) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    Item item(Material material) {
         return switch (this) {
             case NODE -> ModItems.TRACK_NODE.get();
-            case TRACK -> ModItems.STEEL_TRACK.get();
-            case SUPPORT -> ModItems.STEEL_SUPPORT.get();
+            case TRACK -> ModItems.trackOf(material);
+            case SUPPORT -> ModItems.supportOf(material);
         };
     }
 
-    boolean is(BlockState state) {
+    boolean is(BlockState state, Material material) {
         return state.is(switch (this) {
             case NODE -> ModBlocks.TRACK_NODE.get();
             case TRACK -> ModBlocks.TRACK_PIECE.get();
-            case SUPPORT -> ModBlocks.STEEL_SUPPORT.get();
+            case SUPPORT -> ModBlocks.support(material).get();
         });
     }
 
     /** Whether the block can go to {@code pos}, or is there already. The area must be loaded. */
-    boolean fits(ServerLevel level, BlockPos pos) {
+    boolean fits(ServerLevel level, BlockPos pos, Material material) {
         BlockState state = level.getBlockState(pos);
-        return is(state) || state.canBeReplaced() && !state.hasBlockEntity();
+        return is(state, material) || state.canBeReplaced() && !state.hasBlockEntity();
     }
 
     /** Puts the block down as part of a ride. Water that was there stays in it. */
-    void put(ServerLevel level, BlockPos pos) {
+    void put(ServerLevel level, BlockPos pos, Material material) {
         BlockState state = switch (this) {
             case NODE -> ModBlocks.TRACK_NODE.get().defaultBlockState().setValue(TrackNodeBlock.LINKED, true)
                     .setValue(TrackNodeBlock.WATERLOGGED, level.getFluidState(pos).isSourceOfType(Fluids.WATER));
             case TRACK -> TrackPieceBlock.at(level, pos);
-            case SUPPORT -> SteelSupportBlock.at(level, pos);
+            case SUPPORT -> ((SupportBlock) ModBlocks.support(material).get()).at(level, pos);
         };
         set(level, pos, state);
     }
 
     /** Takes the block up without a drop, and leaves its water. Whether it stood there. */
-    boolean takeUp(ServerLevel level, BlockPos pos) {
-        if (!is(level.getBlockState(pos))) {
+    boolean takeUp(ServerLevel level, BlockPos pos, Material material) {
+        if (!is(level.getBlockState(pos), material)) {
             return false;
         }
         set(level, pos, level.getFluidState(pos).createLegacyBlock());

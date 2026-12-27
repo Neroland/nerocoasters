@@ -6,13 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TestTracks;
 import za.co.neroland.nerocoasters.track.TrackPath;
 
 class TrainMotionTest {
 
-    private static final RideForces HOME = RideForces.steel(1, 4);
+    private static final RideForces HOME = Family.STEEL.forces(1, 4);
     private final TrackPath track = TestTracks.path(TestTracks.familyRide());
 
     @Test
@@ -25,7 +26,7 @@ class TrainMotionTest {
 
     @Test
     void weakGravityMakesASlowerDrop() {
-        TestRun run = TestRun.of(track, RideForces.steel(0.17, 4), 14);
+        TestRun run = TestRun.of(track, Family.STEEL.forces(0.17, 4), 14);
         assertTrue(run.finished());
         assertTrue(run.topSpeed() < 0.55 * TestRun.of(track, HOME, 14).topSpeed());
     }

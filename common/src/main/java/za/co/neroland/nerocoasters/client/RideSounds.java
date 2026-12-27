@@ -119,7 +119,7 @@ final class RideSounds {
         private final ClientRide ride;
 
         Rolling(ClientRide ride) {
-            super(ModSounds.TRAIN_ROLL.get());
+            super(ModSounds.rolling(ride.livery().family()));
             this.ride = ride;
             tick();
         }

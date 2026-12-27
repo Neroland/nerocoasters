@@ -1,6 +1,7 @@
 package za.co.neroland.nerocoasters.client.screen;
 
 import za.co.neroland.nerocoasters.menu.DesignerMenu;
+import za.co.neroland.nerocoasters.ride.Livery;
 
 /** Where everything on the Ride Designer's screen is, from the panel's corner. Plain Java. */
 final class DesignerLayout {
@@ -33,6 +34,9 @@ final class DesignerLayout {
     static final Box TAKE_CART = new Box(LEFT_X + 94, 213, 50, 15);
     static final Box FINISH_NOW = new Box(LEFT_X + 146, 213, 50, 15);
 
+    /** Two columns of ready-made rides in the picture's place. */
+    private static final int READY_W = 90;
+    private static final int READY_H = 14;
     static final Box START = new Box(LEFT_X + 24, 36, LEFT_W - 48, 22);
     static final Box OR = new Box(LEFT_X + 8, 63, LEFT_W - 16, 8);
 
@@ -58,7 +62,12 @@ final class DesignerLayout {
     static final Box FEWER_CARS = new Box(RIGHT_X, TOP, 16, 13);
     static final Box CARS = new Box(RIGHT_X + 17, TOP, 34, 13);
     static final Box MORE_CARS = new Box(RIGHT_X + 52, TOP, 16, 13);
-    static final Box SUPPORTS = new Box(RIGHT_X + 71, TOP, 46, 13);
+    static final Box SUPPORTS = new Box(RIGHT_X + 71, TOP, 43, 13);
+    static final Box READY_MADE = new Box(RIGHT_X + 117, TOP, RIGHT_W - 117, 13);
+
+    private static final int PAINT_ROW = 10;
+    private static final int SWATCH = 8;
+    private static final int PAINT_X = RIGHT_X + RIGHT_W - Livery.PAINTS * SWATCH;
 
     private DesignerLayout() {
     }
@@ -71,11 +80,11 @@ final class DesignerLayout {
     }
 
     static Box readyMade(int i) {
-        return new Box(START.x, 74 + i * 20, START.w, 18);
+        return new Box(VIEW.x + 6 + i % 2 * (READY_W + 4), 74 + i / 2 * (READY_H + 1), READY_W, READY_H);
     }
 
     static Box tab(int i) {
-        return new Box(RIGHT_X + i * 55, 6, 52, 15);
+        return new Box(RIGHT_X + i * 41, 6, 39, 15);
     }
 
     static Box part(int i) {
@@ -112,8 +121,16 @@ final class DesignerLayout {
         return new Box(x, TOP + 5 * ROW, SECTION_W[i], ROW_H);
     }
 
-    static Box preset(int i) {
-        return new Box(RIGHT_X + 120 + i * 14, TOP, i == 2 ? 14 : 13, 13);
+    static Box family(int i) {
+        return new Box(RIGHT_X + i % 4 * 41, TOP + i / 4 * 20, 39, 18);
+    }
+
+    static Box coat(int row) {
+        return new Box(RIGHT_X, TOP + 42 + row * PAINT_ROW, PAINT_X - RIGHT_X - 1, PAINT_ROW - 2);
+    }
+
+    static Box paint(int row, int i) {
+        return new Box(PAINT_X + i * SWATCH, TOP + 42 + row * PAINT_ROW, SWATCH - 1, PAINT_ROW - 2);
     }
 
     static Box rating(int i) {

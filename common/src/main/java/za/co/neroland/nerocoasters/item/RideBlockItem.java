@@ -28,7 +28,7 @@ public class RideBlockItem extends BlockItem {
     public InteractionResult useOn(UseOnContext context) {
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
         if ((state.is(ModBlocks.TRACK_NODE.get()) || state.is(ModBlocks.TRACK_PIECE.get())
-                || state.is(ModBlocks.STEEL_SUPPORT.get()))
+                || ModBlocks.isSupport(state))
                 && context.getLevel() instanceof ServerLevel level && context.getPlayer() instanceof ServerPlayer player
                 && TrackWork.repair(level, context.getClickedPos(), player, context.getItemInHand())) {
             return InteractionResult.SUCCESS_SERVER;

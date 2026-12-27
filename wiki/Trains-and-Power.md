@@ -4,9 +4,13 @@
 
 ![A train beside its station](images/first-ride-train.jpg)
 
-- Use a **Steel Car** on a station's Track Node to put a car on the ride. The track must be a closed circuit first.
-- Every further car makes the train longer. A train can have up to 8 cars, and no more than fit in the station.
-- A car seats four. Use a car to sit down.
+- Use a car on a station's Track Node to put it on the ride. The track must be a closed circuit first.
+- Every [family](Coaster-Families.md) has its own car, and a car only goes on its own track: a **Steel Car** on Steel Track,
+  a **Wing Car** on Alloy Track, and so on. The car's tooltip says what it needs.
+- Every further car makes the train longer. A train can have up to 8 cars, a Timber coaster 7, a Mine Train 6 and a
+  Spinner 4, and no more than fit in the station. All of them must be the same kind.
+- A car seats four, a Single Rail Car two. Use a car to sit down.
+- The front car looks different from the rest. You don't need a special item for it.
 - When the train leaves, the lap bars lock. Nobody can get in or out until it is back in the station.
 - A rider who leaves the server is set down at the station first.
 
@@ -44,6 +48,8 @@ What a ride uses:
 |------|-----------------|
 | The train is under way | 8 |
 | The train is on a chain lift | 60 |
+
+This is the same for every family.
 
 If the power runs out, the lift, the brakes and the station hold the train where it is and the status is "No power".
 The ride starts again once 400 energy is stored.

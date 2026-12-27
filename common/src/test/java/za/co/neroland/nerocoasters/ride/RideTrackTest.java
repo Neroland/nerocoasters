@@ -16,7 +16,7 @@ import za.co.neroland.nerocoasters.track.TrackShape;
 
 class RideTrackTest {
 
-    private static final RideForces TRAIN = RideForces.steel(1, 3);
+    private static final RideForces TRAIN = Family.STEEL.forces(1, 3);
 
     @Test
     void aTrainStopsInTheMiddleOfItsStation() {

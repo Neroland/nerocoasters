@@ -21,6 +21,7 @@ import za.co.neroland.nerocoasters.network.RidePayloads.RideFinished;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.TrainSync;
+import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -190,8 +191,9 @@ public final class ClientRides implements ClientSink {
             return;
         }
         ride.advance();
-        if (ride.path() != null) {
-            car.put(ride.path(), ride.car(car.index()));
+        CarPlaces places = ride.places();
+        if (places != null) {
+            car.put(places, ride.car(car.index()));
         }
     }
 }

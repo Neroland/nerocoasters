@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
@@ -48,7 +49,7 @@ public final class RidePayloads {
      * @param gravity  the share of Earth's gravity in this world
      */
     public record RideSync(int id, boolean closed, List<TrackNode> nodes, short[] lean, List<Support> supports,
-            List<BlockPos> broken, boolean building, int cars, float gravity) implements CustomPacketPayload {
+            List<BlockPos> broken, boolean building, int cars, float gravity, Livery livery) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<RideSync> TYPE = payloadType("ride");
         public static final StreamCodec<FriendlyByteBuf, RideSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
@@ -58,6 +59,7 @@ public final class RidePayloads {
             b.writeBoolean(p.building);
             b.writeByte(p.cars);
             b.writeFloat(p.gravity);
+            b.writeInt(p.livery.packed());
         }, b -> {
             int id = b.readVarInt();
             boolean closed = b.readBoolean();
@@ -65,12 +67,14 @@ public final class RidePayloads {
             short[] lean = readShorts(b);
             List<Support> supports = readSupports(b);
             List<BlockPos> broken = readBlocks(b);
-            return new RideSync(id, closed, nodes, lean, supports, broken, b.readBoolean(), b.readByte(), b.readFloat());
+            return new RideSync(id, closed, nodes, lean, supports, broken, b.readBoolean(), b.readByte(), b.readFloat(),
+                    Livery.unpacked(b.readInt()));
         });
 
         /** The same ride after some blocks were laid or broke. */
         public RideSync after(Missing.Change change) {
-            return new RideSync(id, closed, nodes, lean, supports, Missing.after(broken, change), building, cars, gravity);
+            return new RideSync(id, closed, nodes, lean, supports, Missing.after(broken, change), building, cars, gravity,
+                    livery);
         }
 
         @Override
@@ -105,7 +109,7 @@ public final class RidePayloads {
      * @param blocked   blocks something else stands in the way of
      */
     public record PlanSync(int id, boolean closed, List<TrackNode> nodes, short[] lean, List<Support> supports,
-            short[] seat, double stalledAt, List<BlockPos> blocked, int cars, float gravity)
+            short[] seat, double stalledAt, List<BlockPos> blocked, int cars, float gravity, Livery livery)
             implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<PlanSync> TYPE = payloadType("plan");
@@ -117,6 +121,7 @@ public final class RidePayloads {
             writeBlocks(b, p.blocked);
             b.writeByte(p.cars);
             b.writeFloat(p.gravity);
+            b.writeInt(p.livery.packed());
         }, b -> {
             int id = b.readVarInt();
             boolean closed = b.readBoolean();
@@ -126,7 +131,8 @@ public final class RidePayloads {
             short[] seat = readShorts(b);
             double stalledAt = b.readDouble();
             List<BlockPos> blocked = readBlocks(b);
-            return new PlanSync(id, closed, nodes, lean, supports, seat, stalledAt, blocked, b.readByte(), b.readFloat());
+            return new PlanSync(id, closed, nodes, lean, supports, seat, stalledAt, blocked, b.readByte(), b.readFloat(),
+                    Livery.unpacked(b.readInt()));
         });
 
         @Override
@@ -215,6 +221,8 @@ public final class RidePayloads {
             b.writeDouble(support.z());
             b.writeVarInt(support.bottom());
             b.writeDouble(support.top());
+            b.writeDouble(support.toX());
+            b.writeDouble(support.toZ());
         }
     }
 
@@ -229,7 +237,8 @@ public final class RidePayloads {
     private static List<Support> readSupports(FriendlyByteBuf b) {
         List<Support> supports = new ArrayList<>();
         for (int left = b.readVarInt(); left > 0; left--) {
-            supports.add(new Support(b.readDouble(), b.readDouble(), b.readVarInt(), b.readDouble()));
+            supports.add(new Support(b.readDouble(), b.readDouble(), b.readVarInt(), b.readDouble(), b.readDouble(),
+                    b.readDouble()));
         }
         return supports;
     }

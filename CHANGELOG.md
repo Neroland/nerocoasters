@@ -6,6 +6,34 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-12-27
+
+### Added
+
+- **Eight kinds of coaster.** Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail and Mag, each with its own
+  track, supports, train, sound and limits. None of them is locked.
+- **New track.** Timber Track from planks and iron nuggets, Alloy Track with Nero Alloy and Starsteel Track with Starsteel.
+- **Seven new cars:** Mine Train Car, Timber Car, Spinner Car, Inverted Car, Wing Car, Single Rail Car and Mag Car. The car you
+  put on a ride decides its family, and it has to match the track.
+- **Timber Supports** hold up wooden track in a lattice of trestles, and look good under your own bridges.
+- **Trains that hang.** On an Inverted coaster riders sit under the track, and the supports stand beside it and reach over.
+- **Tubs that turn.** A Spinner's tubs swing round in the curves, with two riders looking back.
+- **Paint.** The track, the supports and the cars can each have one of 16 colours, in the Ride Designer or on the Control Desk
+  of a finished ride. Paint is free.
+- **The family in the Ride Designer.** Pick it, change it later, and see what it cannot do. Every family has a ready-made ride.
+- `/nerocoasters gallery` and the Nero Mods Demo world show a small ride of every family.
+- Recipes for all the new items, and a wiki page about the families.
+
+### Changed
+
+- How hard and how high a ride may be now depends on its family.
+- Trains no longer all sound the same: wooden ones clatter and the Mag hums.
+- The gallery needs more room: about 125 by 100 blocks.
+
+### Privacy
+
+- Nothing new is kept about players. A ride's family and paint belong to the ride.
+
 ## [0.1.0-beta.1] - 2026-12-27
 
 ### Added

@@ -11,7 +11,7 @@ in repair.
 
 1. Plan a ride in the Ride Designer.
 2. Use the Builder Cart on the ride's station, or on the designer. It docks there.
-3. Put Track Nodes, Steel Track and Steel Supports into the designer or into containers that touch it.
+3. Put Track Nodes, track and supports of the ride's [family](Coaster-Families.md) into the designer or into containers that touch it.
 4. Press **Build**.
 
 The cart starts at the station and drives along the track. At each spot it puts up the supports first and then the track.
@@ -49,13 +49,13 @@ is held until everything is whole again.
 
 There are two ways to mend it:
 
-- **By hand.** Use the missing item near the gap: Steel Track for track, a Track Node for a node, a Steel Support for a
-  support. Neroland Core's Field Repair Kit mends any of them.
+- **By hand.** Use the missing item near the gap: the ride's own track, a Track Node for a node, a Steel or Timber
+  Support for a support. Neroland Core's Field Repair Kit mends any of them.
 - **By itself.** Leave the Builder Cart docked and switch **Auto Repair** on in the Ride Designer. The cart drives to each
   break and mends it from the materials in stock. If the ride was open, an empty train makes a test lap and then the ride
   opens again.
 
-Keep some Steel Track, Track Nodes and Steel Supports in the designer so the cart has something to work with.
+Keep some track, Track Nodes and supports in the designer so the cart has something to work with.
 
 ![A Builder Cart repairing a gap](images/builder-cart-repair.jpg)
 

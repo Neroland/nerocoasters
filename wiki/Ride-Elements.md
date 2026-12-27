@@ -6,6 +6,8 @@ arrives with.
 
 ![The cards of the Ride Designer](images/ride-elements-cards.jpg)
 
+Not every [family](Coaster-Families.md) can do every part. The ones it cannot do are greyed out.
+
 ## Start, lift and finish
 
 | Card | What it does | Size | Tips |
@@ -29,7 +31,7 @@ arrives with.
 
 ## Over the top
 
-All of these turn riders upside down. They need speed, so place them after a drop.
+All of these turn riders upside down, so a Mine Train, a Timber coaster and a Spinner cannot use them. They need speed, so place them after a drop.
 
 ![A loop and a corkscrew](images/ride-elements-inversions.jpg)
 

@@ -31,6 +31,8 @@ import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.BuildOrder;
 import za.co.neroland.nerocoasters.ride.BuildOrder.Step;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Material;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.Works;
@@ -144,7 +146,9 @@ public final class BuildRun {
             return false;
         }
         RideStore.get(level).setWorks(ride, ride.works().withCart(false, false));
-        TrackWork.give(player, new ItemStack(ModItems.BUILDER_CART.get()));
+        if (!ride.show()) {
+            TrackWork.give(player, new ItemStack(ModItems.BUILDER_CART.get()));
+        }
         return true;
     }
 
@@ -153,7 +157,7 @@ public final class BuildRun {
         Works works = ride.works();
         if (works.cart() && works.designer() != null) {
             RideStore.get(level).setWorks(ride, works.withCart(false, false));
-            if (level.isLoaded(works.designer())) {
+            if (!ride.show() && level.isLoaded(works.designer())) {
                 Block.popResource(level, works.designer(), new ItemStack(ModItems.BUILDER_CART.get()));
             }
         }
@@ -303,47 +307,57 @@ public final class BuildRun {
         store.setTrack(ride, plan.nodes(), plan.closed());
         store.setWorks(ride, ride.works().withPlan(null).withSupports(known.supports()).withBuilding(true, free));
         Map<BlockPos, RideBlock> now = RideBlock.all(store, ride);
+        // Track of another material is taken up and laid anew.
+        Material was = ride.livery().family().material();
+        Material will = plan.livery().family().material();
+        Predicate<RideBlock> same = kind -> kind.item(was) == kind.item(will);
         now.forEach((pos, kind) -> {
-            boolean stands = old.get(pos) == kind && !missing.contains(pos);
-            if (!stands && level.isLoaded(pos) && kind.is(level.getBlockState(pos))) {
-                // Somebody put the right block there already.
-                kind.put(level, pos);
+            boolean stands = old.get(pos) == kind && !missing.contains(pos) && same.test(kind);
+            if (!stands && (same.test(kind) || !old.containsKey(pos)) && level.isLoaded(pos)
+                    && kind.is(level.getBlockState(pos), will) && (kind != RideBlock.TRACK || will == Material.STEEL)) {
+                // Somebody put the right block there already. A loose piece of track counts as steel.
+                kind.put(level, pos, will);
                 stands = true;
             }
             store.setBroken(ride, pos, !stands);
         });
         int[] back = new int[RideBlock.values().length];
         old.forEach((pos, kind) -> {
-            if (now.get(pos) != kind && kind.takeUp(level, pos)) {
+            if ((now.get(pos) != kind || !same.test(kind)) && kind.takeUp(level, pos, was)) {
                 back[kind.ordinal()]++;
             }
         });
         for (RideBlock kind : RideBlock.values()) {
-            if (!free && back[kind.ordinal()] > 0) {
-                Stock.give(level, ride.works().designer(), kind, back[kind.ordinal()]);
+            if (!free && !ride.show() && back[kind.ordinal()] > 0) {
+                Stock.give(level, ride.works().designer(), kind.item(was), back[kind.ordinal()]);
             }
         }
         TrackWork.dress(level, ride);
-        cars(plan.cars(), player);
+        cars(plan.cars(), plan.livery().family(), player);
+        store.setLivery(ride, plan.livery());
         run.plan().committed(before, plan);
         RideServer.changed(level, ride);
         return true;
     }
 
-    /** Gives the train the cars of the plan. A survival player pays for them with Steel Cars, or gets them back. */
-    private void cars(int wanted, ServerPlayer player) {
+    /** Gives the train the cars of the plan. A survival player pays for them with cars of its kind, or gets them back. */
+    private void cars(int wanted, Family family, ServerPlayer player) {
         int have = ride.cars();
+        if (family != ride.livery().family()) {
+            if (!ride.show()) {
+                TrackWork.giveBack(player, ModItems.carOf(ride.livery().family()), have);
+            }
+            have = 0;
+        }
         int next = wanted;
         if (!player.hasInfiniteMaterials()) {
             if (wanted > have) {
-                next = have + TrackWork.take(player, ModItems.STEEL_CAR.get(), wanted - have);
+                next = have + TrackWork.take(player, ModItems.carOf(family), wanted - have);
                 if (next < wanted) {
                     PlanWork.say(player, "cars_short", wanted - next);
                 }
-            } else {
-                for (int i = wanted; i < have; i++) {
-                    TrackWork.give(player, new ItemStack(ModItems.STEEL_CAR.get()));
-                }
+            } else if (!ride.show()) {
+                TrackWork.giveBack(player, ModItems.carOf(family), have - wanted);
             }
         }
         RideStore.get(level).setCars(ride, next);
@@ -425,7 +439,8 @@ public final class BuildRun {
             next++;
         }
         RideStore store = RideStore.get(level);
-        int[] have = free && !ride.owed().isEmpty() ? stock() : new int[0];
+        int[] have = free && !ride.owed().isEmpty()
+                ? Stock.count(level, ride.works().designer(), ride.livery().family().material()) : new int[0];
         Predicate<BlockPos> wanted = pos -> {
             if (!ride.broken().contains(pos)) {
                 return false;
@@ -528,13 +543,15 @@ public final class BuildRun {
         if (!level.isLoaded(pos)) {
             return Halt.FAR;
         }
-        if (!kind.fits(level, pos)) {
+        Material material = ride.livery().family().material();
+        if (!kind.fits(level, pos, material)) {
             return Halt.BLOCKED;
         }
-        if (!free && !kind.is(level.getBlockState(pos)) && !Stock.take(level, ride.works().designer(), kind)) {
+        if (!free && !kind.is(level.getBlockState(pos), material)
+                && !Stock.take(level, ride.works().designer(), kind, material)) {
             return Halt.MISSING;
         }
-        kind.put(level, pos);
+        kind.put(level, pos, material);
         store.setBroken(ride, pos, false);
         run.laid();
         level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.1F, 1.7F);
@@ -544,12 +561,13 @@ public final class BuildRun {
     /** Lays what it can of the rest, a few hundred blocks a tick. */
     private void finish() {
         RideStore store = RideStore.get(level);
+        Material material = ride.livery().family().material();
         int laid = 0;
         for (BlockPos pos : List.copyOf(ride.broken())) {
             RideBlock kind = RideBlock.of(store, ride, pos);
-            if (kind == null || level.isLoaded(pos) && kind.fits(level, pos)) {
+            if (kind == null || level.isLoaded(pos) && kind.fits(level, pos, material)) {
                 if (kind != null) {
-                    kind.put(level, pos);
+                    kind.put(level, pos, material);
                 }
                 store.setBroken(ride, pos, false);
                 if (++laid >= AT_ONCE) {
@@ -617,8 +635,8 @@ public final class BuildRun {
         }
     }
 
-    /** How many of each {@link RideBlock} are in stock for this ride. */
+    /** How many of each {@link RideBlock} are in stock for the plan, or for the ride when there is no plan. */
     public int[] stock() {
-        return Stock.count(level, ride.works().designer());
+        return Stock.count(level, ride.works().designer(), run.plan().current().livery().family().material());
     }
 }

@@ -1,6 +1,7 @@
 package za.co.neroland.nerocoasters.ride;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -38,22 +39,25 @@ public record Works(@Nullable RidePlan plan, List<Support> supports, boolean bui
             Codec.INT.xmap(Part::byNumber, Part::ordinal).listOf().optionalFieldOf("parts", List.of())
                     .forGetter(RidePlan::parts),
             Codec.INT.optionalFieldOf("cars", RidePlan.FEWEST_CARS).forGetter(RidePlan::cars),
-            Codec.BOOL.optionalFieldOf("supports", true).forGetter(RidePlan::supports))
+            Codec.BOOL.optionalFieldOf("supports", true).forGetter(RidePlan::supports),
+            Ride.LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(RidePlan::livery))
             .apply(i, RidePlan::new));
 
     private static final Codec<Support> SUPPORT = RecordCodecBuilder.create(i -> i.group(
             Codec.DOUBLE.fieldOf("x").forGetter(Support::x),
             Codec.DOUBLE.fieldOf("z").forGetter(Support::z),
             Codec.INT.fieldOf("bottom").forGetter(Support::bottom),
-            Codec.DOUBLE.fieldOf("top").forGetter(Support::top))
-            .apply(i, Support::new));
+            Codec.DOUBLE.fieldOf("top").forGetter(Support::top),
+            Codec.DOUBLE.optionalFieldOf("to_x").forGetter(s -> s.reaches() ? Optional.of(s.toX()) : Optional.empty()),
+            Codec.DOUBLE.optionalFieldOf("to_z").forGetter(s -> s.reaches() ? Optional.of(s.toZ()) : Optional.empty()))
+            .apply(i, (x, z, bottom, top, toX, toZ) -> new Support(x, z, bottom, top, toX.orElse(x), toZ.orElse(z))));
 
     public static final Codec<Works> CODEC = RecordCodecBuilder.create(i -> i.group(
-            PLAN.optionalFieldOf("plan").forGetter(w -> java.util.Optional.ofNullable(w.plan)),
+            PLAN.optionalFieldOf("plan").forGetter(w -> Optional.ofNullable(w.plan)),
             SUPPORT.listOf().optionalFieldOf("supports", List.of()).forGetter(Works::supports),
             Codec.BOOL.optionalFieldOf("building", false).forGetter(Works::building),
             Codec.BOOL.optionalFieldOf("free", false).forGetter(Works::free),
-            BlockPos.CODEC.optionalFieldOf("designer").forGetter(w -> java.util.Optional.ofNullable(w.designer)),
+            BlockPos.CODEC.optionalFieldOf("designer").forGetter(w -> Optional.ofNullable(w.designer)),
             Codec.BOOL.optionalFieldOf("cart", false).forGetter(Works::cart),
             Codec.BOOL.optionalFieldOf("repairs", false).forGetter(Works::repairs),
             Codec.BOOL.optionalFieldOf("reopen", false).forGetter(Works::reopen))

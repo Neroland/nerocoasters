@@ -17,6 +17,7 @@ Use the desk to open it. Everyone can read it; the buttons work for the ride's o
 | Emergency stop | Stops the train where it is, also with riders aboard, who can then get off. Press it again and the train carries on. |
 | Open / Close | A closed ride sends no train by itself or by redstone. |
 | When the train leaves | By hand, with riders or non-stop. See [Trains and power](Trains-and-Power.md#when-the-train-leaves). |
+| Paint | Paints the track, the supports and the cars of the finished ride, each in one of 16 colours or back in the family's own. See [Paint](Coaster-Families.md#paint). |
 | Take a car off | Takes the last car off the train and gives it to you. Not while riders are out on the ride. |
 
 The readings show the ride's status, its cars and riders, the train's speed and the energy stored. Below them is what

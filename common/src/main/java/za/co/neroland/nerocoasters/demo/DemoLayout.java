@@ -2,23 +2,32 @@ package za.co.neroland.nerocoasters.demo;
 
 import java.util.List;
 
+import za.co.neroland.nerocoasters.command.FamilyRow;
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
-/** The demo world's coaster, from the north-west corner of its plot. Pure, so a test can ride it. */
+/** The demo world's coasters, from the north-west corner of its plot. Pure, so a test can ride it. */
 public final class DemoLayout {
 
     static final int SIZE_X = 96;
-    static final int SIZE_Z = 40;
+    static final int SIZE_Z = 80;
+    /** The big ride's part of the plot starts here; the row of families is north of it. */
+    static final int RIDE_Z = 40;
     static final int CARS = 3;
 
     private DemoLayout() {
     }
 
-    /** East out of the station and up the lift, round and down into a loop, over a hill and back over the path. */
+    /** The small ride of a family, in a row along the north side. */
+    public static List<TrackNode> family(Family family, int x, int y, int z) {
+        return FamilyRow.ride(family, x, y + 1, z + 2);
+    }
+
+    /** East out of the station and up the lift, round and down into a loop, over a hill and back over the workshop. */
     public static List<TrackNode> ride(int x, int y, int z) {
-        Vec from = new Vec(x + 0.5, y + 0.5, z + 0.5);
+        Vec from = new Vec(x + 0.5, y + 0.5, z + RIDE_Z + 0.5);
         return List.of(
                 node(from, 16, 1, 32, Section.STATION),
                 node(from, 32, 1, 32, Section.TRACK),

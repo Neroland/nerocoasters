@@ -1,10 +1,13 @@
 package za.co.neroland.nerocoasters.block;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -19,6 +22,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -87,6 +93,18 @@ public class TrackPieceBlock extends Block implements SimpleWaterloggedBlock, Fi
     @Override
     public Result fieldRepair(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
         return TrackWork.fieldRepair(level, pos, player);
+    }
+
+    /** The loot table says when it drops; which of the four kinds of track it is only its ride knows. */
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = super.getDrops(state, params);
+        Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
+        if (drops.isEmpty() || origin == null) {
+            return drops;
+        }
+        ItemStack track = TrackWork.trackAt(params.getLevel(), BlockPos.containing(origin));
+        return track.isEmpty() ? List.of() : List.of(track);
     }
 
     //? if >=1.21.5 {

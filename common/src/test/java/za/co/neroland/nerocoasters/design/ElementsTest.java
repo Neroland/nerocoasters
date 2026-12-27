@@ -14,6 +14,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
@@ -68,6 +70,46 @@ class ElementsTest {
                 }
             }
         }
+    }
+
+    @Test
+    void aFamilyOnlyGetsTheCardsItCanDo() {
+        for (Family family : Family.values()) {
+            RidePlan plan = Elements.station(START, 90, 18, 3, Livery.of(family));
+            for (Part part : Part.values()) {
+                int[] sizes = Elements.sizes(part, family);
+                assertTrue(sizes[0] <= sizes[1] && sizes[1] <= sizes[2] && sizes[2] <= Elements.sizes(part)[2]);
+                if (part == Part.FINISH) {
+                    assertNull(Elements.refused(part, family));
+                    continue;
+                }
+                RidePlan next = Elements.add(plan, part, sizes[1], false);
+                assertEquals(Elements.refused(part, family) == null, next != null, family + " " + part);
+                if (next != null) {
+                    PlanReport report = PlanReport.of(next, 1);
+                    assertFalse(has(report, Problem.NO_INVERSIONS), family + " " + part);
+                    assertFalse(has(report, Problem.TOO_TALL), family + " " + part);
+                }
+            }
+        }
+        assertEquals("not_over", Elements.refused(Part.LOOP, Family.MINE_TRAIN));
+        assertNull(Elements.refused(Part.LOOP, Family.INVERTED));
+        assertEquals(24, Elements.sizes(Part.LIFT_HILL, Family.MINE_TRAIN)[2]);
+    }
+
+    @Test
+    void anotherFamilyKeepsTheTrackAndThePaint() {
+        Livery painted = Livery.PLAIN.painted(Livery.Coat.CARS, 4);
+        RidePlan plan = Elements.add(station().withLivery(painted), Part.LIFT_HILL, 20, false);
+        RidePlan hung = Elements.with(plan, Family.INVERTED);
+        assertEquals(plan.nodes(), hung.nodes());
+        assertEquals(painted.with(Family.INVERTED), hung.livery());
+        assertEquals(plan, Elements.with(hung, Family.STEEL));
+        // Only a station: it is lifted, so riders have room under it.
+        RidePlan high = Elements.with(station(), Family.INVERTED);
+        assertEquals(START.y() + Elements.lift(Family.INVERTED), high.nodes().get(0).pos().y());
+        assertEquals(station(), Elements.with(high, Family.STEEL));
+        assertEquals(1, Elements.with(station().withCars(8), Family.SPINNER).cars() / Family.SPINNER.mostCars());
     }
 
     @Test
@@ -144,7 +186,7 @@ class ElementsTest {
         RidePlan plan = station();
         List<TrackNode> nodes = new ArrayList<>(plan.nodes());
         nodes.add(TrackNode.steered(START.plus(new Vec(-34, 6, 0)), 90, 40, Section.TRACK));
-        RidePlan sloping = RidePlan.of(nodes, false, 3);
+        RidePlan sloping = RidePlan.of(nodes, false, 3, Livery.PLAIN);
         assertNull(Elements.add(sloping, Part.STATION, 10, false));
         RidePlan turned = Elements.add(sloping, Part.TURN, 14, false);
         assertNotNull(turned);

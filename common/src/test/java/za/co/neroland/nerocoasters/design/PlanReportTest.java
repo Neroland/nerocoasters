@@ -11,6 +11,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.physics.Rating;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -68,20 +70,41 @@ class PlanReportTest {
         List<TrackNode> bare = List.of(TrackNode.free(START, Section.TRACK),
                 TrackNode.free(START.plus(new Vec(20, 0, 0)), Section.TRACK),
                 TrackNode.free(START.plus(new Vec(10, 0, 20)), Section.TRACK));
-        assertEquals(List.of(Problem.NO_STATION), problems(RidePlan.of(bare, true, 2)));
-        assertNotNull(PlanReport.of(RidePlan.of(bare.subList(0, 1), false, 2), 1));
+        assertEquals(List.of(Problem.NO_STATION), problems(RidePlan.of(bare, true, 2, Livery.PLAIN)));
+        assertNotNull(PlanReport.of(RidePlan.of(bare.subList(0, 1), false, 2, Livery.PLAIN), 1));
 
         List<TrackNode> eight = List.of(TrackNode.free(START, Section.TRACK),
                 TrackNode.free(START.plus(new Vec(40, 0, 0)), Section.TRACK),
                 TrackNode.free(START.plus(new Vec(40, 0, 20)), Section.TRACK),
                 TrackNode.free(START.plus(new Vec(20, 0, -20)), Section.TRACK));
-        assertTrue(problems(RidePlan.of(eight, false, 2)).contains(Problem.CROSSES));
+        assertTrue(problems(RidePlan.of(eight, false, 2, Livery.PLAIN)).contains(Problem.CROSSES));
 
         List<TrackNode> far = new ArrayList<>();
         for (int i = 0; i < 90; i++) {
             far.add(TrackNode.free(START.plus(new Vec(50 * i, 0, 0)), i == 0 ? Section.STATION : Section.TRACK));
         }
-        assertTrue(problems(RidePlan.of(far, false, 2)).contains(Problem.TOO_LONG));
+        assertTrue(problems(RidePlan.of(far, false, 2, Livery.PLAIN)).contains(Problem.TOO_LONG));
+    }
+
+    private static List<Problem> as(Family family, RidePlan plan) {
+        return problems(plan.withLivery(Livery.of(family)));
+    }
+
+    @Test
+    void everyFamilyHasItsOwnLimits() {
+        RidePlan loop = with(with(with(Elements.station(START, 0, 18, 4), Part.LIFT_HILL, 27), Part.DROP, 24), Part.LOOP, 18);
+        RidePlan tall = with(Elements.station(START, 0, 18, 4), Part.LIFT_HILL, 72);
+        for (Family family : Family.values()) {
+            assertEquals(!family.limits().inverts(), as(family, loop).contains(Problem.NO_INVERSIONS), family.id());
+            assertEquals(family.limits().tallest() < 72, as(family, tall).contains(Problem.TOO_TALL), family.id());
+        }
+        PlanReport.Found found = PlanReport.of(tall.withLivery(Livery.of(Family.MINE_TRAIN)), 1).problems().stream()
+                .filter(f -> f.problem() == Problem.TOO_TALL).findFirst().orElseThrow();
+        assertEquals(24, found.value());
+        // What riders on steel bear is too much for a mine train.
+        RidePlan hard = with(with(with(Elements.station(START, 0, 18, 4), Part.LIFT_HILL, 24), Part.DROP, 23), Part.TURN, 9);
+        assertFalse(as(Family.STEEL, hard).contains(Problem.TOO_HEAVY), as(Family.STEEL, hard).toString());
+        assertTrue(as(Family.MINE_TRAIN, hard).contains(Problem.TOO_HEAVY), as(Family.MINE_TRAIN, hard).toString());
     }
 
     @Test

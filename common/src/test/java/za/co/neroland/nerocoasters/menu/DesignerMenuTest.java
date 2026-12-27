@@ -1,7 +1,6 @@
 package za.co.neroland.nerocoasters.menu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,14 +11,19 @@ import org.junit.jupiter.api.Test;
 import za.co.neroland.nerocoasters.design.Part;
 import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.design.RidePlan;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
 class DesignerMenuTest {
 
+    private static final int PAINTS = Livery.Coat.values().length * Livery.PAINTS;
+
     private static final RidePlan PLAN = RidePlan.of(List.of(TrackNode.free(new Vec(0, 0, 0), Section.STATION),
-            TrackNode.free(new Vec(10, 0, 0), Section.TRACK), TrackNode.free(new Vec(10, 0, 10), Section.LIFT)), false, 2);
+            TrackNode.free(new Vec(10, 0, 0), Section.TRACK), TrackNode.free(new Vec(10, 0, 10), Section.LIFT)), false, 2,
+            Livery.PLAIN);
 
     @Test
     void aNodeGoesInHalfWayWithTheSectionBeforeIt() {
@@ -34,7 +38,7 @@ class DesignerMenuTest {
     @Test
     void behindTheLastNodeOnlyInACircuit() {
         assertNull(DesignerMenu.inserted(PLAN, 2, null));
-        RidePlan round = DesignerMenu.inserted(RidePlan.of(PLAN.nodes(), true, 2), 2, null);
+        RidePlan round = DesignerMenu.inserted(RidePlan.of(PLAN.nodes(), true, 2, Livery.PLAIN), 2, null);
         assertTrue(round.closed());
         assertEquals(new Vec(5, 0, 5), round.nodes().get(3).pos());
     }
@@ -47,12 +51,26 @@ class DesignerMenuTest {
     }
 
     @Test
+    void aPaintButtonPaintsOneThing() {
+        Livery timber = Livery.of(Family.TIMBER);
+        assertEquals(new Livery(Family.TIMBER, 5, 0, 0), timber.pressed(5));
+        assertEquals(new Livery(Family.TIMBER, 0, 16, 0), timber.pressed(Livery.PAINTS + 16));
+        assertEquals(timber, new Livery(Family.TIMBER, 0, 0, 3).pressed(2 * Livery.PAINTS));
+        assertNull(timber.pressed(-1));
+        assertNull(timber.pressed(PAINTS));
+    }
+
+    @Test
     void theButtonsDoNotOverlap() {
         assertTrue(DesignerData.BUTTON_SIZE > DesignerData.BUTTON_NEW);
         assertTrue(DesignerData.BUTTON_SIZE + DesignerData.SIZE_STEPS.length <= DesignerData.BUTTON_PART);
         assertTrue(DesignerData.BUTTON_PART + Part.values().length <= DesignerData.BUTTON_PRESET);
         assertTrue(DesignerData.BUTTON_PRESET + Presets.IDS.size() <= DesignerData.BUTTON_NODE_BEFORE);
         assertTrue(DesignerData.BUTTON_MOVE + 6 <= DesignerData.BUTTON_NODE);
-        assertFalse(DesignerData.COUNT > DesignerData.TIME_LEFT + 2);
+        assertTrue(DesignerData.BUTTON_NODE + NodeMenu.BUTTON_SECTION + Section.values().length <= DesignerData.BUTTON_FAMILY);
+        assertTrue(DesignerData.BUTTON_FAMILY + Family.values().length <= DesignerData.BUTTON_PAINT);
+        assertTrue(DesignerData.BUTTON_PAINT + PAINTS - 1 <= DesignerData.LAST_BUTTON);
+        assertEquals(DesignerData.TIME_LEFT + 2, DesignerData.FAMILY);
+        assertEquals(DesignerData.COUNT, DesignerData.PAINT + Livery.Coat.values().length);
     }
 }

@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import za.co.neroland.nerocoasters.client.RideCamera;
 
 /**
- * The view out of a coaster car: it sits at the rider's eyes and turns with the car in every direction. Forge sets the
+ * The view of a coaster rider: at their eyes or behind them, it turns with the car in every direction. Forge sets the
  * camera's angles once more after vanilla did, for its event; the ride's view is put back after that.
  */
 @Mixin(Camera.class)

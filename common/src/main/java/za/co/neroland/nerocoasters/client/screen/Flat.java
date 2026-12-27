@@ -7,6 +7,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
+import za.co.neroland.nerocoasters.client.mesh.Paint;
+
 /** The look of NeroCoasters' screens: flat graphite plates with lime accents, drawn from rectangles and text alone. */
 final class Flat {
 
@@ -131,11 +133,22 @@ final class Flat {
         /** Chosen, or switched on. */
         private boolean on;
         private Glyph glyph;
+        /** The paint it stands for: 0 for the kind's own colours, -1 when it is no paint. */
+        private int paint = -1;
+        private String said;
 
         Push(int x, int y, int w, int h, Kind kind, Component label, Component hover, Runnable press) {
             super(x, y, w, h, label, button -> press.run(), DEFAULT_NARRATION);
             this.kind = kind;
-            setTooltip(Tooltip.create(hover));
+            say(hover);
+        }
+
+        /** What it says under the mouse. */
+        void say(Component hover) {
+            if (!hover.getString().equals(said)) {
+                said = hover.getString();
+                setTooltip(Tooltip.create(hover));
+            }
         }
 
         /** Shows it as it is now. */
@@ -155,9 +168,32 @@ final class Flat {
             return this;
         }
 
+        /** Shows a paint in place of its label. */
+        Push painted(int number) {
+            paint = number;
+            return this;
+        }
+
+        private void swatch(GuiGraphicsExtractor graphics, boolean hot) {
+            frame(graphics, getX(), getY(), getWidth(), getHeight(), Paint.of(paint, WELL),
+                    on ? LIME : hot ? TEXT : EDGE);
+            if (paint == 0) {
+                line(graphics, getX() + 2, getY() + getHeight() - 2, getX() + getWidth() - 2, getY() + 2, 1, SUBTLE);
+            }
+            if (on) {
+                graphics.fill(getX(), getY() + getHeight(), getX() + getWidth(), getY() + getHeight() + 1, LIME);
+            } else if (!active) {
+                graphics.fill(getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + getHeight() - 1, 0x90171B16);
+            }
+        }
+
         private void draw(GuiGraphicsExtractor graphics) {
             Font font = Minecraft.getInstance().font;
             boolean hot = active && (isHovered() || isFocused());
+            if (paint >= 0) {
+                swatch(graphics, hot);
+                return;
+            }
             boolean lime = kind == Kind.MAIN && active || kind == Kind.PLAIN && on;
             int fill = lime ? hot ? LIME_HOT : LIME : !active ? PLATE_OFF
                     : kind == Kind.STOP && !on ? hot ? RED_HOT : RED : hot ? PLATE_HOT : PLATE;
@@ -171,6 +207,15 @@ final class Flat {
             String label = getMessage().getString();
             if (kind != Kind.SWITCH) {
                 int edge = getWidth() < 30 ? 1 : 3;
+                int room = getWidth() - 2 * edge;
+                if (getHeight() >= 18 && font.width(label) * TextFit.SMALLEST > room && label.indexOf(' ') > 0) {
+                    int top = getY() + getHeight() / 2 - 8;
+                    for (String line : TextFit.lines(label, (int) (room / TextFit.SMALLEST), 2, font::width)) {
+                        text(graphics, font, line, getX() + edge, top, room, color, TextFit.SMALLEST, Align.MIDDLE);
+                        top += 7;
+                    }
+                    return;
+                }
                 text(graphics, font, label, getX() + edge, y, getWidth() - 2 * edge, color, Align.MIDDLE);
                 return;
             }

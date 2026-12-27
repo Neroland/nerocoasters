@@ -161,11 +161,13 @@ final class BuiltRide {
         player.closeContainer();
     }
 
+    /** Uses {@code stack} on a block. What the player held before is in the hand again afterwards. */
     void use(ItemStack stack, BlockPos pos) {
+        ItemStack before = player.getMainHandItem();
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
         player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, hit);
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, before);
     }
 
     Ride ride() {

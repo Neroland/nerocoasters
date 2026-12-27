@@ -20,6 +20,8 @@ import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Livery;
+import za.co.neroland.nerocoasters.ride.Material;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.RideStore;
@@ -39,7 +41,7 @@ final class DesignerTests {
     }
 
     /** A small round with a lift on its far side; one node is off the middle of its block. */
-    private static List<TrackNode> round(int x, int y, int z) {
+    static List<TrackNode> round(int x, int y, int z) {
         return List.of(node(x, y, z, 0, 3, 0, Section.STATION), node(x, y, z, 14, 3, 0, Section.TRACK),
                 node(x, y, z, 20.3, 2.4, 6, Section.TRACK), node(x, y, z, 14, 2, 12, Section.LIFT),
                 node(x, y, z, 0, 5, 12, Section.TRACK), node(x, y, z, -6, 4, 6, Section.TRACK));
@@ -50,15 +52,24 @@ final class DesignerTests {
     }
 
     /** The designer with the plan on it, and what the player does there. */
-    private static final class Table {
+    static final class Table {
 
         final BuiltRide built;
         final BlockPos designer;
         final BlockPos chest;
 
         Table(GameTestHelper helper) {
-            built = new BuiltRide(helper, DesignerTests::round);
-            designer = built.origin.offset(4, 1, 12);
+            this(helper, DesignerTests::round);
+        }
+
+        Table(GameTestHelper helper, BuiltRide.Layout layout) {
+            this(helper, layout, 1);
+        }
+
+        /** @param up how high the designer stands over the ground */
+        Table(GameTestHelper helper, BuiltRide.Layout layout, int up) {
+            built = new BuiltRide(helper, layout);
+            designer = built.origin.offset(4, up, 12);
             chest = designer.east();
         }
 
@@ -68,8 +79,12 @@ final class DesignerTests {
         }
 
         void plan() {
+            plan(Livery.PLAIN);
+        }
+
+        void plan(Livery livery) {
             place();
-            built.check(PlanWork.start(built.level, designer, RidePlan.of(built.plan, true, 1), built.player),
+            built.check(PlanWork.start(built.level, designer, RidePlan.of(built.plan, true, 1, livery), built.player),
                     "the plan was refused");
             built.check(ride() != null && ride().nodes().isEmpty(), "a plan is not a track");
         }
@@ -115,9 +130,13 @@ final class DesignerTests {
         }
 
         void stock(int nodes, int track, int supports) {
-            put(designer, 0, ModItems.TRACK_NODE.get(), nodes);
-            put(designer, 1, ModItems.STEEL_TRACK.get(), track);
-            put(designer, 9, ModItems.STEEL_SUPPORT.get(), supports);
+            stock(designer, Material.STEEL, nodes, track, supports);
+        }
+
+        void stock(BlockPos into, Material material, int nodes, int track, int supports) {
+            put(into, 0, ModItems.TRACK_NODE.get(), nodes);
+            put(into, 1, ModItems.trackOf(material), track);
+            put(into, 9, ModItems.supportOf(material), supports);
         }
 
         int broken() {
@@ -134,7 +153,8 @@ final class DesignerTests {
                 built.check(built.level.getBlockState(pos).is(ModBlocks.TRACK_PIECE.get()), "no track at " + pos);
             }
             for (BlockPos pos : RideStore.get(built.level).supports(ride)) {
-                built.check(built.level.getBlockState(pos).is(ModBlocks.STEEL_SUPPORT.get()), "no support at " + pos);
+                built.check(built.level.getBlockState(pos).is(ModBlocks.support(ride.livery().family().material()).get()),
+                        "no support at " + pos);
             }
         }
 

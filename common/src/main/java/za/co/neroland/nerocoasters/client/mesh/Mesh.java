@@ -45,6 +45,15 @@ public final class Mesh {
         return this;
     }
 
+    /** How far its furthest vertex is from the place it is measured from. */
+    double reach() {
+        double most = 0;
+        for (int i = 0; i < count * FLOATS; i += FLOATS) {
+            most = Math.max(most, floats[i] * floats[i] + floats[i + 1] * floats[i + 1] + floats[i + 2] * floats[i + 2]);
+        }
+        return Math.sqrt(most) + 0.01;
+    }
+
     void vertex(Vec at, float u, float v, Vec normal, int colour) {
         if ((count + 1) * FLOATS > floats.length) {
             floats = Arrays.copyOf(floats, floats.length * 2);
@@ -80,6 +89,29 @@ public final class Mesh {
             vertex(b, u1, v0, normal, colour);
             vertex(a, u0, v0, normal, colour);
         }
+    }
+
+    /**
+     * A strip along a bent thing: {@code a} and {@code b} at its near end, {@code c} and {@code d} at its far end, each
+     * end with its own normal, colour and light sample. The texture is laid as in {@link #quad}.
+     */
+    void ribbon(Vec a, Vec b, Vec c, Vec d, Vec near, Vec far, float u0, float v0, float u1, float v1, int colour,
+            int colourFar, int slotNear, int slotFar) {
+        boolean turns = turnsTo(a, b, c, d, near.plus(far));
+        slot(slotNear);
+        vertex(turns ? a : b, turns ? u0 : u1, v0, near, colour);
+        if (turns) {
+            vertex(b, u1, v0, near, colour);
+            slot(slotFar);
+            vertex(c, u1, v1, far, colourFar);
+            vertex(d, u0, v1, far, colourFar);
+        } else {
+            vertex(a, u0, v0, near, colour);
+            slot(slotFar);
+            vertex(d, u0, v1, far, colourFar);
+            vertex(c, u1, v1, far, colourFar);
+        }
+        slot(slotNear);
     }
 
     /** Whether these corners run anticlockwise for somebody {@code normal} points at. */
@@ -128,6 +160,38 @@ public final class Mesh {
             Vec a = corner[i];
             Vec b = corner[(i + 1) % 4];
             face(from.plus(a), from.plus(b), to.plus(b), to.plus(a), out[i], skin, w, l, colour);
+        }
+    }
+
+    /**
+     * A straight beam between two points, its texture running along it on every side.
+     *
+     * @param up    any direction the beam does not run along
+     * @param wide  half its width, across {@code up}
+     * @param high  half its height
+     * @param piece any number: beams with other numbers show another part of the texture
+     * @param ends  whether its ends are seen
+     */
+    void beam(Vec from, Vec to, Vec up, double wide, double high, Skin skin, int colour, int piece, boolean ends) {
+        Vec along = to.minus(from).unit();
+        Vec u = up.without(along).unit();
+        Vec r = along.cross(u);
+        double length = to.minus(from).length() * Skin.SCALE;
+        Vec[] corner = {r.times(wide).plus(u.times(high)), u.times(high).minus(r.times(wide)),
+                r.times(-wide).minus(u.times(high)), r.times(wide).minus(u.times(high))};
+        Vec[] out = {u, r.times(-1), u.times(-1), r};
+        for (int i = 0; i < 4; i++) {
+            Vec a = corner[i];
+            Vec b = corner[(i + 1) % 4];
+            double across = (i % 2 == 0 ? wide : high) * 2 * Skin.SCALE;
+            double start = skin.start(piece + i, across);
+            quad(from.plus(a), from.plus(b), to.plus(b), to.plus(a), out[i], skin.u(start), skin.v(0),
+                    skin.u(start + across), skin.v(length), colour);
+        }
+        for (int end = 0; ends && end < 2; end++) {
+            Vec at = end == 0 ? from : to;
+            face(at.plus(corner[0]), at.plus(corner[1]), at.plus(corner[2]), at.plus(corner[3]),
+                    along.times(end == 0 ? -1 : 1), skin, wide * 2 * Skin.SCALE, high * 2 * Skin.SCALE, colour);
         }
     }
 

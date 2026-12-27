@@ -5,13 +5,15 @@ Neroland Core has a ready-made world that shows every Nero mod you have installe
 
 ![The NeroCoasters exhibit](images/demo-plot.jpg)
 
-- **The ride.** A steel coaster of about 250 blocks with a chain lift, a drop and a loop. Sit in a car and it leaves
-  soon after.
+- **The eight families.** North of the path is a small ride of every [family](Coaster-Families.md), from the Mine Train to
+  the Mag. Try them all.
+- **The big ride.** South of the path is a steel coaster of about 250 blocks with a chain lift, a drop and a loop. Sit in a car
+  and it leaves soon after.
 - **The Control Desk,** open to read and to use.
 - **The machines.** A Power Inlet and a Ride Generator with coal, as you would build them.
 - **A Ride Designer** with the ride on its table. Look at its report, or change the plan and see the ghost.
-- **A barrel of parts** to start a ride of your own, with a designer and a Builder Cart in it.
+- **A barrel of parts** with track and cars of every family, a designer and a Builder Cart, to start a ride of your own.
 
 ![The loop](images/demo-loop.jpg)
 
-The signs explain each stop. The ride belongs to nobody, and nothing you do there is recorded.
+The signs explain each stop. The rides belong to nobody, and nothing you do there is recorded.

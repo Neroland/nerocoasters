@@ -221,6 +221,11 @@ public final class RideStore extends SavedData {
         setDirty();
     }
 
+    public void setLivery(Ride ride, Livery livery) {
+        ride.setLivery(livery);
+        setDirty();
+    }
+
     public void setDispatch(Ride ride, Dispatch dispatch) {
         ride.setDispatch(dispatch);
         setDirty();

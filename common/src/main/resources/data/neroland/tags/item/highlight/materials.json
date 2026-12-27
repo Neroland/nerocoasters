@@ -2,8 +2,19 @@
   "replace": false,
   "values": [
     "nerocoasters:track_node",
+    "nerocoasters:timber_track",
     "nerocoasters:steel_track",
+    "nerocoasters:alloy_track",
+    "nerocoasters:starsteel_track",
+    "nerocoasters:timber_support",
     "nerocoasters:steel_support",
-    "nerocoasters:steel_car"
+    "nerocoasters:mine_train_car",
+    "nerocoasters:timber_car",
+    "nerocoasters:steel_car",
+    "nerocoasters:spinner_car",
+    "nerocoasters:inverted_car",
+    "nerocoasters:wing_car",
+    "nerocoasters:single_rail_car",
+    "nerocoasters:mag_car"
   ]
 }

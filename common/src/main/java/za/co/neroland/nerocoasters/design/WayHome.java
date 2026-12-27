@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TestRun;
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
@@ -41,7 +42,8 @@ final class WayHome {
     /** How many ways are looked at closely, and how many of the clear ones are tried with a train. */
     private static final int LOOKS = 600;
     private static final int TRIALS = 6;
-    private static final double HEAVY = 5;
+    /** The way presses at least this much less than the family's riders can bear. */
+    private static final double SPARE = 0.5;
     /** The radius of a turn for every block the train could climb, and the widest turn made for that. */
     private static final double PRESS = 0.68;
     private static final double WIDEST = 48;
@@ -84,14 +86,17 @@ final class WayHome {
         double yaw = Math.atan2(-into.x(), into.z());
         double turn = yaw - Math.toRadians(end.yaw());
         // The train comes this fast to the end, and faster still after the way down.
-        RideForces forces = RideForces.steel(1, plan.cars());
+        Family family = plan.livery().family();
+        double heavy = family.limits().mostSeat() - SPARE;
+        double wider = PRESS * Elements.ease(family);
+        RideForces forces = family.forces(1, plan.cars());
         List<double[]> stations = RideTrack.stations(path);
         double speed = stations.isEmpty() ? 0 : TestRun.reached(path, forces,
                 (stations.get(0)[0] + stations.get(0)[1]) / 2 + forces.reach() / 2)[path.size() - 1];
         double climb = speed * speed / (2 * RideForces.EARTH);
         double down = speed > 0 ? end.pos().y() - first.pos().y() : 0;
-        double radius = Math.max(size, Math.min(WIDEST, PRESS * (climb + 0.35 * Math.max(0, down))));
-        double nextRadius = Math.max(size, Math.min(WIDEST, PRESS * (climb + down)));
+        double radius = Math.max(size, Math.min(WIDEST, wider * (climb + 0.35 * Math.max(0, down))));
+        double nextRadius = Math.max(size, Math.min(WIDEST, wider * (climb + down)));
         There there = there(path);
         List<Option> options = new ArrayList<>();
         for (double brakes : BRAKES) {
@@ -136,7 +141,7 @@ final class WayHome {
                 lightest = press;
                 clear = closed;
             }
-            if (press <= HEAVY || ++trials >= TRIALS) {
+            if (press <= heavy || ++trials >= TRIALS) {
                 break;
             }
         }
@@ -442,6 +447,6 @@ final class WayHome {
         int last = nodes.size() - 1;
         nodes.set(last, nodes.get(last).withSection(way.brakes() > 0 ? Section.BRAKE : Section.TRACK));
         parts.set(last, Part.FINISH);
-        return new RidePlan(nodes, true, parts, plan.cars(), plan.supports());
+        return new RidePlan(nodes, true, parts, plan.cars(), plan.supports(), plan.livery());
     }
 }

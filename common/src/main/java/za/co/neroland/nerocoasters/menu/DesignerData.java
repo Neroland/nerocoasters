@@ -60,7 +60,11 @@ public final class DesignerData {
     public static final int END_SPEED = 45;
     /** Seconds until the build is done at the pace it is going; two. */
     public static final int TIME_LEFT = 46;
-    public static final int COUNT = 48;
+    /** The {@link za.co.neroland.nerocoasters.ride.Family} by its number. */
+    public static final int FAMILY = 48;
+    /** The paint of the track, the supports and the cars, as in {@link za.co.neroland.nerocoasters.ride.Livery}. */
+    public static final int PAINT = 49;
+    public static final int COUNT = 52;
 
     /** The viewer may change this ride. */
     public static final int FLAG_EDITABLE = 1;
@@ -124,6 +128,12 @@ public final class DesignerData {
     public static final int BUTTON_MOVE = 84;
     /** From here, {@link NodeMenu}'s own buttons for the node being adjusted. */
     public static final int BUTTON_NODE = 100;
+    /** From here, one button for each {@link za.co.neroland.nerocoasters.ride.Family}. */
+    public static final int BUTTON_FAMILY = 150;
+    /** From here, every paint for the track, then for the supports, then for the cars. */
+    public static final int BUTTON_PAINT = 160;
+    /** Older Minecraft sends a button as one byte, so none is above this. */
+    public static final int LAST_BUTTON = 255;
 
     private DesignerData() {
     }

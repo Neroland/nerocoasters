@@ -21,9 +21,9 @@ final class GhostRun {
     private int stood;
     private boolean over;
 
-    GhostRun(TrackPath path, float gravity, int cars) {
+    GhostRun(TrackPath path, RideForces forces) {
         this.path = path;
-        this.forces = RideForces.steel(gravity, Math.max(1, cars));
+        this.forces = forces;
         this.start = start(path, forces);
         this.train = new TrainMotion(start, 0);
         this.before = start;

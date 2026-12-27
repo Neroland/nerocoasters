@@ -1,7 +1,9 @@
 package za.co.neroland.nerocoasters.command;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import com.mojang.brigadier.context.CommandContext;
 
@@ -16,6 +18,8 @@ import net.minecraft.world.level.block.Blocks;
 
 import za.co.neroland.nerocoasters.block.MachineBlock;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.server.RideServer;
@@ -23,9 +27,9 @@ import za.co.neroland.nerocoasters.server.TrackWork;
 import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
- * {@code /nerocoasters gallery}, {@code gallery build} and {@code gallery clear}: a finished ride to try and a planned
- * one with a Builder Cart to watch, for operators in creative mode. They belong to nobody, need no power, and are built
- * through free space only. There is one gallery at a time in each dimension.
+ * {@code /nerocoasters gallery}, {@code gallery build} and {@code gallery clear}: a finished ride to try, a small ride of
+ * every family and a planned one with a Builder Cart to watch, for operators in creative mode. They belong to nobody,
+ * need no power, and are built through free space only. There is one gallery at a time in each dimension.
  */
 final class GalleryCommands {
 
@@ -41,15 +45,24 @@ final class GalleryCommands {
         BlockPos at = player.blockPosition();
         List<TrackNode> nodes = GalleryLayout.ride(at.getX(), at.getY(), at.getZ());
         clear(level);
-        if (!free(level, nodes)) {
+        Map<Family, List<TrackNode>> families = new EnumMap<>(Family.class);
+        for (Family family : Family.values()) {
+            families.put(family, GalleryLayout.family(family, at.getX(), at.getY(), at.getZ()));
+        }
+        if (!freeBeside(level, Ride.at(nodes.get(0))) || !free(level, nodes)
+                || !families.values().stream().allMatch(row -> free(level, row))) {
             c.getSource().sendFailure(Component.translatable("nerocoasters.gallery.no_room"));
             return 0;
         }
         Ride ride = TrackWork.buildShow(level, nodes, GalleryLayout.CARS);
         BlockPos first = Ride.at(nodes.get(0));
         TrackWork.showDesigner(level, ride, GalleryLayout.designer(first), Direction.NORTH);
+        families.forEach((family, row) -> TrackWork.buildShow(level, row, FamilyRow.CARS, Livery.of(family)));
         for (BlockPos pos : GalleryLayout.posts(first)) {
             level.setBlock(pos, ModBlocks.STEEL_SUPPORT.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
+        for (BlockPos pos : GalleryLayout.trestles(first)) {
+            level.setBlock(pos, ModBlocks.TIMBER_SUPPORT.get().defaultBlockState(), Block.UPDATE_ALL);
         }
         List<BlockPos> spots = GalleryLayout.machines(first);
         for (int i = 0; i < spots.size(); i++) {
@@ -96,7 +109,7 @@ final class GalleryCommands {
     private static int clear(ServerLevel level) {
         List<Ride> shows = RideStore.get(level).rides().stream().filter(Ride::show).toList();
         for (Ride ride : shows) {
-            if (ride.nodes().isEmpty()) {
+            if (ride.nodes().isEmpty() || FamilyRow.holds(ride.livery().family(), ride.nodes())) {
                 TrackWork.removeShow(level, ride);
                 continue;
             }
@@ -107,14 +120,19 @@ final class GalleryCommands {
                     level.setBlock(spots.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
             }
-            for (BlockPos pos : GalleryLayout.posts(first)) {
-                if (level.getBlockState(pos).equals(ModBlocks.STEEL_SUPPORT.get().defaultBlockState())) {
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                }
-            }
+            takeAway(level, GalleryLayout.posts(first), ModBlocks.STEEL_SUPPORT.get());
+            takeAway(level, GalleryLayout.trestles(first), ModBlocks.TIMBER_SUPPORT.get());
             TrackWork.removeShow(level, ride);
         }
         return shows.size();
+    }
+
+    private static void takeAway(ServerLevel level, List<BlockPos> posts, Block block) {
+        for (BlockPos pos : posts) {
+            if (level.getBlockState(pos).equals(block.defaultBlockState())) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
     }
 
     /** The machine for each of {@link GalleryLayout#machines}. */
@@ -126,16 +144,20 @@ final class GalleryCommands {
         };
     }
 
-    private static boolean free(ServerLevel level, List<TrackNode> nodes) {
-        BlockPos first = Ride.at(nodes.get(0));
+    private static boolean freeBeside(ServerLevel level, BlockPos first) {
         List<BlockPos> beside = new ArrayList<>(GalleryLayout.machines(first));
         beside.addAll(GalleryLayout.posts(first));
+        beside.addAll(GalleryLayout.trestles(first));
         beside.add(GalleryLayout.designer(first));
         for (BlockPos pos : beside) {
             if (!free(level, pos)) {
                 return false;
             }
         }
+        return true;
+    }
+
+    private static boolean free(ServerLevel level, List<TrackNode> nodes) {
         for (TrackNode node : nodes) {
             if (!free(level, Ride.at(node))) {
                 return false;

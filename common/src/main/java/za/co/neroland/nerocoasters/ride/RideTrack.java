@@ -25,7 +25,7 @@ import za.co.neroland.nerocoasters.track.TrackShape;
 public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[] stops, int longest,
         @Nullable TestRun test) {
 
-    /** The most cars on one train. */
+    /** The most cars on one train, whatever its kind. */
     public static final int MOST_CARS = 8;
     private static final short[] LEVEL = new short[0];
 
@@ -54,7 +54,7 @@ public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[
 
     /** The most cars that fit a station of this length. */
     public static int longest(double station, RideForces forces) {
-        return Math.min(MOST_CARS, 1 + (int) Math.max(0, (station - forces.spacing()) / forces.spacing()));
+        return Math.min(forces.mostCars(), 1 + (int) Math.max(0, (station - forces.spacing()) / forces.spacing()));
     }
 
     /** The first stop after {@code distance}, as a distance that counts on over every lap; NaN without a station. */

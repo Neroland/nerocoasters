@@ -4,7 +4,7 @@
 
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on Neroland Core.
 
-**Current version: 0.1.0-beta.1.** Plan a ride in the Ride Designer, test it with a ghost train, and let the Builder Cart
+**Current version: 0.2.0-beta.1.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
 build it from your materials. Then give it power and take the front seat.
 
 ![A train of lime cars leaving the station](images/first-ride-train.jpg)
@@ -13,13 +13,14 @@ build it from your materials. Then give it power and take the front seat.
 
 - [Your first ride](Your-First-Ride.md): step by step from crafting to riding.
 - [Ride Designer](Ride-Designer.md): plan a ride, test it and see what it costs.
+- [Coaster families](Coaster-Families.md): the eight kinds of track and train, their recipes and paint.
 - [Ride elements](Ride-Elements.md): every part, from the lift hill to the cobra roll.
 - [Builder Cart](Builder-Cart.md): building block by block, and repairs.
 - [Track and nodes](Track-and-Nodes.md): laying track by hand, node settings, loops, breaking and repairing.
 - [Trains and power](Trains-and-Power.md): cars, how a train leaves, the Power Inlet and the Ride Generator.
 - [Control Desk](Control-Desk.md): sending the train, the emergency stop and redstone.
-- [Demo world](Demo-World.md): a ride with a loop, ready to try.
-- [Commands](Commands.md): the privacy export and the gallery ride.
+- [Demo world](Demo-World.md): a small ride of every kind and a big one with a loop.
+- [Commands](Commands.md): the privacy export and the gallery rides.
 
 ## Requirements
 

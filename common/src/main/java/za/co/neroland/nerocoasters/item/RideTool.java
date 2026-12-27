@@ -20,7 +20,7 @@ import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.server.BuildRun;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
-/** An item that works on a ride's track: the Track Wrench, Steel Track, the Steel Car and the Builder Cart. */
+/** An item that works on a ride's track: the Track Wrench, track, cars and the Builder Cart. */
 public class RideTool extends Item {
 
     /** What each of them does to a block. */
@@ -80,7 +80,8 @@ public class RideTool extends Item {
                         : InteractionResult.PASS;
             }
             case ADD_CAR -> {
-                if (TrackWork.addCar(level, pos, player) && !player.hasInfiniteMaterials()) {
+                if (this instanceof CarItem car && TrackWork.addCar(level, pos, car.family(), player)
+                        && !player.hasInfiniteMaterials()) {
                     stack.shrink(1);
                 }
             }

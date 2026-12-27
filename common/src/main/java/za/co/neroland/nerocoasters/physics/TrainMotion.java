@@ -62,7 +62,7 @@ public final class TrainMotion {
             distance += speed * STEP;
             return;
         }
-        double a = -g * slope * share - Math.signum(speed) * (RideForces.ROLLING * g + RideForces.DRAG * speed * speed);
+        double a = -g * slope * share - Math.signum(speed) * (ride.rolling() * g + ride.drag() * speed * speed);
         if (lift > 0 && speed < ride.liftSpeed()) {
             a = Math.max(a, (ride.liftSpeed() - speed) * 3);
         }

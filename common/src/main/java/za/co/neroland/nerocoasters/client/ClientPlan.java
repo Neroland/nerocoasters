@@ -17,6 +17,7 @@ import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanSync;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.ride.Spin;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.TrackShape;
@@ -45,6 +46,7 @@ public final class ClientPlan {
     private final Newest<Ask, Look> work = new Newest<>(Look.NONE, ClientPlan::build);
     private PlanSync sync;
     private Look look = Look.NONE;
+    private Spin spin = Spin.NONE;
     private float alpha;
     private float alphaBefore;
     private boolean testing;
@@ -71,7 +73,7 @@ public final class ClientPlan {
         TrackPath path = bare.leaned(RideTrack.degrees(sync.lean()));
         short[] seat = sync.seat();
         TrackMesh.Style style =
-                new TrackMesh.Style(s -> SeatColour.at(seat, s, BARE), false, TrackMesh.Detail.MIDDLE);
+                new TrackMesh.Style(sync.livery(), s -> SeatColour.at(seat, s, BARE), false, TrackMesh.Detail.MIDDLE);
         List<Cell> cells = new ArrayList<>();
         Vec middle = Vec.ZERO;
         for (BlockPos pos : sync.blocked()) {
@@ -81,7 +83,7 @@ public final class ClientPlan {
             middle = cells.get(0).middle();
         }
         return new Look(sync, path, TrackModel.build(path, TrackMesh.gone(path, List.of()), null, ask.eye, style),
-                SupportModel.build(path, sync.supports(), Set.of()),
+                SupportModel.build(path, sync.supports(), Set.of(), sync.livery()),
                 RideLines.of(path, seat, sync.supports(), sync.stalledAt()), Marks.blocked(cells, middle), middle);
     }
 
@@ -91,17 +93,24 @@ public final class ClientPlan {
         run = null;
     }
 
+    /** How its cars turn on the way round. */
+    Spin spin() {
+        return spin;
+    }
+
     void tick() {
         alphaBefore = alpha;
         Look next = work.poll();
         if (next != null) {
             look = next;
+            spin = next.path == null || next.sync == null ? Spin.NONE
+                    : Spin.of(next.path, next.sync.livery().family());
             alpha = Math.min(alpha, DIP);
         }
         alpha = look.path == null ? 0 : Math.min(FULL, alpha + FADE);
         if (testing && look.path != null && look.sync == sync) {
             testing = false;
-            run = new GhostRun(look.path, sync.gravity(), sync.cars());
+            run = new GhostRun(look.path, sync.livery().family().forces(sync.gravity(), sync.cars()));
         }
         if (run != null) {
             run.tick();

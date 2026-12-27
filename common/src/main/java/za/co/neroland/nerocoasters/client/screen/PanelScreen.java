@@ -6,6 +6,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
+import za.co.neroland.nerocoasters.menu.Names;
+import za.co.neroland.nerocoasters.ride.Livery;
+
 /**
  * What NeroCoasters' screens share: the panel, a title, buttons that press a vanilla menu button, and one place to
  * show the synced values. Places are counted from the panel's corner.
@@ -46,11 +49,20 @@ abstract class PanelScreen<M extends AbstractContainerMenu> extends AbstractCont
     protected abstract void paint(GuiGraphicsExtractor graphics);
 
     protected final Flat.Push push(int x, int y, int w, int h, Flat.Kind kind, Component label, Component hover, int button) {
-        return addRenderableWidget(new Flat.Push(leftPos + x, topPos + y, w, h, kind, label, hover, () -> {
-            if (minecraft != null && minecraft.gameMode != null) {
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
-            }
-        }));
+        return addRenderableWidget(new Flat.Push(leftPos + x, topPos + y, w, h, kind, label, hover, () -> press(button)));
+    }
+
+    protected final void press(int button) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+        }
+    }
+
+    /** A swatch to paint {@code coat}, which is button {@code first} and on. */
+    protected final Flat.Push swatch(int x, int y, int w, int h, Livery.Coat coat, int paint, int first) {
+        Component name = Names.paint(paint);
+        return push(x, y, w, h, Flat.Kind.PLAIN, name, Component.translatable("nerocoasters.paint.hover", Names.coat(coat), name),
+                first + coat.ordinal() * Livery.PAINTS + paint).painted(paint);
     }
 
     protected final Flat.Reading reading(int x, int y, int w, int h) {

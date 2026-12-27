@@ -19,7 +19,11 @@ import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.TrainSync;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TrainMotion;
+import za.co.neroland.nerocoasters.ride.CarPlaces;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.ride.Spin;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
@@ -52,6 +56,7 @@ public final class ClientRide {
     private Shape shape;
     private final Newest<Ask, Shape> work;
     private RideForces forces;
+    private @Nullable CarPlaces places;
 
     private @Nullable TrainSync last;
     private final TrainMotion train = new TrainMotion(0, 0);
@@ -75,10 +80,20 @@ public final class ClientRide {
         take(sync, eye);
     }
 
+    /** What the track and the train that are drawn now look like. New ones follow when they are worked out. */
+    Livery drawn() {
+        return shape.sync.livery();
+    }
+
+    /** What the ride is and how it is painted. */
+    Livery livery() {
+        return sync.livery();
+    }
+
     /** The server sent the ride's track. */
     void take(RideSync next, Vec eye) {
         sync = next;
-        forces = RideForces.steel(next.gravity(), Math.max(1, next.cars()));
+        forces = next.livery().family().forces(next.gravity(), next.cars());
         work.ask(new Ask(next, eye));
     }
 
@@ -101,10 +116,10 @@ public final class ClientRide {
         torn.retainAll(broken);
         BitSet gone = TrackMesh.gone(path, torn);
         TrackModel model = TrackModel.build(path, gone, old.model, ask.eye,
-                sync.building() ? TrackMesh.Style.LAYING : TrackMesh.Style.STANDING);
+                sync.building() ? TrackMesh.Style.laying(sync.livery()) : TrackMesh.Style.standing(sync.livery()));
         RideLines lines = path == old.path && old.lines != null && sync.supports().equals(old.sync.supports())
                 ? old.lines : RideLines.of(path, new short[0], sync.supports(), Double.NaN);
-        return new Shape(sync, path, model, SupportModel.build(path, sync.supports(), broken), lines);
+        return new Shape(sync, path, model, SupportModel.build(path, sync.supports(), broken, sync.livery()), lines);
     }
 
     static boolean sameTrack(RideSync a, RideSync b) {
@@ -119,6 +134,12 @@ public final class ClientRide {
         }
         boolean other = next.path != shape.path;
         shape = next;
+        Family family = next.sync.livery().family();
+        if (next.path == null) {
+            places = null;
+        } else if (other || places == null || places.family() != family) {
+            places = CarPlaces.of(next.path, family);
+        }
         if (other) {
             laps = 0;
             ease = 0;
@@ -200,6 +221,16 @@ public final class ClientRide {
 
     public @Nullable TrackPath path() {
         return shape.path;
+    }
+
+    /** Where its riders are; null without a track. */
+    @Nullable CarPlaces places() {
+        return places;
+    }
+
+    /** How its cars turn on the way round. */
+    Spin spin() {
+        return places == null ? Spin.NONE : places.spin();
     }
 
     @Nullable TrackModel model() {

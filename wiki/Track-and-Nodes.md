@@ -15,12 +15,13 @@ uses the same Track Nodes, so you can start in one and carry on in the other.
 - Two joined nodes can be at most 64 blocks apart, and a whole ride at most 4,000 blocks long.
 - Track can only be joined at the two ends of a ride. To close the circuit, join the last node to the first; a circuit
   needs at least three nodes.
-- Each block of track costs one **Steel Track** from your inventory. When a change makes the track longer or shorter,
+- Each block of track costs one **Steel Track** from your inventory, or one Timber, Alloy or Starsteel Track. What you
+  hold decides, and it decides which [family](Coaster-Families.md) the ride can be. One ride uses one kind of track. When a change makes the track longer or shorter,
   you pay or get back only the difference. In creative mode track is free.
 - The blocks the track passes through must be free, and you must be allowed to build there. If something is in the
   way, the game tells you where.
 
-![Steel Track](images/first-ride-steel-track.png)
+![Steel Track](images/first-ride-steel-track.png) ![Timber Track](images/timber-track.png) ![Alloy Track](images/alloy-track.png) ![Starsteel Track](images/starsteel-track.png)
 
 ## Node settings
 
@@ -63,12 +64,13 @@ Reverse turns the whole ride around, so the train runs the other way.
 
 ## Breaking and repairing
 
-- Breaking a Track Node removes the track on both sides of it and drops the Steel Track that was in it. On a ride with a
+- Breaking a Track Node removes the track on both sides of it and drops the track that was in it. On a ride with a
   Ride Designer the track stays, and the node only has to be put back.
 - A broken block of track closes the ride: the train is held and the status is "The track is broken". The broken
-  block drops its Steel Track.
-- To repair, use Steel Track within 6 blocks of the gap. Each use mends the nearest broken block and takes one Steel
-  Track. A missing node takes a Track Node and a missing support a Steel Support. Neroland Core's Field Repair Kit mends
+  block drops its item.
+- To repair, use the ride's own kind of track within 6 blocks of the gap. Each use mends the nearest broken block and
+  takes one. A missing node takes a Track Node, and a missing support a Steel Support or, on wooden track, a Timber
+  Support. Neroland Core's Field Repair Kit mends
   any of them.
 - A docked [Builder Cart](Builder-Cart.md#repairs) can do the repairs for you.
 - Track cannot be changed while riders are out on the ride.

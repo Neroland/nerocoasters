@@ -20,6 +20,8 @@
      "invoke": [["turnTo", 1], ["button", 116], ["wait", 20]]},
     {"slug": "ride_designer_report", "camera": [6.5, -60.0, -10.0], "yaw": 180.0, "pitch": 20.0, "open": [6, -60, -12],
      "invoke": [["turnTo", 2], ["button", 5], ["wait", 100]]},
+    {"slug": "ride_designer_look", "camera": [6.5, -60.0, -10.0], "yaw": 180.0, "pitch": 20.0, "open": [6, -60, -12],
+     "invoke": [["turnTo", 3], ["wait", 20]]},
     {"slug": "ride_designer_inversions", "camera": [-40.0, -50.0, -60.0], "yaw": 95.0, "pitch": 6.0, "settleTicks": 60},
     {"slug": "builder_cart", "camera": [7.0, -57.0, -9.0], "yaw": 118.0, "pitch": 8.0, "settleTicks": 60,
      "commands": ["/nerocoasters gallery build", "wait 100"]},
@@ -27,6 +29,15 @@
      "invoke": [["button", 9]], "screenTicks": 2},
     {"slug": "fireworks", "camera": [10.0, -52.0, 0.0], "yaw": 150.0, "pitch": 0.0, "settleTicks": 40},
     {"slug": "builder_cart_repair", "camera": [-4.0, -55.0, -8.0], "yaw": 130.0, "pitch": 4.0, "settleTicks": 30,
-     "commands": ["wait 100", "fill -19 -60 -17 -14 -45 -15 air", "wait 40"]}
+     "commands": ["wait 100", "fill -19 -60 -17 -14 -45 -15 air", "wait 40"]},
+    {"slug": "families", "camera": [3.0, -38.0, 100.0], "yaw": 180.0, "pitch": 32.0, "settleTicks": 40},
+    {"slug": "family_steel", "camera": [-42.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40},
+    {"slug": "family_mine_train", "camera": [-30.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40},
+    {"slug": "family_timber", "camera": [-18.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40},
+    {"slug": "family_spinner", "camera": [-6.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40},
+    {"slug": "family_inverted", "camera": [6.0, -55.0, 82.0], "yaw": -168.0, "pitch": -4.0, "settleTicks": 40},
+    {"slug": "family_wing", "camera": [18.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40},
+    {"slug": "family_single_rail", "camera": [30.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40},
+    {"slug": "family_mag", "camera": [42.0, -54.5, 82.0], "yaw": -168.0, "pitch": 18.0, "settleTicks": 40}
   ]
 }

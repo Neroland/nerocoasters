@@ -19,6 +19,7 @@ import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TrainMotion;
+import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -48,6 +49,7 @@ public final class RideRun {
     private static final int STALL_TICKS = 60;
     private static final int STALL_RETURN = 200;
     private static final int SYNC_EVERY = 10;
+    private static final int PAINT_EVERY = 4;
     private static final int LOOK_EVERY = 20;
     /** How much further than their view distance a player may be from a ride they are still shown. */
     private static final int SLACK = 16;
@@ -55,6 +57,8 @@ public final class RideRun {
     private final ServerLevel level;
     private final Ride ride;
     private @Nullable RideTrack track;
+    /** Where the riders of its cars are; there whenever the track is. */
+    private @Nullable CarPlaces places;
     private @Nullable CompletableFuture<RideTrack> planning;
     private boolean stale = true;
 
@@ -70,6 +74,7 @@ public final class RideRun {
     private boolean lap;
     /** Whether blocks were laid or broke since the viewers were told. */
     private boolean untold;
+    private boolean repaint;
     /** What the viewers know: the missing blocks, and whether they are being built. */
     private final Set<BlockPos> told = new HashSet<>();
     private boolean toldBuilding;
@@ -202,6 +207,12 @@ public final class RideRun {
         build.changed();
     }
 
+    /** Only the paint changed. When the track is being worked out, the viewers get the paint with it. */
+    void painted() {
+        repaint = true;
+        plan.painted();
+    }
+
     /** Only the broken blocks changed. */
     void brokenChanged() {
         untold = true;
@@ -250,11 +261,15 @@ public final class RideRun {
         if (untold && settled() && (!building || clock % SYNC_EVERY == 0)) {
             tell();
         }
+        // Somebody trying colours changes them many times a second.
+        if (repaint && clock % PAINT_EVERY == 0 && settled()) {
+            tellAll();
+        }
         if (viewers.isEmpty()) {
             rest();
             return;
         }
-        if (track == null || track.stops().length == 0 || ride.cars() == 0 || building) {
+        if (track == null || places == null || track.stops().length == 0 || ride.cars() == 0 || building) {
             clearCars();
             setState(TrainState.NONE);
             return;
@@ -263,7 +278,7 @@ public final class RideRun {
             toStation();
         }
         run(track);
-        placeCars(track);
+        placeCars(track, places);
         if (clock % SYNC_EVERY == 0 && state.locked()) {
             sendTrain(viewers);
         }
@@ -336,7 +351,7 @@ public final class RideRun {
             return;
         }
         waited++;
-        if (waited >= WAIT || waited >= WAIT_FULL && riders >= cars.size() * CarEntity.SEATS) {
+        if (waited >= WAIT || waited >= WAIT_FULL && riders >= cars.size() * ride.livery().family().seats().size()) {
             send();
         }
     }
@@ -431,13 +446,14 @@ public final class RideRun {
     static @Nullable RideTrack work(List<TrackNode> nodes, boolean closed, RideForces forces) {
         RideTrack on = RideTrack.of(nodes, closed, forces);
         if (on != null && on.longest() > 0 && on.longest() < forces.cars()) {
-            on = RideTrack.of(nodes, closed, RideForces.steel(forces.gravity() / RideForces.EARTH, on.longest()));
+            on = RideTrack.of(nodes, closed, forces.withCars(on.longest()));
         }
         return on;
     }
 
     private void take(@Nullable RideTrack next) {
         track = next;
+        places = next == null ? null : CarPlaces.of(next.path(), ride.livery().family());
         clearCars();
         state = TrainState.NONE;
         lap = false;
@@ -482,7 +498,7 @@ public final class RideRun {
 
     // ---- the cars ---------------------------------------------------------------------------------------------
 
-    private void placeCars(RideTrack on) {
+    private void placeCars(RideTrack on, CarPlaces seats) {
         int count = on.forces().cars();
         while (cars.size() > count) {
             cars.remove(cars.size() - 1).discard();
@@ -500,7 +516,7 @@ public final class RideRun {
                     continue;
                 }
                 car = new CarEntity(level, ride.id(), i);
-                car.put(on.path(), s);
+                car.put(seats, s);
                 level.addFreshEntity(car);
                 if (i < cars.size()) {
                     cars.set(i, car);
@@ -508,7 +524,7 @@ public final class RideRun {
                     cars.add(car);
                 }
             }
-            car.put(on.path(), s);
+            car.put(seats, s);
             car.setLocked(locked);
         }
     }
@@ -601,6 +617,7 @@ public final class RideRun {
 
     /** Sends the viewers all of the ride. */
     private void tellAll() {
+        repaint = false;
         told.clear();
         told.addAll(ride.broken());
         toldBuilding = ride.works().building();
@@ -612,7 +629,8 @@ public final class RideRun {
         RidePayloads.RideSync sync = new RidePayloads.RideSync(ride.id(), ride.closed(), ride.nodes(),
                 track == null ? new short[0] : track.lean(), ride.works().supports(), List.copyOf(ride.broken()),
                 ride.works().building(), track == null ? 1 : track.forces().cars(),
-                track == null ? 1 : (float) (track.forces().gravity() / RideForces.EARTH));
+                track == null ? 1 : (float) (track.forces().gravity() / RideForces.EARTH),
+                ride.livery());
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);
         }

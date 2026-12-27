@@ -73,6 +73,14 @@ public final class RideServer {
         }
     }
 
+    /** Only the paint changed: the train runs on. */
+    static void painted(ServerLevel level, Ride ride) {
+        RideRun run = run(level, ride);
+        if (run != null) {
+            run.painted();
+        }
+    }
+
     static void brokenChanged(ServerLevel level, Ride ride) {
         RideRun run = run(level, ride);
         if (run != null) {

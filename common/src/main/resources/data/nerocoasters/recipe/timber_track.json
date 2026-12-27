@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "N N",
+    "PPP",
+    "N N"
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "nerocoasters:timber_track",
+    "count": 16
+  }
+}

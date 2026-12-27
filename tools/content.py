@@ -19,22 +19,28 @@ BLOCKS = {
     "control_desk": "control_desk",
     "ride_designer": "ride_designer",
     "steel_support": "steel_support",
+    "timber_support": "timber_support",
 }
 # Items that are not a block's item.
-ITEMS = ["track_wrench", "steel_track", "steel_car", "builder_cart"]
+ITEMS = ["track_wrench", "timber_track", "steel_track", "alloy_track", "starsteel_track", "mine_train_car", "timber_car",
+         "steel_car", "spinner_car", "inverted_car", "wing_car", "single_rail_car", "mag_car", "builder_cart"]
 # The creative tab's order.
-ITEM_ORDER = ["ride_designer", "builder_cart", "track_wrench", "track_node", "steel_track", "steel_support", "steel_car",
-              "control_desk", "power_inlet", "ride_generator"]
+ITEM_ORDER = ["track_wrench", "track_node", "timber_track", "steel_track", "alloy_track", "starsteel_track",
+              "timber_support", "steel_support", "mine_train_car", "timber_car", "steel_car", "spinner_car",
+              "inverted_car", "wing_car", "single_rail_car", "mag_car", "ride_designer", "builder_cart", "control_desk",
+              "power_inlet", "ride_generator"]
 
 SIDES = ("north", "south", "west", "east")
 ALL = SIDES + ("up", "down")
 
 
 def box(frm, to, faces, rotation=None, shade=True):
-    """One element. ``faces`` maps a face name (or a tuple of names) to a texture or (texture, uv)."""
+    """One element. ``faces`` maps a face name (or a tuple of names) to a texture or (texture, uv), and ``rotation`` is
+    (angle, origin) about x, or (angle, origin, axis)."""
     out = {"from": list(frm), "to": list(to)}
     if rotation:
-        out["rotation"] = {"angle": rotation[0], "axis": "x", "origin": list(rotation[1])}
+        out["rotation"] = {"angle": rotation[0], "axis": rotation[2] if len(rotation) > 2 else "x",
+                           "origin": list(rotation[1])}
     if not shade:
         out["shade"] = False
     out["faces"] = {}
@@ -232,6 +238,25 @@ def steel_support():
     ], "steel_support")
 
 
+# ---- Timber Support -----------------------------------------------------------------------------------------------
+
+def timber_support():
+    """A piece of trestle: two posts with crossed braces between them; pieces on top of each other run on."""
+    post = {SIDES: "post", ("up", "down"): "end"}
+    beam = {("north", "south"): ("brace", [0, 0, 16, 2]), ("up", "down"): ("brace", [0, 2, 16, 6]),
+            ("west", "east"): ("end", [5, 5, 9, 7])}
+    brace = {("north", "south"): ("brace", [0, 8, 16, 10]), ("up", "down"): ("brace", [0, 10, 16, 11]),
+             ("west", "east"): ("brace", [0, 8, 1, 10])}
+    return model({"post": "timber_support", "end": "timber_support_end", "brace": "timber_support_brace"}, [
+        box((1, 0, 6), (5, 16, 10), post),
+        box((11, 0, 6), (15, 16, 10), post),
+        # the cross beam, bolted to both posts
+        box((0, 0.5, 5.5), (16, 2.5, 10.5), beam),
+        box((1.5, 8, 6.5), (14.5, 10, 7.5), brace, (45, (8, 9, 8), "z")),
+        box((1.5, 8, 8.5), (14.5, 10, 9.5), brace, (-45, (8, 9, 8), "z")),
+    ], "timber_support")
+
+
 BLOCK_MODELS = {
     "track_node": node(4, 3, "track_node"),
     "track_node_linked": node(3, 2, "track_node_linked"),
@@ -245,6 +270,8 @@ BLOCK_MODELS = {
     "steel_support": steel_support(),
     # A support of a ride is drawn with the ride: only its particles come from here.
     "steel_support_ride": {"textures": {"particle": NS + ":block/steel_support"}},
+    "timber_support": timber_support(),
+    "timber_support_ride": {"textures": {"particle": NS + ":block/timber_support"}},
     # Drawn by the ride, not as a block: only the particles of a broken piece use this.
     "track_piece": {"textures": {"particle": NS + ":block/track_piece"}},
 }
@@ -272,8 +299,9 @@ BLOCKSTATES = {
     "control_desk": turned("control_desk", "control_desk_powered", "powered"),
     "ride_designer": {"variants": {"facing=" + facing: {"model": NS + ":block/ride_designer", **({"y": y} if y else {})}
                                    for facing, y in Y.items()}},
-    "steel_support": {"variants": {"ride=false": {"model": NS + ":block/steel_support"},
-                                   "ride=true": {"model": NS + ":block/steel_support_ride"}}},
+    **{post: {"variants": {"ride=false": {"model": "%s:block/%s" % (NS, post)},
+                           "ride=true": {"model": "%s:block/%s_ride" % (NS, post)}}}
+       for post in ("steel_support", "timber_support")},
 }
 
 # A node is small: its item fills the slot and the hand as other blocks do.
@@ -286,7 +314,7 @@ NODE_DISPLAY = {
     "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 0, 0], "scale": [0.6, 0.6, 0.6]},
 }
 
-# What a block drops. A piece of track gives back the Steel Track it was laid with.
+# What a block drops. A piece of track is of steel here; its block swaps that for the track its ride is made of.
 LOOT = {
     "track_node": "track_node",
     "track_piece": "steel_track",
@@ -295,17 +323,37 @@ LOOT = {
     "control_desk": "control_desk",
     "ride_designer": "ride_designer",
     "steel_support": "steel_support",
+    "timber_support": "timber_support",
 }
 
 IRON = "minecraft:iron_ingot"
+NUGGET = "minecraft:iron_nugget"
+WOOL = "#minecraft:wool"
+PLANKS = "#minecraft:planks"
+ALLOY = "#c:ingots/nero_alloy"
+STARSTEEL = "#c:ingots/starsteel"
 
-# One recipe for each craftable id: (count, category, pattern, key). Vanilla materials only, so a first ride needs
-# nothing but an iron mine: four ingots make sixteen Steel Track.
+# One recipe for each craftable id: (count, category, pattern, key). A steel or wooden ride takes vanilla materials only:
+# four iron ingots make sixteen Steel Track. The later families take Neroland Core's metals, and nothing is locked.
 RECIPES = {
     "steel_track": (16, "misc", ["I I", "SSS", "I I"], {"I": IRON, "S": "minecraft:stick"}),
+    "timber_track": (16, "misc", ["N N", "PPP", "N N"], {"N": NUGGET, "P": PLANKS}),
+    "alloy_track": (16, "misc", ["A I", "SSS", "I A"], {"A": ALLOY, "I": IRON, "S": "minecraft:stick"}),
+    "starsteel_track": (16, "misc", ["T I", "RAR", "I T"],
+                        {"T": STARSTEEL, "A": ALLOY, "I": IRON, "R": "minecraft:redstone"}),
     "track_node": (4, "misc", [" I ", "IRI", " I "], {"I": IRON, "R": "minecraft:redstone"}),
     "track_wrench": (1, "equipment", ["I I", " I ", " S "], {"I": IRON, "S": "minecraft:stick"}),
-    "steel_car": (1, "misc", ["IWI", "III", "N N"], {"I": IRON, "W": "#minecraft:wool", "N": "minecraft:iron_nugget"}),
+    "mine_train_car": (1, "misc", ["PWP", "IPI", "N N"], {"P": PLANKS, "W": WOOL, "I": IRON, "N": NUGGET}),
+    "timber_car": (1, "misc", ["GWG", "PPP", "N N"],
+                   {"G": "minecraft:gold_nugget", "W": WOOL, "P": PLANKS, "N": NUGGET}),
+    "steel_car": (1, "misc", ["IWI", "III", "N N"], {"I": IRON, "W": WOOL, "N": NUGGET}),
+    "spinner_car": (1, "misc", ["IWI", "ICI", "N N"], {"I": IRON, "W": WOOL, "C": "minecraft:compass", "N": NUGGET}),
+    "inverted_car": (1, "misc", ["N N", "AIA", "WAW"], {"A": ALLOY, "I": IRON, "W": WOOL, "N": NUGGET}),
+    "wing_car": (1, "misc", ["WAW", "AIA", "N N"], {"A": ALLOY, "I": IRON, "W": WOOL, "N": NUGGET}),
+    "single_rail_car": (1, "misc", [" W ", "AIA", " N "], {"A": ALLOY, "I": IRON, "W": WOOL, "N": NUGGET}),
+    "mag_car": (1, "misc", ["PWP", "TRT", "N N"],
+                {"P": "nerolandcore:plasma_glass", "W": WOOL, "T": STARSTEEL, "R": "minecraft:redstone_block",
+                 "N": NUGGET}),
     "power_inlet": (1, "redstone", ["ICI", "CRC", "ICI"],
                     {"I": IRON, "C": "minecraft:copper_ingot", "R": "minecraft:redstone_block"}),
     "ride_generator": (1, "redstone", ["III", "IFI", "CRC"],
@@ -316,18 +364,25 @@ RECIPES = {
     "ride_designer": (1, "redstone", ["PGP", "IRI", "ICI"],
                       {"P": "minecraft:paper", "G": "minecraft:glass_pane", "I": IRON, "R": "minecraft:redstone",
                        "C": "minecraft:chest"}),
-    "steel_support": (16, "misc", ["NIN", " I ", "NIN"], {"I": IRON, "N": "minecraft:iron_nugget"}),
+    "timber_support": (16, "misc", ["SLS", " L ", "SLS"], {"L": "#minecraft:logs", "S": "minecraft:stick"}),
+    "steel_support": (16, "misc", ["NIN", " I ", "NIN"], {"I": IRON, "N": NUGGET}),
     "builder_cart": (1, "misc", ["IIP", "CRI", "N N"],
                      {"I": IRON, "P": "minecraft:piston", "C": "minecraft:chest", "R": "minecraft:redstone",
-                      "N": "minecraft:iron_nugget"}),
+                      "N": NUGGET}),
 }
 
-MINEABLE = ["track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
-            "steel_support"]
+# The tool that takes each block up fastest.
+MINEABLE = {
+    "pickaxe": ["track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
+                "steel_support"],
+    "axe": ["timber_support"],
+}
 
 # Neroland Core's item highlight groups.
 HIGHLIGHT = {
     "tools": ["track_wrench", "builder_cart"],
-    "materials": ["track_node", "steel_track", "steel_support", "steel_car"],
+    "materials": ["track_node", "timber_track", "steel_track", "alloy_track", "starsteel_track", "timber_support",
+                  "steel_support", "mine_train_car", "timber_car", "steel_car", "spinner_car", "inverted_car", "wing_car",
+                  "single_rail_car", "mag_car"],
     "machines": ["power_inlet", "ride_generator", "control_desk", "ride_designer"],
 }

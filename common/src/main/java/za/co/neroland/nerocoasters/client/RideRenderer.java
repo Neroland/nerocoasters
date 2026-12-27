@@ -29,7 +29,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
-import za.co.neroland.nerocoasters.client.mesh.CarMesh;
+import za.co.neroland.nerocoasters.client.mesh.CarLook;
 import za.co.neroland.nerocoasters.client.mesh.CartMesh;
 import za.co.neroland.nerocoasters.client.mesh.Marks;
 import za.co.neroland.nerocoasters.client.mesh.Mesh;
@@ -38,7 +38,7 @@ import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.client.mesh.ViewCone;
-import za.co.neroland.nerocoasters.ride.CarPlaces;
+import za.co.neroland.nerocoasters.ride.Spin;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -56,13 +56,9 @@ public final class RideRenderer {
     /** Ticks after which a stretch looks up its light again. */
     private static final int LIGHT_EVERY = 40;
     private static final int REST = 200;
-    private static final double CAR_REACH = 2.5;
+    private static final double CAR_REACH = 3.3;
     private static final double SMALL_CAR = 160;
 
-    private static final Mesh FIRST = CarMesh.body(true);
-    private static final Mesh OTHER = CarMesh.body(false);
-    private static final Mesh BAR = CarMesh.bar();
-    private static final Mesh COUPLER = CarMesh.coupler();
     private static final Mesh CART = CartMesh.body();
     private static final Mesh CRANE = CartMesh.crane();
     private static final Mesh LOAD = CartMesh.load();
@@ -237,8 +233,12 @@ public final class RideRenderer {
             }
             TrackMesh.Built built = stretch.look(Math.sqrt(x * x + y * y + z * z) - stretch.radius(), ticks);
             draws.add(new Draw(built.track(), (float) x, (float) y, (float) z, null, 1, stretch.light, 0));
+            if (built.glow().count() > 0) {
+                draws.add(new Draw(built.glow(), (float) x, (float) y, (float) z, null, 1, BRIGHT, 0));
+            }
             if (built.chain().count() > 0) {
-                draws.add(new Draw(built.chain(), (float) x, (float) y, (float) z, null, 1, stretch.light, shift));
+                draws.add(new Draw(built.chain(), (float) x, (float) y, (float) z, null, 1,
+                        built.chainShines() ? BRIGHT : stretch.light, shift));
             }
         }
     }
@@ -301,7 +301,7 @@ public final class RideRenderer {
                 off %= path.length();
                 off = Math.min(off, path.length() - off);
             }
-            clear = Math.min(clear, off / CarMesh.COUPLER_END - 0.5);
+            clear = Math.min(clear, off / CarLook.END - 0.5);
         }
         return (float) Math.max(0, clear);
     }
@@ -318,6 +318,9 @@ public final class RideRenderer {
             if (cone.sees(at.x(), at.y(), at.z(), stretch.radius())) {
                 TrackMesh.Built built = stretch.look(at.length() - stretch.radius(), ticks);
                 draws.add(new Draw(built.track(), at, null, BRIGHT, alpha));
+                if (built.glow().count() > 0) {
+                    draws.add(new Draw(built.glow(), at, null, BRIGHT, alpha));
+                }
             }
         }
         for (SupportModel.Group group : look.supports().groups()) {
@@ -339,12 +342,14 @@ public final class RideRenderer {
             }
         }
         GhostRun run = plan.run();
+        CarLook cars = CarLook.of(look.sync().livery());
+        Spin spin = plan.spin();
         for (int i = 0; run != null && i < run.cars(); i++) {
             double s = run.car(i, partial);
             Vec at = from(look.path().position(s), camera);
             if (cone.sees(at.x(), at.y(), at.z(), CAR_REACH)) {
-                draws.add(new Draw(i == 0 ? FIRST : OTHER, at, RideView.frame(look.path().direction(s),
-                        look.path().up(s)), BRIGHT, Math.min(1, alpha * 1.6F)));
+                car(cars, i == 0, at, RideView.frame(look.path().direction(s), look.path().up(s)), spin.at(s), BRIGHT,
+                        Math.min(1, alpha * 1.6F), draws);
             }
         }
     }
@@ -360,7 +365,10 @@ public final class RideRenderer {
             return;
         }
         Vec eye = new Vec(camera.x, camera.y, camera.z);
-        float open = (float) -Math.toRadians(CarMesh.BAR_OPEN * (1 - ride.bars(partial)));
+        CarLook look = CarLook.of(ride.drawn());
+        // Where the light is looked up: by the riders, on the side of the track they are on.
+        double beside = ride.drawn().family().hangs() ? -1.2 : 0.5;
+        double raised = 1 - ride.bars(partial);
         for (int i = 0; i < ride.cars(); i++) {
             double s = ride.car(i, partial);
             Vec at = path.position(s).minus(eye);
@@ -370,27 +378,48 @@ public final class RideRenderer {
             Vec up = path.up(s);
             Vec along = path.direction(s);
             Quaternionf turn = RideView.frame(along, up);
-            int[] light = {light(level, at.plus(eye).plus(up.times(0.5)))};
-            draws.add(new Draw(i == 0 ? FIRST : OTHER, (float) at.x(), (float) at.y(), (float) at.z(), turn, 1, light, 0));
+            int[] light = {light(level, at.plus(eye).plus(up.times(beside))), BRIGHT[0]};
+            Quaternionf tub = car(look, i == 0, at, turn, ride.spin().at(s), light, 1, draws);
             if (at.length() > SMALL_CAR) {
                 continue;
             }
-            Quaternionf bar = new Quaternionf(turn).rotateX(open);
-            for (int row = 0; row < CarPlaces.SEATS / 2; row++) {
-                Vec pivot = at.plus(up.times(CarMesh.PIVOT_UP))
-                        .plus(along.times(CarPlaces.along(row) + CarMesh.PIVOT_AHEAD));
-                draws.add(new Draw(BAR, (float) pivot.x(), (float) pivot.y(), (float) pivot.z(), bar, 1, light, 0));
+            for (CarLook.Bars bars : look.bars()) {
+                Quaternionf bar = new Quaternionf(tub);
+                Vec pivot = at.plus(turned(tub, bars.pivot()));
+                if (bars.back()) {
+                    bar.rotateY((float) Math.PI);
+                }
+                bar.rotateX((float) Math.toRadians(bars.open() * raised));
+                draws.add(new Draw(bars.mesh(), pivot, bar, light, 1));
             }
             if (i > 0) {
                 double front = ride.car(i - 1, partial);
-                Vec from = at.plus(up.times(CarMesh.COUPLER_UP)).plus(along.times(CarMesh.COUPLER_END));
-                Vec to = path.position(front).minus(eye).plus(path.up(front).times(CarMesh.COUPLER_UP))
-                        .minus(path.direction(front).times(CarMesh.COUPLER_END));
+                Vec from = at.plus(up.times(look.couplerUp())).plus(along.times(CarLook.END));
+                Vec to = path.position(front).minus(eye).plus(path.up(front).times(look.couplerUp()))
+                        .minus(path.direction(front).times(CarLook.END));
                 Vec way = to.minus(from);
-                draws.add(new Draw(COUPLER, (float) from.x(), (float) from.y(), (float) from.z(),
+                draws.add(new Draw(look.coupler(), (float) from.x(), (float) from.y(), (float) from.z(),
                         RideView.frame(way.unit(), up.without(way.unit()).unit()), (float) way.length(), light, 0));
             }
         }
+    }
+
+    /** Draws one car without its bars, and tells how its seats are turned. */
+    private static Quaternionf car(CarLook look, boolean leads, Vec at, Quaternionf turn, double spin, int[] light,
+            float alpha, List<Draw> draws) {
+        draws.add(new Draw(look.body(leads), at, turn, light, alpha));
+        Mesh tub = look.tub();
+        if (tub == null) {
+            return turn;
+        }
+        Quaternionf seats = new Quaternionf(turn).rotateY((float) Math.toRadians(spin));
+        draws.add(new Draw(tub, at, seats, light, alpha));
+        return seats;
+    }
+
+    private static Vec turned(Quaternionf turn, Vec at) {
+        Vector3f out = turn.transform(new Vector3f((float) at.x(), (float) at.y(), (float) at.z()));
+        return new Vec(out.x, out.y, out.z);
     }
 
     private static void light(ClientLevel level, TrackModel.Stretch stretch) {

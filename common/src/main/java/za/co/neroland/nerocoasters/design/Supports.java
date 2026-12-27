@@ -6,12 +6,16 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
-/** Puts supports under a track where they are needed and nothing is in their way. Plain Java. */
+/**
+ * Puts supports under a track where they are needed and nothing is in their way. Trains that hang get posts beside the
+ * track instead, which reach over it. Plain Java.
+ */
 public final class Supports {
 
     /** The land under a ride. Called from the server thread only. */
@@ -27,6 +31,9 @@ public final class Supports {
         int floor();
     }
 
+    /** The furthest a post beside the track reaches over to it, in blocks. */
+    public static final double REACH = 4;
+
     /** The track between two supports, in blocks: on the straight and in a bend. */
     private static final double APART = 9;
     private static final double APART_IN_BENDS = 6;
@@ -37,16 +44,21 @@ public final class Supports {
     private static final int LONGEST = 128;
     /** Track leaning or climbing further than this cannot rest on a post. */
     private static final double UPRIGHT = 0.35;
-    /** How far a train reaches to the side and above the track, which posts keep clear of. */
-    private static final double BESIDE = 1.6;
-    private static final double ABOVE = 3;
+    /** This far under the track only its own train is near a post that holds it. */
+    private static final double OWN = 3;
+    /** How far beside the track a post that reaches over may stand, nearest first. */
+    private static final double[] BESIDE = {2.2, 2.8, 3.4, REACH};
+
+    /** A block a train needs free, and how far along the track. */
+    public record Spot(Cell cell, double at) {
+    }
 
     private Supports() {
     }
 
     /** The supports for {@code path}; {@code taken} are blocks they must keep out of (track, nodes, other rides). */
-    public static List<Support> under(TrackPath path, Predicate<Cell> taken, Ground ground) {
-        Placer placer = new Placer(path, trains(path), taken, ground);
+    public static List<Support> under(TrackPath path, Family family, Predicate<Cell> taken, Ground ground) {
+        Placer placer = new Placer(path, family, trains(path, family), taken, ground);
         placer.place(Integer.MAX_VALUE);
         return placer.supports();
     }
@@ -55,6 +67,7 @@ public final class Supports {
     public static final class Placer {
 
         private final TrackPath path;
+        private final Family family;
         private final Set<Cell> trains;
         private final Predicate<Cell> taken;
         private final Ground ground;
@@ -64,8 +77,9 @@ public final class Supports {
         private double s;
 
         /** {@code trains} is what {@link Supports#trains} found for {@code path}, on any thread. */
-        public Placer(TrackPath path, Set<Cell> trains, Predicate<Cell> taken, Ground ground) {
+        public Placer(TrackPath path, Family family, Set<Cell> trains, Predicate<Cell> taken, Ground ground) {
             this.path = path;
+            this.family = family;
             this.trains = trains;
             this.taken = taken;
             this.ground = ground;
@@ -89,57 +103,139 @@ public final class Supports {
             double at = s;
             double stood = Double.NaN;
             for (double off = 0; off <= SHIFT && Double.isNaN(stood); off++) {
-                if (stand(path, at + off, taken, trains, used, ground, out)) {
+                if (stand(at + off)) {
                     stood = at + off;
-                } else if (off > 0 && at - off > 0 && stand(path, at - off, taken, trains, used, ground, out)) {
+                } else if (off > 0 && at - off > 0 && stand(at - off)) {
                     stood = at - off;
                 }
             }
             double from = Double.isNaN(stood) ? s : Math.max(s - SHIFT / 2, stood);
             s = from + (path.bend(from).length() > BENT ? APART_IN_BENDS : APART);
         }
-    }
 
-    /** Puts a support under {@code s} when one can stand there. */
-    private static boolean stand(TrackPath path, double s, Predicate<Cell> taken, Set<Cell> trains, Set<Cell> used,
-            Ground ground, List<Support> out) {
-        if (path.up(s).y() < UPRIGHT) {
-            return false;
-        }
-        Vec at = path.position(s);
-        Cell track = Cell.of(at);
-        int lowest = Math.max(ground.floor(), track.y() - LONGEST);
-        int y = track.y() - 1;
-        while (y >= lowest && !ground.solid(new Cell(track.x(), y, track.z()))) {
-            Cell cell = new Cell(track.x(), y, track.z());
-            // Close under the track only its own train is near.
-            if (!ground.open(cell) || taken.test(cell) || used.contains(cell) || y < track.y() - ABOVE && trains.contains(cell)) {
+        /** Puts a support at {@code s} when one can stand there. */
+        private boolean stand(double s) {
+            if (path.up(s).y() < UPRIGHT) {
                 return false;
             }
-            y--;
-        }
-        if (y < lowest) {
+            Vec at = path.position(s);
+            if (!family.hangs()) {
+                return under(at);
+            }
+            Vec along = path.direction(s);
+            double level = Math.hypot(along.x(), along.z());
+            if (level < UPRIGHT) {
+                return false;
+            }
+            Vec side = new Vec(-along.z() / level, 0, along.x() / level);
+            for (double off : BESIDE) {
+                if (beside(at, side.times(off)) || beside(at, side.times(-off))) {
+                    return true;
+                }
+            }
             return false;
         }
-        if (y == track.y() - 1) {
-            // The track lies on the ground: nothing to hold up, and a station needs nothing either.
+
+        private boolean under(Vec at) {
+            Cell track = Cell.of(at);
+            int bottom = bottom(track.x(), track.z(), track.y() - 1, track.y(), track.y() - OWN);
+            if (bottom == track.y()) {
+                // The track lies on the ground: nothing to hold up, and a station needs nothing either.
+                return true;
+            }
+            return bottom < track.y() && put(new Support(at.x(), at.z(), bottom, at.y()));
+        }
+
+        /** A post {@code off} away from the track that reaches over it. */
+        private boolean beside(Vec at, Vec off) {
+            Vec foot = at.plus(off);
+            Cell track = Cell.of(at);
+            Cell post = Cell.of(foot);
+            int top = track.y() + Support.RISE;
+            int bottom = bottom(post.x(), post.z(), top, track.y(), top + 1);
+            if (bottom > top) {
+                return false;
+            }
+            // The arm needs room too, but takes up no blocks.
+            for (double t = 0; t < 1; t += 0.2) {
+                Vec arm = at.plus(off.times(t));
+                Cell cell = Cell.of(new Vec(arm.x(), top + 0.5, arm.z()));
+                if (blocked(cell) || trains.contains(cell)) {
+                    return false;
+                }
+            }
+            return put(new Support(foot.x(), foot.z(), bottom, at.y(), at.x(), at.z()));
+        }
+
+        /**
+         * The lowest block of a post that goes down from {@code top}, or more than {@code top} + 1 when none can stand
+         * there. It keeps clear of trains below {@code own}.
+         */
+        private int bottom(int x, int z, int top, int track, double own) {
+            int lowest = Math.max(ground.floor(), track - LONGEST);
+            for (int y = top; y >= lowest; y--) {
+                Cell cell = new Cell(x, y, z);
+                if (ground.solid(cell)) {
+                    return y + 1;
+                }
+                if (blocked(cell) || y < own && trains.contains(cell)) {
+                    return Integer.MAX_VALUE;
+                }
+            }
+            return Integer.MAX_VALUE;
+        }
+
+        private boolean blocked(Cell cell) {
+            return !ground.open(cell) || taken.test(cell) || used.contains(cell);
+        }
+
+        private boolean put(Support support) {
+            used.addAll(support.cells());
+            out.add(support);
             return true;
         }
-        Support support = new Support(at.x(), at.z(), y + 1, at.y());
-        used.addAll(support.cells());
-        out.add(support);
-        return true;
     }
 
-    /** The blocks trains sweep through. */
-    public static Set<Cell> trains(TrackPath path) {
+    /**
+     * Where the legs of riders pass who sit beside or under the track, which goes through no tunnel dug for other trains.
+     * Empty for a family whose riders sit on top.
+     */
+    public static List<Spot> room(TrackPath path, Family family) {
+        Family.Room room = family.room();
+        List<Spot> out = new ArrayList<>();
+        if (room.below() < 1) {
+            return out;
+        }
+        Set<Cell> seen = new HashSet<>();
+        double wide = room.beside() * 0.7;
+        for (int i = 0; i < path.size(); i += 2) {
+            Vec at = path.origin().plus(path.localOf(i));
+            Vec up = path.upOf(i);
+            Vec right = path.directionOf(i).cross(up);
+            for (double h = room.below(); h > 0.8; h--) {
+                for (int w = -1; w <= 1; w++) {
+                    Cell cell = Cell.of(at.minus(up.times(h)).plus(right.times(w * wide)));
+                    // A wing's track itself may rest on the ground.
+                    if ((w != 0 || family.hangs()) && seen.add(cell)) {
+                        out.add(new Spot(cell, i * path.step()));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The blocks trains of {@code family} sweep through. */
+    public static Set<Cell> trains(TrackPath path, Family family) {
+        Family.Room room = family.room();
+        double low = room.below() < 1 ? 0 : -room.below();
         Set<Cell> out = new HashSet<>();
         for (int i = 0; i < path.size(); i += 2) {
             Vec at = path.origin().plus(path.localOf(i));
             Vec up = path.upOf(i);
             Vec right = path.directionOf(i).cross(up);
-            for (double h = 0; h <= ABOVE; h += 0.75) {
-                for (double w = -BESIDE; w <= BESIDE; w += BESIDE / 2) {
+            for (double h = low; h <= room.above(); h += 0.75) {
+                for (double w = -room.beside(); w <= room.beside() + 1.0E-6; w += room.beside() / 2) {
                     out.add(Cell.of(at.plus(up.times(h)).plus(right.times(w))));
                 }
             }

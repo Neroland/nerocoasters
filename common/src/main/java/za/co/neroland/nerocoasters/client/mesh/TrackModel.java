@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh.Built;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh.Detail;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh.Style;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -45,7 +46,7 @@ public final class TrackModel {
      * @param eye    where the viewer is: what is near them is built at its finest right away
      */
     public static TrackModel build(TrackPath path, BitSet gone, @Nullable TrackModel before, Vec eye) {
-        return build(path, gone, before, eye, Style.STANDING);
+        return build(path, gone, before, eye, Style.standing(Livery.PLAIN));
     }
 
     public static TrackModel build(TrackPath path, BitSet gone, @Nullable TrackModel before, Vec eye, Style style) {
@@ -119,7 +120,7 @@ public final class TrackModel {
                 far = Math.max(far, path.local(Math.min(s, path.length() - 1.0E-6)).minus(base).length());
                 lift |= path.sectionAt(s) == Section.LIFT;
             }
-            this.radius = far + TrackMesh.REACH;
+            this.radius = far + TrackLook.of(style.livery()).reach;
             this.lift = lift;
         }
 

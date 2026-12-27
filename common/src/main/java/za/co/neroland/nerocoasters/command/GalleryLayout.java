@@ -7,11 +7,12 @@ import net.minecraft.core.BlockPos;
 
 import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.design.RidePlan;
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
-/** Where the gallery's ride runs, from the block the player stood in. Pure, so a test can ride it. */
+/** Where the gallery's rides run, from the block the player stood in. Pure, so a test can ride it. */
 public final class GalleryLayout {
 
     /** How many cars the train has. */
@@ -52,13 +53,27 @@ public final class GalleryLayout {
 
     /** Posts of one, two and three supports, to look at up close. */
     static List<BlockPos> posts(BlockPos first) {
+        return pillars(first.offset(13, -1, -3));
+    }
+
+    /** Pieces of wooden trestle beside the posts, one, two and three high. */
+    static List<BlockPos> trestles(BlockPos first) {
+        return pillars(first.offset(17, -1, -3));
+    }
+
+    private static List<BlockPos> pillars(BlockPos from) {
         List<BlockPos> out = new ArrayList<>();
         for (int post = 0; post < 3; post++) {
             for (int up = 0; up <= post; up++) {
-                out.add(first.offset(13 + post, up - 1, -3));
+                out.add(from.offset(post, up, 0));
             }
         }
         return out;
+    }
+
+    /** The small ride of each family, in a row south of the big one. */
+    public static List<TrackNode> family(Family family, int x, int y, int z) {
+        return FamilyRow.ride(family, x - 45, y, z + 46);
     }
 
     /** The ride that is still to be built, north of the first one. */

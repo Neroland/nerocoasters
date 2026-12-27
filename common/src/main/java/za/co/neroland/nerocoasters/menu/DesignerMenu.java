@@ -31,6 +31,8 @@ import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModMenus;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.server.BuildRun;
@@ -73,6 +75,8 @@ public class DesignerMenu extends AbstractContainerMenu {
     private int size;
     private boolean left;
     private int node;
+    /** What the ride or its plan looks like; without a ride, what the next one will. */
+    private Livery livery = Livery.PLAIN;
 
     /** The client's menu. */
     public DesignerMenu(int containerId, Inventory inventory) {
@@ -151,17 +155,29 @@ public class DesignerMenu extends AbstractContainerMenu {
     }
 
     private int size() {
-        return size == 0 ? Elements.sizes(part)[1] : size;
+        int[] sizes = Elements.sizes(part, livery.family());
+        return size == 0 ? sizes[1] : Math.max(sizes[0], Math.min(sizes[2], size));
+    }
+
+    private void look(ServerLevel level, @Nullable Ride ride) {
+        if (ride != null) {
+            livery = RideServer.runNow(level, ride).plan().current().livery();
+        }
     }
 
     private int[] read(ServerPlayer player) {
         int[] out = new int[DesignerData.COUNT];
+        ServerLevel level = (ServerLevel) player.level();
+        Ride ride = ride(level);
+        look(level, ride);
+        out[DesignerData.FAMILY] = livery.family().ordinal();
+        for (Livery.Coat coat : Livery.Coat.values()) {
+            out[DesignerData.PAINT + coat.ordinal()] = livery.paint(coat);
+        }
         out[DesignerData.PART] = part.ordinal();
         out[DesignerData.SIZE] = size();
         out[DesignerData.LEFTWARDS] = left ? 1 : 0;
         boolean creative = player.hasInfiniteMaterials();
-        ServerLevel level = (ServerLevel) player.level();
-        Ride ride = ride(level);
         if (ride == null) {
             out[DesignerData.FLAGS] = DesignerData.FLAG_EDITABLE | (creative ? DesignerData.FLAG_CREATIVE : 0);
             return out;
@@ -287,12 +303,16 @@ public class DesignerMenu extends AbstractContainerMenu {
     // ---- the buttons ------------------------------------------------------------------------------------------
 
     @Override
-    public boolean clickMenuButton(Player player, int id) {
+    public boolean clickMenuButton(Player player, int button) {
+        // Older Minecraft sends one signed byte.
+        int id = button & DesignerData.LAST_BUTTON;
         if (!(player instanceof ServerPlayer sp) || pos() == null || !stillValid(sp)
                 || !clicks.allows(System.nanoTime())) {
             return false;
         }
         ServerLevel level = (ServerLevel) sp.level();
+        Ride ride = ride(level);
+        look(level, ride);
         if (id >= DesignerData.BUTTON_PART && id < DesignerData.BUTTON_PART + Part.values().length) {
             part = Part.byNumber(id - DesignerData.BUTTON_PART);
             size = 0;
@@ -305,14 +325,18 @@ public class DesignerMenu extends AbstractContainerMenu {
             left = !left;
             return true;
         }
-        if (id == DesignerData.BUTTON_NEW || id == DesignerData.BUTTON_ADD && ride(level) == null
+        if (id == DesignerData.BUTTON_NEW || id == DesignerData.BUTTON_ADD && ride == null
                 && part == Part.STATION) {
             return begin(level, sp, -1);
         }
         if (id >= DesignerData.BUTTON_PRESET && id < DesignerData.BUTTON_PRESET + Presets.IDS.size()) {
             return begin(level, sp, id - DesignerData.BUTTON_PRESET);
         }
-        Ride ride = ride(level);
+        Livery look = pressed(livery, id);
+        if (ride == null && look != null) {
+            livery = look;
+            return true;
+        }
         if (ride == null) {
             PlanWork.say(sp, "no_ride");
             return false;
@@ -324,10 +348,23 @@ public class DesignerMenu extends AbstractContainerMenu {
         RideRun run = RideServer.runNow(level, ride);
         PlanWork work = run.plan();
         RidePlan plan = work.current();
+        if (look != null) {
+            if (look.family() != livery.family()) {
+                return work.edit(Elements.with(plan, look.family()), sp);
+            }
+            // What stands is painted at once; there is nothing to build for it.
+            return ride.works().plan() == null ? TrackWork.paint(level, ride, look, sp)
+                    : work.edit(plan.withLivery(look), sp);
+        }
         PlanWork.Known known = work.known();
         PlanReport report = known == null ? null : known.report();
         return switch (id) {
             case DesignerData.BUTTON_ADD -> {
+                String refused = Elements.refused(part, livery.family());
+                if (refused != null) {
+                    PlanWork.say(sp, refused, Names.family(livery.family()));
+                    yield false;
+                }
                 if (part == Part.FINISH) {
                     // Finding the way home takes too long for the server thread.
                     int wide = size();
@@ -357,7 +394,8 @@ public class DesignerMenu extends AbstractContainerMenu {
             case DesignerData.BUTTON_REPAIRS -> run.build().switchRepairs(sp);
             case DesignerData.BUTTON_FEWER_CARS -> work.edit(plan.withCars(plan.cars() - 1), sp);
             case DesignerData.BUTTON_MORE_CARS -> work.edit(plan.withCars(plan.cars() + 1), sp);
-            case DesignerData.BUTTON_FIT -> resize(Elements.fitting(part, report == null ? 0 : report.endSpeed(), 1));
+            case DesignerData.BUTTON_FIT -> resize(Elements.fitting(part, report == null ? 0 : report.endSpeed(), 1,
+                    livery.family()));
             case DesignerData.BUTTON_TAKE_CART -> run.build().takeCart(sp);
             case DesignerData.BUTTON_NODE_BEFORE -> pick(node - 1, plan);
             case DesignerData.BUTTON_NODE_AFTER -> pick(node + 1, plan);
@@ -368,8 +406,16 @@ public class DesignerMenu extends AbstractContainerMenu {
         };
     }
 
+    /** {@code now} with the family or the paint button {@code id} picks; null for any other button. */
+    private static @Nullable Livery pressed(Livery now, int id) {
+        if (id >= DesignerData.BUTTON_FAMILY && id < DesignerData.BUTTON_FAMILY + Family.values().length) {
+            return now.with(Family.byNumber(id - DesignerData.BUTTON_FAMILY));
+        }
+        return now.pressed(id - DesignerData.BUTTON_PAINT);
+    }
+
     private boolean resize(int wanted) {
-        int[] sizes = Elements.sizes(part);
+        int[] sizes = Elements.sizes(part, livery.family());
         size = Math.max(sizes[0], Math.min(sizes[2], wanted));
         return true;
     }
@@ -387,7 +433,8 @@ public class DesignerMenu extends AbstractContainerMenu {
         float yaw = PlanWork.stationYaw(state);
         node = 0;
         if (preset < 0) {
-            return PlanWork.start(level, pos, Elements.station(at, yaw, STATION_LENGTH, STATION_CARS), player);
+            Vec start = at.plus(new Vec(0, Elements.lift(livery.family()), 0));
+            return PlanWork.start(level, pos, Elements.station(start, yaw, STATION_LENGTH, STATION_CARS, livery), player);
         }
         PlanWork.draw(level, player, () -> Presets.of(preset, at, yaw), plan -> {
             if (plan != null && stillValid(player)) {
@@ -438,7 +485,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         } else {
             nodes.set(index, next);
         }
-        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports());
+        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery());
     }
 
     /** {@code plan} with a node halfway between node {@code index} and the next; null behind the last of an open one. */
@@ -460,7 +507,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         List<Part> parts = new ArrayList<>(plan.parts());
         nodes.add(index + 1, TrackNode.free(middle, section));
         parts.add(index + 1, plan.parts().get(index));
-        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports());
+        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery());
     }
 
     // ---- the slots --------------------------------------------------------------------------------------------

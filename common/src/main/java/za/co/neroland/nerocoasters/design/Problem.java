@@ -26,7 +26,13 @@ public enum Problem {
     /** The train is longer than the station. */
     STATION_TOO_SHORT("station_too_short", 7),
     /** Part of the land is not loaded, so nobody knows yet what is there: a warning. */
-    NOT_LOADED("not_loaded", 4);
+    NOT_LOADED("not_loaded", 4),
+    /** The train of this family cannot go upside down. */
+    NO_INVERSIONS("no_inversions", 8),
+    /** Taller than track of this family may be; the value is the tallest it may be. */
+    TOO_TALL("too_tall", 8),
+    /** Riders beside or under the track would brush the ground or blocks: a warning. */
+    NO_ROOM("no_room", 4);
 
     private static final Problem[] ALL = values();
 

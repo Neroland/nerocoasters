@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 /*import net.minecraft.world.level.block.SoundType;
 *///?}
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -20,9 +21,10 @@ import za.co.neroland.nerocoasters.block.ControlDeskBlock;
 import za.co.neroland.nerocoasters.block.PowerInletBlock;
 import za.co.neroland.nerocoasters.block.RideDesignerBlock;
 import za.co.neroland.nerocoasters.block.RideGeneratorBlock;
-import za.co.neroland.nerocoasters.block.SteelSupportBlock;
+import za.co.neroland.nerocoasters.block.SupportBlock;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
 import za.co.neroland.nerocoasters.block.TrackPieceBlock;
+import za.co.neroland.nerocoasters.ride.Material;
 
 /** NeroCoasters' blocks, registered cross-loader through Neroland Core's {@link RegistrationProvider}. */
 public final class ModBlocks {
@@ -38,7 +40,10 @@ public final class ModBlocks {
             key -> new TrackPieceBlock(track(PropertiesCompat.block(key))));
 
     public static final RegistryEntry<Block> STEEL_SUPPORT = BLOCKS.register("steel_support",
-            key -> new SteelSupportBlock(track(PropertiesCompat.block(key))));
+            key -> new SupportBlock(track(PropertiesCompat.block(key)), SupportBlock.POST));
+
+    public static final RegistryEntry<Block> TIMBER_SUPPORT = BLOCKS.register("timber_support",
+            key -> new SupportBlock(wood(track(PropertiesCompat.block(key))), SupportBlock.TRESTLE));
 
     public static final RegistryEntry<Block> RIDE_DESIGNER = BLOCKS.register("ride_designer",
             key -> new RideDesignerBlock(machine(PropertiesCompat.block(key)).noOcclusion()));
@@ -55,6 +60,24 @@ public final class ModBlocks {
                     .lightLevel(s -> s.getValue(RideGeneratorBlock.LIT) ? 13 : 0)));
 
     private ModBlocks() {
+    }
+
+    /** The post that holds up track of {@code material}. */
+    public static RegistryEntry<Block> support(Material material) {
+        return material == Material.TIMBER ? TIMBER_SUPPORT : STEEL_SUPPORT;
+    }
+
+    /** Whether {@code state} is a post of any kind. */
+    public static boolean isSupport(BlockState state) {
+        return state.is(STEEL_SUPPORT.get()) || state.is(TIMBER_SUPPORT.get());
+    }
+
+    private static BlockBehaviour.Properties wood(BlockBehaviour.Properties properties) {
+        //? if >=26.4 {
+        return properties.mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD);
+        //?} else {
+        /*return properties.mapColor(MapColor.WOOD).sound(SoundType.WOOD);
+        *///?}
     }
 
     private static BlockBehaviour.Properties metal(BlockBehaviour.Properties properties) {

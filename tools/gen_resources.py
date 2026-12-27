@@ -40,7 +40,18 @@ UNLOCKED_BY = {
     "steel_track": "minecraft:iron_ingot",
     "track_node": "minecraft:iron_ingot",
     "track_wrench": "minecraft:iron_ingot",
+    "timber_track": "#minecraft:planks",
+    "alloy_track": "#c:ingots/nero_alloy",
+    "starsteel_track": "#c:ingots/starsteel",
     "steel_car": NS + ":steel_track",
+    "mine_train_car": NS + ":timber_track",
+    "timber_car": NS + ":timber_track",
+    "spinner_car": NS + ":steel_track",
+    "inverted_car": NS + ":alloy_track",
+    "wing_car": NS + ":alloy_track",
+    "single_rail_car": NS + ":alloy_track",
+    "mag_car": NS + ":starsteel_track",
+    "timber_support": NS + ":timber_track",
     "power_inlet": NS + ":steel_track",
     "ride_generator": NS + ":steel_track",
     "control_desk": NS + ":steel_track",
@@ -124,7 +135,8 @@ def expected():
         category = content.RECIPES[name][1]
         files[DATA / "recipe" / (name + ".json")] = recipe(name)
         files[DATA / "advancement" / "recipes" / category / (name + ".json")] = unlock(name)
-    files[BASE / "data" / "minecraft" / "tags" / "block" / "mineable" / "pickaxe.json"] = tag(content.MINEABLE)
+    for tool, ids in content.MINEABLE.items():
+        files[BASE / "data" / "minecraft" / "tags" / "block" / "mineable" / (tool + ".json")] = tag(ids)
     for group, ids in content.HIGHLIGHT.items():
         files[BASE / "data" / "neroland" / "tags" / "item" / "highlight" / (group + ".json")] = tag(ids)
     return {path: json.dumps(value, indent=2) + "\n" for path, value in files.items()}

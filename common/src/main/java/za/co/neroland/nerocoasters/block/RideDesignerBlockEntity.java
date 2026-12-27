@@ -27,9 +27,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.registry.ModBlockEntities;
-import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
+import za.co.neroland.nerocoasters.server.RideBlock;
 
 /**
  * What a Ride Designer holds: the parts for its ride, and the number of that ride for the picture over its table. The
@@ -75,8 +75,7 @@ public class RideDesignerBlockEntity extends BlockEntity implements WorldlyConta
 
     /** Whether {@code stack} is something a ride is built of. */
     public static boolean isPart(ItemStack stack) {
-        return stack.is(ModItems.TRACK_NODE.get()) || stack.is(ModItems.STEEL_TRACK.get())
-                || stack.is(ModItems.STEEL_SUPPORT.get());
+        return RideBlock.isPart(stack);
     }
 
     @Override

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.registry.ModEntities;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.server.RideRun;
 import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.track.TrackPath;
@@ -34,8 +36,6 @@ import za.co.neroland.nerocoasters.track.Vec;
  * ride put it on the track every tick. It is never saved, and it keeps nothing about who sits in it.
  */
 public class CarEntity extends Entity {
-
-    public static final int SEATS = CarPlaces.SEATS;
 
     private static final EntityDataAccessor<Integer> RIDE =
             SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
@@ -51,9 +51,12 @@ public class CarEntity extends Entity {
 
     private static volatile Driver clientDriver = car -> { };
 
-    private @Nullable TrackPath track;
+    private @Nullable CarPlaces places;
     private double at;
     private double before;
+    /** Who got off last, by entity number, and the seat they had. */
+    private int left = -1;
+    private int leftSeat;
 
     public CarEntity(EntityType<? extends CarEntity> type, Level level) {
         super(type, level);
@@ -91,7 +94,21 @@ public class CarEntity extends Entity {
 
     /** The track it is on; null on a client that has not been told of the ride yet. */
     public @Nullable TrackPath track() {
-        return track;
+        return places == null ? null : places.track();
+    }
+
+    /** Where its riders are on that track; null while there is none. */
+    public @Nullable CarPlaces places() {
+        return places;
+    }
+
+    /** The number of the seat {@code rider} has, or had until they got off just now. */
+    public int seat(Entity rider) {
+        return rider.getId() == left ? leftSeat : Math.max(0, getPassengers().indexOf(rider));
+    }
+
+    private int seats() {
+        return places == null ? Family.MOST_SEATS : places.seats();
     }
 
     /** How far along the track it is. */
@@ -104,16 +121,20 @@ public class CarEntity extends Entity {
         return before + (at - before) * partial;
     }
 
-    /** Puts it on {@code on} at {@code s}, once a tick. */
-    public void put(TrackPath on, double s) {
-        before = track == on && Math.abs(s - at) < 8 ? at : s;
-        track = on;
+    /** Puts it on the track of {@code next} at {@code s}, once a tick. */
+    public void put(CarPlaces next, double s) {
+        TrackPath on = next.track();
+        before = track() == on && Math.abs(s - at) < 8 ? at : s;
+        places = next;
         at = s;
         Vec p = on.position(s);
         setPos(p.x(), p.y(), p.z());
         Vec d = on.direction(s);
         setYRot((float) Math.toDegrees(Math.atan2(-d.x(), d.z())));
         setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d.y())))));
+        // Around the seats, wherever they are: that is what a player clicks and what must be within their reach.
+        Vec[] box = next.bounds(s);
+        setBoundingBox(new AABB(box[0].x(), box[0].y(), box[0].z(), box[1].x(), box[1].y(), box[1].z()));
     }
 
     @Override
@@ -129,7 +150,7 @@ public class CarEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (player.isSecondaryUseActive() || locked() || getPassengers().size() >= SEATS || player.isPassenger()) {
+        if (player.isSecondaryUseActive() || locked() || getPassengers().size() >= seats() || player.isPassenger()) {
             return InteractionResult.PASS;
         }
         if (!level().isClientSide() && !player.startRiding(this)) {
@@ -140,22 +161,37 @@ public class CarEntity extends Entity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return passenger instanceof Player && getPassengers().size() < SEATS;
+        return passenger instanceof Player && getPassengers().size() < seats();
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        left = -1;
+        super.addPassenger(passenger);
+    }
+
+    /** Minecraft takes a rider off before it asks where they go, so their seat is kept until then. */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        int seat = seat(passenger);
+        super.removePassenger(passenger);
+        left = passenger.getId();
+        leftSeat = seat;
     }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
-        if (track == null) {
+        if (places == null) {
             super.positionRider(passenger, move);
             return;
         }
-        Vec hip = CarPlaces.hip(track, at, Math.max(0, getPassengers().indexOf(passenger)));
+        Vec hip = places.hip(at, seat(passenger));
         move.accept(passenger, hip.x(), hip.y() - CarPlaces.HIP_ABOVE_FEET, hip.z());
     }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        if (track == null) {
+        if (places == null) {
             return super.getDismountLocationForPassenger(passenger);
         }
         double s = at;
@@ -163,21 +199,16 @@ public class CarEntity extends Entity {
             RideRun run = RideServer.run(server, ride());
             s = run == null ? at : run.exit(this);
         }
-        Vec middle = track.position(s);
-        Vec along = track.direction(s);
-        Vec left = new Vec(along.z(), 0, -along.x()).unit();
-        int seat = Math.max(0, getPassengers().indexOf(passenger));
-        double side = seat % 2 == 0 ? 1 : -1;
-        for (double aside : new double[] {1.6 * side, -1.6 * side, 2.4 * side, -2.4 * side}) {
-            Vec beside = middle.plus(left.times(aside));
-            for (int down = -1; down <= 3; down++) {
-                Vec3 spot = standingSpot(passenger, BlockPos.containing(beside.x(), beside.y() - down, beside.z()));
-                if (spot != null) {
-                    return spot;
-                }
+        int seat = seat(passenger);
+        for (Vec exit : places.exits(s, seat)) {
+            Vec3 spot = standingSpot(passenger, BlockPos.containing(exit.x(), exit.y(), exit.z()));
+            if (spot != null) {
+                return spot;
             }
         }
-        return new Vec3(middle.x(), middle.y() + 1, middle.z());
+        Vec middle = places.track().position(s);
+        double above = places.family().hangs() ? places.seat(seat).up() - CarPlaces.HIP_ABOVE_FEET : 1;
+        return new Vec3(middle.x(), middle.y() + above, middle.z());
     }
 
     /** Standing on the floor under {@code pos}, if there is one and the passenger fits there. */

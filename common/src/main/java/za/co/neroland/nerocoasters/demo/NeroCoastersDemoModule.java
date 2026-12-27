@@ -20,14 +20,17 @@ import za.co.neroland.nerolandcore.demo.DemoRegistry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.MachineBlock;
+import za.co.neroland.nerocoasters.command.FamilyRow;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
-// NeroCoasters' exhibit in a Neroland Core Nero Mods Demo world: a coaster with a loop that runs round the plot and
-// over the path, its station and machines, and a chest of parts. It is a show ride, so it has no owner and nothing about
-// a visitor is stored.
+// NeroCoasters' exhibit in a Neroland Core Nero Mods Demo world: a small ride of every family north of the path, and
+// south of it a coaster with a loop, its station and machines, and a chest of parts. They are show rides, so they have
+// no owner and nothing about a visitor is stored.
 public final class NeroCoastersDemoModule implements DemoModule {
 
     private static final DemoFootprint FOOTPRINT = DemoFootprint.of(DemoLayout.SIZE_X, DemoLayout.SIZE_Z);
@@ -71,9 +74,16 @@ public final class NeroCoastersDemoModule implements DemoModule {
     public void build(DemoBuildContext ctx) {
         BlockPos o = ctx.origin();
         Ride ride = TrackWork.buildShow(ctx.level(), DemoLayout.ride(o.getX(), o.getY(), o.getZ()), DemoLayout.CARS);
+        for (Family family : Family.values()) {
+            TrackWork.buildShow(ctx.level(), DemoLayout.family(family, o.getX(), o.getY(), o.getZ()), FamilyRow.CARS,
+                    Livery.of(family));
+            BlockPos name = ctx.at(family.ordinal() * FamilyRow.LANE + 5, 2, FamilyRow.LONG + 3);
+            ctx.guide(name, List.of(Component.translatable("demo.nerocoasters." + family.id() + ".title"),
+                    Component.translatable("demo.nerocoasters." + family.id() + ".try")));
+        }
         station(ctx);
-        TrackWork.showDesigner(ctx.level(), ride, ctx.at(23, 1, 28), Direction.NORTH);
-        sign(ctx, "designer", 23, 4, 28);
+        TrackWork.showDesigner(ctx.level(), ride, at(ctx, 23, 1, 28), Direction.NORTH);
+        sign(ctx, "designer", 23, 5, 28);
         workshop(ctx);
         sign(ctx, "loop", 52, 5, 14);
     }
@@ -83,14 +93,14 @@ public final class NeroCoastersDemoModule implements DemoModule {
         for (int x = 14; x <= 32; x++) {
             for (int z = 27; z <= 30; z++) {
                 boolean edge = z == 30;
-                ctx.set(ctx.at(x, 0, z), edge ? Blocks.CONCRETE.yellow().defaultBlockState()
+                ctx.set(at(ctx, x, 0, z), edge ? Blocks.CONCRETE.yellow().defaultBlockState()
                         : Blocks.POLISHED_DEEPSLATE.defaultBlockState());
             }
         }
         machine(ctx, ModBlocks.CONTROL_DESK.get(), 20);
         machine(ctx, ModBlocks.POWER_INLET.get(), 26);
         machine(ctx, ModBlocks.RIDE_GENERATOR.get(), 27);
-        fill(ctx, ctx.at(27, 1, 28), new ItemStack(Items.COAL, 64));
+        fill(ctx, at(ctx, 27, 1, 28), new ItemStack(Items.COAL, 64));
         sign(ctx, "station", 16, 4, 29);
         sign(ctx, "desk", 20, 4, 28);
         sign(ctx, "power", 26, 4, 28);
@@ -98,19 +108,26 @@ public final class NeroCoastersDemoModule implements DemoModule {
 
     // What a visitor needs to build a ride of their own in the middle of the plot.
     private static void workshop(DemoBuildContext ctx) {
-        BlockPos chest = ctx.at(34, 1, 21);
+        BlockPos chest = at(ctx, 34, 1, 21);
         ctx.set(chest, Blocks.BARREL.defaultBlockState());
         fill(ctx, chest, new ItemStack(ModItems.TRACK_WRENCH.get()), new ItemStack(ModBlocks.TRACK_NODE.get(), 64),
                 new ItemStack(ModItems.STEEL_TRACK.get(), 64), new ItemStack(ModItems.STEEL_TRACK.get(), 64),
                 new ItemStack(ModItems.STEEL_TRACK.get(), 64), new ItemStack(ModItems.STEEL_CAR.get(), 8),
-                new ItemStack(ModItems.STEEL_SUPPORT.get(), 64), new ItemStack(ModItems.RIDE_DESIGNER.get()),
-                new ItemStack(ModItems.BUILDER_CART.get()), new ItemStack(ModBlocks.CONTROL_DESK.get()), new ItemStack(ModBlocks.POWER_INLET.get()),
+                new ItemStack(ModItems.STEEL_SUPPORT.get(), 64), new ItemStack(ModItems.TIMBER_TRACK.get(), 64),
+                new ItemStack(ModItems.TIMBER_TRACK.get(), 64), new ItemStack(ModItems.TIMBER_SUPPORT.get(), 64),
+                new ItemStack(ModItems.carOf(Family.MINE_TRAIN), 4), new ItemStack(ModItems.carOf(Family.TIMBER), 4),
+                new ItemStack(ModItems.carOf(Family.SPINNER), 4), new ItemStack(ModItems.ALLOY_TRACK.get(), 64),
+                new ItemStack(ModItems.carOf(Family.INVERTED), 4), new ItemStack(ModItems.carOf(Family.WING), 4),
+                new ItemStack(ModItems.carOf(Family.SINGLE_RAIL), 4), new ItemStack(ModItems.STARSTEEL_TRACK.get(), 64),
+                new ItemStack(ModItems.carOf(Family.MAG), 4),
+                new ItemStack(ModItems.RIDE_DESIGNER.get()), new ItemStack(ModItems.BUILDER_CART.get()),
+                new ItemStack(ModBlocks.CONTROL_DESK.get()), new ItemStack(ModBlocks.POWER_INLET.get()),
                 new ItemStack(ModBlocks.RIDE_GENERATOR.get()), new ItemStack(Items.COAL, 64));
         sign(ctx, "workshop", 34, 4, 21);
     }
 
     private static void machine(DemoBuildContext ctx, Block block, int x) {
-        ctx.set(ctx.at(x, 1, 28), block.defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH));
+        ctx.set(at(ctx, x, 1, 28), block.defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH));
     }
 
     private static void fill(DemoBuildContext ctx, BlockPos pos, ItemStack... items) {
@@ -121,8 +138,13 @@ public final class NeroCoastersDemoModule implements DemoModule {
         }
     }
 
+    /** A place in the big ride's part of the plot. */
+    private static BlockPos at(DemoBuildContext ctx, int x, int y, int z) {
+        return ctx.at(x, y, z + DemoLayout.RIDE_Z);
+    }
+
     private static void sign(DemoBuildContext ctx, String stop, int x, int y, int z) {
-        ctx.guide(ctx.at(x, y, z), List.of(Component.translatable("demo.nerocoasters." + stop + ".title"),
+        ctx.guide(at(ctx, x, y, z), List.of(Component.translatable("demo.nerocoasters." + stop + ".title"),
                 Component.translatable("demo.nerocoasters." + stop + ".try")));
     }
 }

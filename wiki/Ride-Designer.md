@@ -22,15 +22,33 @@ The plan is shown in the world as a see-through ghost, and small on the designer
 
 ![The Ride Designer's screen](images/ride-designer-screen.jpg)
 
-## Ready-made rides
+## Presets
 
-The quickest way to a coaster is to start from one of these. You can change it before you build it, like any other plan.
+The quickest way to a coaster is to start from one of these. There is at least one for every [family](Coaster-Families.md). You can change it before you build it, like any other plan.
 
 | Ride | What it is like |
 |------|-----------------|
 | First Flight | A gentle ride with a lift, a drop and hills. A good one to start with. |
 | Loop and Screw | A loop and a corkscrew for riders who like to go over. |
 | Sky Serpent | Tall, fast and long. Bring plenty of track. |
+| Runaway Lode | A Mine Train that winds down through its turns. |
+| Timber Ridge | A Timber coaster with one airtime hill after another. |
+| Whirligig | A Spinner with plenty of turns. |
+| Night Talon | An Inverted coaster with a loop, a roll and a corkscrew. |
+| Sky Manta | A Wing coaster that starts with a dive loop. |
+| Razor Line | A Single Rail coaster with sharp hills and rolls. |
+| Star Glider | A Mag coaster, the tallest and fastest of them all. |
+
+## Family and paint
+
+Pick one of the eight [families](Coaster-Families.md) for the ride. It decides the track, the train and what the ride can
+do. You can change it later: the plan keeps its shape, and the designer shows what the new family cannot do. Cards that a
+family cannot do, such as a Loop on a Mine Train, are greyed out.
+
+Building another family over a ride that stands lays its track anew.
+
+The track, the supports and the cars can each be painted in one of 16 colours or keep the family's own. The ghost shows
+the paint at once.
 
 ## Add parts
 
@@ -78,6 +96,9 @@ strongest forces, and the most important problem with the node it is near.
 | Too much force into the seat | A warning. Make the part bigger or arrive slower. Fit helps. |
 | Riders are thrown up hard | A warning. Make the hill bigger. |
 | Too much force to the side | A warning. Let the track lean by itself, or make the turn wider. |
+| This train can't go upside down | Take the loop or roll out, or pick another family. |
+| Too tall for this family | Bring the track down, or pick another family. |
+| No room for the riders | A warning. Leave more space beside or under the track. |
 | Something is in the way | Clear the place, or move the track. |
 | The track runs into itself | Move one of the two stretches. |
 | The ride is too long | A ride can have at most 4,000 blocks of track. |
@@ -86,7 +107,7 @@ strongest forces, and the most important problem with the node it is near.
 | The train is longer than the station | Use fewer cars. |
 | Some of the ground isn't loaded | A warning. Go closer, and the plan is checked there. |
 
-A warning never stops you. A blocked place, a crossing, a ride that is too long, the edge of the world and protected land
+A warning never stops you. A blocked place, a family that cannot do what is planned, a crossing, a ride that is too long, the edge of the world and protected land
 do: the plan cannot be built until they are put right.
 
 ## Materials
@@ -96,16 +117,18 @@ The designer lists what the plan needs, what you have and what is missing.
 | Item | How many |
 |------|----------|
 | Track Node | One for each node |
-| Steel Track | One for each block of track |
-| Steel Support | One for each block of support |
+| Track of the ride's family | One for each block of track |
+| Supports of the ride's family | One for each block of support |
 
 Put them into the designer's 18 slots, or into chests and other containers that touch it. Hoppers and pipes can fill the
 designer from every side, but take nothing out of it.
 
-![A Steel Support](images/steel-support.png)
+Wooden track stands on Timber Supports, every other kind on Steel Supports.
+
+![A Steel Support](images/steel-support.png) ![A Timber Support](images/timber-support.png)
 
 **Supports** are placed for you wherever the track needs one and the way down to the ground is free. Switch them off for a
-ride that floats. Steel Supports also make good pillars for your own buildings.
+ride that floats. Both kinds also make good pillars for your own buildings.
 
 ## Build it
 

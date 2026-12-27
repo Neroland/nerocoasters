@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModMenus;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
@@ -58,13 +59,19 @@ public class DeskMenu extends AbstractContainerMenu {
     /** Hundredths of a G. */
     public static final int HARDEST = 18;
     public static final int EDITABLE = 19;
-    public static final int DATA = 20;
+    /** The {@link za.co.neroland.nerocoasters.ride.Family} by its number. */
+    public static final int FAMILY = 20;
+    /** The paint of the track, the supports and the cars, as in {@link Livery}. */
+    public static final int PAINT = 21;
+    public static final int DATA = 24;
 
     public static final int BUTTON_SEND = 0;
     public static final int BUTTON_OPEN = 1;
     public static final int BUTTON_STOP = 2;
     public static final int BUTTON_DISPATCH = 3;
     public static final int BUTTON_TAKE_CAR = 4;
+    /** From here, every paint for the track, then for the supports, then for the cars. */
+    public static final int BUTTON_PAINT = 10;
 
     private static final double REACH_BUFFER = 4.0;
 
@@ -146,9 +153,13 @@ public class DeskMenu extends AbstractContainerMenu {
         out[HALTED] = run.halted() ? 1 : 0;
         out[READY] = run.ready() ? 1 : 0;
         out[EDITABLE] = TrackWork.mayEdit(player, ride) ? 1 : 0;
+        out[FAMILY] = ride.livery().family().ordinal();
+        for (Livery.Coat coat : Livery.Coat.values()) {
+            out[PAINT + coat.ordinal()] = ride.livery().paint(coat);
+        }
         RideTrack track = run.track();
         if (track != null) {
-            out[LONGEST] = track.longest();
+            out[LONGEST] = Math.min(track.longest(), ride.livery().family().mostCars());
             out[LENGTH] = Halves.one(track.path().length(), 1);
             measured(out, track.test());
         }
@@ -235,7 +246,8 @@ public class DeskMenu extends AbstractContainerMenu {
                 return TrackWork.removeCar(level, ride, sp);
             }
             default -> {
-                return false;
+                Livery next = ride.livery().pressed(id - BUTTON_PAINT);
+                return next != null && TrackWork.paint(level, ride, next, sp);
             }
         }
         return true;

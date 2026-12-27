@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A I",
+    "SSS",
+    "I A"
+  ],
+  "key": {
+    "A": "#c:ingots/nero_alloy",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "nerocoasters:alloy_track",
+    "count": 16
+  }
+}

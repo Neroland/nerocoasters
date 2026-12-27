@@ -23,6 +23,7 @@ import com.google.gson.JsonObject;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.testkit.Resources;
 
 /** Every block and item has all of its files, and every file they name is there. */
@@ -33,11 +34,13 @@ class AssetsTest {
     /** Every block id. */
     private static final List<String> BLOCKS =
             List.of("track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
-                    "steel_support");
+                    "steel_support", "timber_support");
 
     /** Every item id: the items of the blocks that have one, then the plain items. */
     private static final List<String> ITEMS = List.of("track_node", "power_inlet", "ride_generator", "control_desk",
-            "ride_designer", "steel_support", "track_wrench", "steel_track", "steel_car", "builder_cart");
+            "ride_designer", "steel_support", "timber_support", "track_wrench", "timber_track", "steel_track",
+            "alloy_track", "starsteel_track", "mine_train_car", "timber_car", "steel_car", "spinner_car", "inverted_car",
+            "wing_car", "single_rail_car", "mag_car", "builder_cart");
 
     private static final Path ASSETS = Resources.assets();
     private static final Path MAIN = ASSETS.getParent().getParent();
@@ -74,11 +77,13 @@ class AssetsTest {
     void theDesignerTurnsAndARidesSupportIsNotDrawnAsABlock() {
         JsonObject designer = Resources.object(ASSETS.resolve("blockstates/ride_designer.json")).getAsJsonObject("variants");
         assertEquals(Set.of("facing=north", "facing=east", "facing=south", "facing=west"), designer.keySet());
-        JsonObject support = Resources.object(ASSETS.resolve("blockstates/steel_support.json")).getAsJsonObject("variants");
-        assertEquals(Set.of("ride=false", "ride=true"), support.keySet());
-        String drawn = support.getAsJsonObject("ride=true").get("model").getAsString();
-        assertFalse(Resources.object(ASSETS.resolve("models/" + drawn.substring(NS.length() + 1) + ".json")).has("elements"),
-                "the ride draws its own supports");
+        for (String post : List.of("steel_support", "timber_support")) {
+            JsonObject support = Resources.object(ASSETS.resolve("blockstates/" + post + ".json")).getAsJsonObject("variants");
+            assertEquals(Set.of("ride=false", "ride=true"), support.keySet());
+            String drawn = support.getAsJsonObject("ride=true").get("model").getAsString();
+            assertFalse(Resources.object(ASSETS.resolve("models/" + drawn.substring(NS.length() + 1) + ".json"))
+                    .has("elements"), "the ride draws its own supports");
+        }
     }
 
     @Test
@@ -174,6 +179,42 @@ class AssetsTest {
     }
 
     @Test
+    void everyFamilyHasItsTrackCarAndSupport() {
+        for (Family family : Family.values()) {
+            String car = family.id() + "_car";
+            String track = family.material().id() + "_track";
+            assertTrue(ITEMS.contains(car) && ITEMS.contains(track), family.id());
+            JsonObject lang = Resources.lang();
+            for (String item : List.of(car, track)) {
+                assertTrue(lang.has("item." + NS + "." + item + ".tooltip"), item + " says nothing about itself");
+            }
+        }
+    }
+
+    @Test
+    void theFirstFamiliesTakeVanillaMaterials() {
+        for (String item : List.of("steel_track", "timber_track", "steel_support", "timber_support", "steel_car",
+                "mine_train_car", "timber_car", "spinner_car")) {
+            JsonObject key = Resources.object(Resources.data().resolve("recipe/" + item + ".json")).getAsJsonObject("key");
+            key.entrySet().forEach(e -> assertTrue(e.getValue().getAsString().replace("#", "").startsWith("minecraft:"),
+                    item + " needs " + e.getValue()));
+        }
+    }
+
+    @Test
+    void everySoundIsVanillasAndHasASubtitle() {
+        JsonObject sounds = Resources.object(ASSETS.resolve("sounds.json"));
+        for (String id : List.of("rolling_steel", "rolling_wood", "rolling_mag", "lift_chain", "brake_hiss", "ride_wind")) {
+            JsonObject sound = sounds.getAsJsonObject(id);
+            assertNotNull(sound, id);
+            assertTrue(Resources.lang().has(sound.get("subtitle").getAsString()), id + " has no subtitle");
+            JsonObject played = sound.getAsJsonArray("sounds").get(0).getAsJsonObject();
+            assertTrue(played.get("name").getAsString().startsWith("minecraft:"), id);
+            assertEquals("event", played.get("type").getAsString(), id);
+        }
+    }
+
+    @Test
     void everyIdHasAName() {
         JsonObject lang = Resources.lang();
         for (String block : BLOCKS) {
@@ -188,9 +229,10 @@ class AssetsTest {
     @Test
     void tagsNameOnlyKnownIds() {
         Path data = MAIN.resolve("data");
-        Set<String> mineable = values(data.resolve("minecraft/tags/block/mineable/pickaxe.json"));
         for (String block : BLOCKS) {
-            assertTrue(mineable.contains(NS + ":" + block), block + " is not mined with a pickaxe");
+            String tool = block.equals("timber_support") ? "axe" : "pickaxe";
+            assertTrue(values(data.resolve("minecraft/tags/block/mineable/" + tool + ".json")).contains(NS + ":" + block),
+                    block + " is not mined with " + tool);
         }
         Set<String> highlighted = new HashSet<>();
         for (Path file : Resources.jsonFiles(data.resolve("neroland/tags/item/highlight"))) {

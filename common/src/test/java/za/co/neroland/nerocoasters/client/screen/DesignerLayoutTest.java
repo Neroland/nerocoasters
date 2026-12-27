@@ -15,6 +15,8 @@ import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.menu.DesignerData;
 import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Section;
 
 /** Everything on the Ride Designer's screen has its own place on the panel, whichever tab is open. */
@@ -26,8 +28,10 @@ class DesignerLayoutTest {
         for (int i = 0; i < 6; i++) {
             out.add(DesignerLayout.action(i));
         }
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             out.add(DesignerLayout.tab(i));
+        }
+        for (int i = 0; i < 3; i++) {
             out.add(DesignerLayout.bill(i));
         }
         // The slots with their edges, and the title.
@@ -88,13 +92,28 @@ class DesignerLayoutTest {
     void theRidesNumbersAreApart() {
         List<Box> all = always();
         all.addAll(List.of(DesignerLayout.VIEW, DesignerLayout.FEWER_CARS, DesignerLayout.CARS,
-                DesignerLayout.MORE_CARS, DesignerLayout.SUPPORTS));
+                DesignerLayout.MORE_CARS, DesignerLayout.SUPPORTS, DesignerLayout.READY_MADE));
         for (int i = 0; i < 3; i++) {
-            all.add(DesignerLayout.preset(i));
             all.add(DesignerLayout.rating(i));
         }
         for (int i = 0; i < 6; i++) {
             all.add(DesignerLayout.fact(i));
+        }
+        apart(all);
+    }
+
+    @Test
+    void theKindsAndPaintsAreApart() {
+        List<Box> all = always();
+        all.add(DesignerLayout.VIEW);
+        for (Family family : Family.values()) {
+            all.add(DesignerLayout.family(family.ordinal()));
+        }
+        for (Livery.Coat coat : Livery.Coat.values()) {
+            all.add(DesignerLayout.coat(coat.ordinal()));
+            for (int paint = 0; paint < Livery.PAINTS; paint++) {
+                all.add(DesignerLayout.paint(coat.ordinal(), paint));
+            }
         }
         apart(all);
     }

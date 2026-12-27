@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if >=1.21.9 {
@@ -20,21 +21,25 @@ import za.co.neroland.nerocoasters.client.ClientRides;
 import za.co.neroland.nerocoasters.client.mesh.RideLines;
 import za.co.neroland.nerocoasters.client.mesh.SeatColour;
 import za.co.neroland.nerocoasters.client.screen.DesignerLayout.Box;
+import za.co.neroland.nerocoasters.design.Elements;
 import za.co.neroland.nerocoasters.design.Part;
 import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.design.Problem;
 import za.co.neroland.nerocoasters.menu.DesignerData;
 import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.Halves;
+import za.co.neroland.nerocoasters.menu.Names;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Section;
 
 /** A Ride Designer's screen: the plan to look at from all sides, the cards to add to it, and what it takes to build. */
 public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
     private static final String KEY = "nerocoasters.plan.";
-    private static final String[] TABS = {"build", "node", "ride"};
+    private static final String[] TABS = {"build", "node", "ride", "look"};
     private static final String[] MOVES = {"east", "west", "up", "down", "south", "north"};
     private static final String[] TURNS = {"yaw", "pitch", "lean"};
     private static final int[] TURN_FIRST = {NodeMenu.BUTTON_YAW, NodeMenu.BUTTON_PITCH, NodeMenu.BUTTON_LEAN};
@@ -63,7 +68,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     private final List<Flat.Push> nodeButtons = new ArrayList<>();
     private final List<Flat.Push> turns = new ArrayList<>();
     private final List<Flat.Push> sections = new ArrayList<>();
-    private final List<Flat.Push> presets = new ArrayList<>();
+    private final List<Flat.Push> families = new ArrayList<>();
+    private final List<Flat.Push> paints = new ArrayList<>();
     private final List<Flat.Reading> bills = new ArrayList<>();
     private Flat.Push stop;
     private Flat.Push fit;
@@ -75,7 +81,10 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     private Flat.Push repairs;
     private Flat.Push takeCart;
     private Flat.Push finishNow;
+    private Flat.Push readyMade;
     private int tab;
+    /** The ready-made rides are shown in place of the plan. */
+    private boolean choosing;
     private boolean turning;
     private LineRaster.View view = LineRaster.View.START;
     private @Nullable LineRaster raster;
@@ -113,8 +122,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
     @Override
     protected void build() {
-        for (List<?> list : List.of(tabs, tabButtons, actions, starts, parts, sizes, nodeButtons, turns, sections, presets,
-                bills)) {
+        for (List<?> list : List.of(tabs, tabButtons, actions, starts, parts, sizes, nodeButtons, turns, sections,
+                families, paints, bills)) {
             list.clear();
         }
         for (int i = 0; i < TABS.length; i++) {
@@ -128,6 +137,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         buildCards();
         buildNode();
         buildRide();
+        buildLook();
         for (int i = 0; i < BILL.length; i++) {
             bills.add(reading(DesignerLayout.bill(i)));
         }
@@ -146,9 +156,14 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     private void buildLeft() {
         starts.add(push(DesignerLayout.START, Flat.Kind.MAIN, say("start"), hover("start"), DesignerData.BUTTON_NEW));
         for (int i = 0; i < Presets.IDS.size(); i++) {
-            starts.add(push(DesignerLayout.readyMade(i), Flat.Kind.PLAIN, preset(i),
-                    Component.translatable("nerocoasters.preset." + Presets.IDS.get(i) + ".hint"),
-                    DesignerData.BUTTON_PRESET + i));
+            Box at = DesignerLayout.readyMade(i);
+            int button = DesignerData.BUTTON_PRESET + i;
+            starts.add(addRenderableWidget(new Flat.Push(leftPos + at.x(), topPos + at.y(), at.w(), at.h(), Flat.Kind.PLAIN,
+                    preset(i), Names.family(Presets.family(i)).copy().append("\n").append(Component.translatable(
+                            "nerocoasters.preset." + Presets.IDS.get(i) + ".hint")), () -> {
+                        choosing = false;
+                        press(button);
+                    })));
         }
         actions.add(push(DesignerLayout.action(0), "undo", DesignerData.BUTTON_UNDO).with(Glyph.UNDO));
         actions.add(push(DesignerLayout.action(1), "redo", DesignerData.BUTTON_REDO).with(Glyph.REDO));
@@ -172,8 +187,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     private void buildCards() {
         for (Part part : Part.values()) {
             String key = "nerocoasters.part." + part.id();
-            Component hover = Component.translatable(key).append("\n").append(Component.translatable(key + ".hint"));
-            parts.add(on(0, push(DesignerLayout.part(part.ordinal()), Flat.Kind.PLAIN, Component.translatable(key), hover,
+            parts.add(on(0, push(DesignerLayout.part(part.ordinal()), Flat.Kind.PLAIN, Component.translatable(key), card(part),
                     DesignerData.BUTTON_PART + part.ordinal()).with(Glyph.of(part))));
         }
         for (int i = 0; i < DesignerData.SIZE_STEPS.length; i++) {
@@ -229,16 +243,52 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         moreCars = on(2, push(DesignerLayout.MORE_CARS, Flat.Kind.PLAIN, Component.literal("+"), say("more_cars"),
                 DesignerData.BUTTON_MORE_CARS));
         supports = on(2, push(DesignerLayout.SUPPORTS, "supports", DesignerData.BUTTON_SUPPORTS));
-        for (int i = 0; i < Presets.IDS.size(); i++) {
-            presets.add(on(2, push(DesignerLayout.preset(i), Flat.Kind.PLAIN, Component.literal(Integer.toString(i + 1)),
-                    say("preset.hover", preset(i)), DesignerData.BUTTON_PRESET + i)));
-        }
+        Box ready = DesignerLayout.READY_MADE;
+        readyMade = on(2, addRenderableWidget(new Flat.Push(leftPos + ready.x(), topPos + ready.y(), ready.w(), ready.h(),
+                Flat.Kind.PLAIN, say("ready_made"), hover("ready_made"), () -> {
+                    choosing = !choosing;
+                    refresh();
+                })));
         for (int i = 0; i < RATINGS.length; i++) {
             on(2, reading(DesignerLayout.rating(i))).say(hover(RATINGS[i]));
         }
         for (int i = 0; i < FACTS.length; i++) {
             on(2, reading(DesignerLayout.fact(i))).say(hover(FACTS[i]));
         }
+    }
+
+    private void buildLook() {
+        for (Family family : Family.values()) {
+            families.add(on(3, push(DesignerLayout.family(family.ordinal()), Flat.Kind.PLAIN, Names.family(family),
+                    Names.family(family).copy().append("\n").append(Names.line(family)).append("\n")
+                            .append(Names.facts(family)), DesignerData.BUTTON_FAMILY + family.ordinal())));
+        }
+        for (Livery.Coat coat : Livery.Coat.values()) {
+            for (int paint = 0; paint < Livery.PAINTS; paint++) {
+                Box at = DesignerLayout.paint(coat.ordinal(), paint);
+                paints.add(on(3, swatch(at.x(), at.y(), at.w(), at.h(), coat, paint, DesignerData.BUTTON_PAINT)));
+            }
+        }
+    }
+
+    private Family family() {
+        return Family.byNumber(menu.value(DesignerData.FAMILY));
+    }
+
+    /** Why the kind of coaster cannot have {@code part}; null when it can. */
+    private @Nullable Component refused(Part part) {
+        String why = Elements.refused(part, family());
+        return why == null ? null : Component.translatable("nerocoasters.designer." + why, Names.family(family()));
+    }
+
+    private static Component card(Part part) {
+        String key = "nerocoasters.part." + part.id();
+        return Component.translatable(key).append("\n").append(Component.translatable(key + ".hint"));
+    }
+
+    /** Whether the picture's place is taken by the first choices. */
+    private boolean choices() {
+        return choosing || menu.value(DesignerData.NODES) == 0;
     }
 
     private int two(int index) {
@@ -264,9 +314,10 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             tabs.get(i).forEach(widget -> widget.there(here));
             tabButtons.get(i).show(true, here);
         }
-        for (Flat.Push start : starts) {
-            start.there(nodes == 0);
-            start.show(works, false);
+        choosing &= tab == 2 && works;
+        for (int i = 0; i < starts.size(); i++) {
+            starts.get(i).there(i == 0 ? nodes == 0 : choices());
+            starts.get(i).show(works, false);
         }
         actions.get(0).show(works && flag(DesignerData.FLAG_UNDO), false);
         actions.get(1).show(works && flag(DesignerData.FLAG_REDO), false);
@@ -284,13 +335,18 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
         Part part = Part.byNumber(menu.value(DesignerData.PART));
         for (int i = 0; i < parts.size(); i++) {
-            parts.get(i).show(works, part.ordinal() == i);
+            Component refused = refused(Part.byNumber(i));
+            parts.get(i).show(works && refused == null, part.ordinal() == i);
+            parts.get(i).say(refused == null ? card(Part.byNumber(i)) : card(Part.byNumber(i)).copy().append("\n")
+                    .append(refused.copy().withStyle(ChatFormatting.RED)));
         }
         sizes.forEach(size -> size.show(works, false));
         side.setMessage(say(menu.value(DesignerData.LEFTWARDS) == 1 ? "left" : "right"));
         side.show(works && part.sided(), false);
-        fit.show(any, false);
-        add.show(any, false);
+        Component refused = refused(part);
+        fit.show(any && refused == null, false);
+        add.show(any && refused == null, false);
+        add.say(refused == null ? hover("add") : refused);
 
         nodeButtons.forEach(button -> button.show(any, false));
         for (int i = 0; i < turns.size(); i++) {
@@ -300,9 +356,15 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             sections.get(i).show(any, any && menu.value(DesignerData.NODE_SECTION) == i);
         }
         fewerCars.show(works && menu.value(DesignerData.CARS) > 1, false);
-        moreCars.show(works, false);
+        moreCars.show(works && menu.value(DesignerData.CARS) < family().mostCars(), false);
         supports.show(works, flag(DesignerData.FLAG_SUPPORTS));
-        presets.forEach(preset -> preset.show(works, false));
+        readyMade.show(works && nodes > 0, choosing);
+        for (int i = 0; i < families.size(); i++) {
+            families.get(i).show(works, family().ordinal() == i);
+        }
+        for (int i = 0; i < paints.size(); i++) {
+            paints.get(i).show(works, menu.value(DesignerData.PAINT + i / Livery.PAINTS) == i % Livery.PAINTS);
+        }
         for (int i = 0; i < bills.size(); i++) {
             int need = two(DesignerData.NEED_NODES + 2 * i);
             int have = two(DesignerData.HAVE_NODES + 2 * i);
@@ -320,7 +382,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         menu.slots.forEach(slot -> Flat.well(graphics, x + slot.x - 1, y + slot.y - 1, 18, 18));
         Box view = DesignerLayout.VIEW;
         Flat.well(graphics, x + view.x() - 1, y + view.y() - 1, view.w() + 2, view.h() + 2);
-        if (menu.value(DesignerData.NODES) > 0) {
+        if (!choices()) {
             picture(graphics, x + view.x(), y + view.y());
         }
         Box bar = DesignerLayout.PROGRESS;
@@ -340,7 +402,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             for (int row = 0; row < TURNS.length; row++) {
                 well(graphics, x, y, DesignerLayout.turnValue(row));
             }
-        } else {
+        } else if (tab == 2) {
             for (int i = 0; i < RATINGS.length; i++) {
                 Box row = DesignerLayout.rating(i);
                 Flat.bar(graphics, x + row.x() + 48, y + row.y() + 1, 92, 6, menu.value(DesignerData.EXCITEMENT + i) * 10,
@@ -400,8 +462,12 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             middle(graphics, Integer.toString(menu.value(DesignerData.SIZE)), DesignerLayout.SIZE_VALUE, Flat.TEXT);
         } else if (tab == 1) {
             paintNode(graphics);
-        } else {
+        } else if (tab == 2) {
             paintRide(graphics);
+        } else {
+            for (Livery.Coat coat : Livery.Coat.values()) {
+                small(graphics, Names.coat(coat), DesignerLayout.coat(coat.ordinal()), Flat.SUBTLE, Flat.Align.LEFT);
+            }
         }
         for (int i = 0; i < BILL.length; i++) {
             Box at = DesignerLayout.bill(i);
@@ -419,16 +485,18 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         boolean none = menu.value(DesignerData.NODES) == 0;
         Box view = DesignerLayout.VIEW;
         Box foot = new Box(view.x() + 3, view.y() + view.h() - 9, view.w() - 6, 8);
-        if (none) {
-            small(graphics, say("or"), DesignerLayout.OR, Flat.SUBTLE, Flat.Align.MIDDLE);
+        if (choices()) {
+            small(graphics, say(none ? "or" : "replaces"), DesignerLayout.OR, Flat.SUBTLE, Flat.Align.MIDDLE);
         } else {
             Part part = Part.byNumber(menu.value(DesignerData.PART));
             Box half = new Box(foot.x(), foot.y(), foot.w() / 2 - 2, foot.h());
             if (tab == 0) {
                 small(graphics, Component.translatable("nerocoasters.part." + part.id()), half, Flat.TEXT,
                         Flat.Align.LEFT);
+            } else if (tab == 3) {
+                small(graphics, Names.facts(family()), foot, Flat.TEXT, Flat.Align.LEFT);
             }
-            if (menu.value(DesignerData.END_SPEED) > 0) {
+            if (tab != 3 && menu.value(DesignerData.END_SPEED) > 0) {
                 small(graphics, say("end_speed", tenths(menu.value(DesignerData.END_SPEED))),
                         new Box(foot.x() + foot.w() / 2, foot.y(), foot.w() / 2, foot.h()), Flat.SUBTLE,
                         Flat.Align.RIGHT);
@@ -472,7 +540,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         Problem problem = problem();
         if (problem != Problem.NONE) {
             return Component.translatable("nerocoasters.problem." + problem.id(), menu.value(DesignerData.PROBLEM_NODE),
-                    tenths(menu.value(DesignerData.PROBLEM_VALUE)));
+                    problem == Problem.TOO_TALL ? String.valueOf(menu.value(DesignerData.PROBLEM_VALUE) / 10)
+                            : tenths(menu.value(DesignerData.PROBLEM_VALUE)));
         }
         return flag(DesignerData.FLAG_BROKEN) ? say("broken") : flag(DesignerData.FLAG_BUILDING) ? say("under_way")
                 : flag(DesignerData.FLAG_PLAN) ? say("ready") : say("stands");
@@ -529,7 +598,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     }
 
     private boolean overView(double x, double y) {
-        return menu.value(DesignerData.NODES) > 0 && DesignerLayout.VIEW.holds(x - leftPos, y - topPos);
+        return !choices() && DesignerLayout.VIEW.holds(x - leftPos, y - topPos);
     }
 
     @Override

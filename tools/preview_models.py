@@ -51,14 +51,17 @@ def auto_uv(name, f, t):
     }[name]
 
 
-def turn_x(point, rotation):
+def turned(point, rotation):
+    """The point after the element's rotation, about x or z."""
     if not rotation:
         return point
     angle = math.radians(rotation["angle"])
-    ox, oy, oz = rotation["origin"]
-    x, y, z = point
-    y, z = y - oy, z - oz
-    return (x, oy + y * math.cos(angle) - z * math.sin(angle), oz + y * math.sin(angle) + z * math.cos(angle))
+    a, b = (1, 2) if rotation["axis"] == "x" else (0, 1)
+    out, origin = list(point), rotation["origin"]
+    u, v = point[a] - origin[a], point[b] - origin[b]
+    out[a] = origin[a] + u * math.cos(angle) - v * math.sin(angle)
+    out[b] = origin[b] + u * math.sin(angle) + v * math.cos(angle)
+    return tuple(out)
 
 
 def camera(yaw):
@@ -97,7 +100,7 @@ def render(model, yaw=45, size=256, unit=11.0):
             along_u[ua] += us * (t[ua] - f[ua])
             along_v = list(corner)
             along_v[va] += vs * (t[va] - f[va])
-            p0, pu, pv = (screen(turn_x(p, rotation)) for p in (corner, along_u, along_v))
+            p0, pu, pv = (screen(turned(p, rotation)) for p in (corner, along_u, along_v))
             a, b = pu - p0, pv - p0
             det = a[0] * b[1] - a[1] * b[0]
             if abs(det) < 1e-6 or det > 0:        # edge on, or facing away
@@ -140,7 +143,11 @@ def sheet(path):
     names = placeable()
     cell = 256
     flats = sorted(TEXTURES.glob("block/*.png"))
-    out = Image.new("RGBA", (cell * len(names), cell * 3 + 150), (92, 100, 112, 255))
+    width = cell * len(names)
+    across = width // 240
+    rows = -(-len(content.ITEMS) // across)
+    slots = cell * 2 + 16 + rows * 240
+    out = Image.new("RGBA", (width, slots + 266), (92, 100, 112, 255))
     for i, name in enumerate(names):
         for row, yaw in enumerate((45, 225)):
             img = render(content.BLOCK_MODELS[name], yaw, cell)
@@ -148,28 +155,29 @@ def sheet(path):
     for i, name in enumerate(content.ITEMS):
         tile = Image.new("RGBA", (224, 224), (198, 198, 198, 255) if i % 2 else (56, 60, 68, 255))
         tile.alpha_composite(sprite(name, 192), (16, 16))
-        out.alpha_composite(tile, (16 + i * 240, cell * 2 + 16))
+        out.alpha_composite(tile, (16 + i % across * 240, cell * 2 + 16 + i // across * 240))
         small = Image.new("RGBA", (40, 40), (139, 139, 139, 255))
         small.alpha_composite(sprite(name, 32), (4, 4))
-        out.alpha_composite(small, (760 + i * 48, cell * 2 + 16))
+        out.alpha_composite(small, (16 + i * 48, slots))
     for i, name in enumerate(names):                # the slot view, at the size the game draws it
         small = Image.new("RGBA", (40, 40), (139, 139, 139, 255))
         small.alpha_composite(render(content.BLOCK_MODELS[name], 45, 256, 9.5).resize((32, 32), Image.LANCZOS), (4, 4))
-        out.alpha_composite(small, (760 + i * 48, cell * 2 + 72))
+        out.alpha_composite(small, (16 + i * 48, slots + 56))
     for i, flat in enumerate(flats):
         img = Image.open(flat).convert("RGBA").resize((64, 64), Image.NEAREST)
         back = Image.new("RGBA", (64, 64), (150, 60, 150, 255))
         back.alpha_composite(img)
-        out.alpha_composite(back, (8 + (i % 28) * 72, cell * 3 + 8 + (i // 28) * 72))
+        out.alpha_composite(back, (8 + (i % 28) * 72, slots + 116 + (i // 28) * 72))
     out.save(path)
 
 
-# Drawn after the first ride's pages were written: their pictures go by the plain name.
-LATER = ("ride_designer", "steel_support", "builder_cart")
+# The pictures the first ride's pages were written with; everything later goes by its plain name.
+FIRST_RIDE = ("track_node", "track_node_linked", "control_desk", "control_desk_powered", "power_inlet", "power_inlet_lit",
+              "ride_generator", "ride_generator_lit", "track_wrench", "steel_track", "steel_car")
 
 
 def picture(name):
-    return IMAGES / ("%s%s.png" % ("" if name in LATER else "first-ride-", name.replace("_", "-")))
+    return IMAGES / ("%s%s.png" % ("first-ride-" if name in FIRST_RIDE else "", name.replace("_", "-")))
 
 
 def wiki_images():

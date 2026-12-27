@@ -27,7 +27,7 @@ class WorksTest {
     @Test
     void everythingIsSaved() {
         RidePlan plan = RidePlan.of(List.of(TrackNode.free(new Vec(1.25, 2, 3), Section.STATION),
-                TrackNode.steered(new Vec(9, 2, 3), 90, 5, Section.LIFT)), false, 3).withSupports(false);
+                TrackNode.steered(new Vec(9, 2, 3), 90, 5, Section.LIFT)), false, 3, Livery.PLAIN).withSupports(false);
         Works works = Works.NONE.withPlan(plan).withSupports(List.of(new Support(4.5, 3.5, 1, 7.25)))
                 .withBuilding(true, true).withDesigner(new BlockPos(5, 6, 7)).withCart(true, true).withReopen(true);
         assertEquals(works, again(works));

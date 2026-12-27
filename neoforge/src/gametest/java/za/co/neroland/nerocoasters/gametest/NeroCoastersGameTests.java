@@ -28,6 +28,11 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("build_stops_and_goes_on", () -> DesignerTests::buildStopsAndGoesOn);
         FUNCTIONS.register("broken_blocks_of_a_free_build_cost", () -> DesignerTests::brokenBlocksOfAFreeBuildCost);
         FUNCTIONS.register("plans_change_a_built_ride", () -> DesignerTests::plansChangeABuiltRide);
+        FUNCTIONS.register("a_ride_of_every_kind", () -> FamilyTests::aRideOfEveryKind);
+        FUNCTIONS.register("hanging_track_stands", () -> FamilyTests::hangingTrackStands);
+        FUNCTIONS.register("another_material_loses_nothing", () -> FamilyTests::anotherMaterialLosesNothing);
+        FUNCTIONS.register("paint_stays", () -> FamilyTests::paintStays);
+        FUNCTIONS.register("every_family_goes_round", () -> FamilyRowTests::everyFamilyGoesRound);
     }
 
     public NeroCoastersGameTests(IEventBus modEventBus) {

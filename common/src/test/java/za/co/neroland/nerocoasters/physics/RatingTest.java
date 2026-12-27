@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.TestTracks;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackPath;
@@ -14,7 +15,7 @@ import za.co.neroland.nerocoasters.track.TrackShape;
 
 class RatingTest {
 
-    private static final RideForces HOME = RideForces.steel(1, 4);
+    private static final RideForces HOME = Family.STEEL.forces(1, 4);
     private final TrackPath flat = TestTracks.path(TestTracks.familyRide());
     private final TrackPath track = flat.leaned(TestRun.lean(flat, HOME, 14, null));
 

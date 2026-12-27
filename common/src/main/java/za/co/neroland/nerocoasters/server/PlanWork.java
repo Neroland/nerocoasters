@@ -41,6 +41,9 @@ import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.BuildOrder;
 import za.co.neroland.nerocoasters.ride.BuildOrder.Step;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
+import za.co.neroland.nerocoasters.ride.Material;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.Works;
@@ -80,8 +83,10 @@ public final class PlanWork {
      * What the background worked out.
      *
      * @param trains the blocks trains sweep through; null when the plan gets no supports
+     * @param room   what riders beside or under the track need free, with its place along the track
      */
-    private record Sums(@Nullable PlanReport report, BuildOrder order, @Nullable Set<Cell> trains) {
+    private record Sums(@Nullable PlanReport report, BuildOrder order, @Nullable Set<Cell> trains,
+            List<Supports.Spot> room) {
     }
 
     /**
@@ -128,6 +133,7 @@ public final class PlanWork {
     private @Nullable CompletableFuture<Sums> working;
     private @Nullable Sums sums;
     private int looked;
+    private int roomed;
     private final List<BlockPos> blocked = new ArrayList<>();
     private final List<Found> found = new ArrayList<>();
     private Supports.@Nullable Placer placer;
@@ -260,9 +266,9 @@ public final class PlanWork {
     RidePlan standing() {
         int cars = Math.max(RidePlan.FEWEST_CARS, ride.cars());
         if (built != null && built.nodes().equals(ride.nodes()) && built.closed() == ride.closed()) {
-            return built.withCars(cars);
+            return built.withLivery(ride.livery()).withCars(cars);
         }
-        return RidePlan.of(ride.nodes(), ride.closed(), cars).withSupports(!ride.works().supports().isEmpty());
+        return RidePlan.of(ride.nodes(), ride.closed(), cars, ride.livery()).withSupports(!ride.works().supports().isEmpty());
     }
 
     public boolean canUndo() {
@@ -342,7 +348,7 @@ public final class PlanWork {
             RideStore.get(level).remove(ride);
             if (!ride.show()) {
                 // Of a ride that was built once: its cars outlived its track.
-                TrackWork.giveBack(player, ModItems.STEEL_CAR.get(), ride.cars());
+                TrackWork.giveBack(player, ModItems.carOf(ride.livery().family()), ride.cars());
             }
             if (designer != null && level.isLoaded(designer)) {
                 look(level, designer);
@@ -386,6 +392,11 @@ public final class PlanWork {
 
     /** The track, the ground or what stands changed. */
     void changed() {
+        stale = true;
+    }
+
+    /** The ride was painted, and its plan with it. */
+    void painted() {
         stale = true;
     }
 
@@ -451,6 +462,7 @@ public final class PlanWork {
         sums = next;
         unsure = null;
         looked = 0;
+        roomed = 0;
         placer = null;
         blocked.clear();
         found.clear();
@@ -467,7 +479,8 @@ public final class PlanWork {
         }
         TrackPath path = report == null ? null : report.path();
         return new Sums(report, BuildOrder.of(plan.nodes(), plan.closed(), List.of()),
-                plan.supports() && path != null ? Supports.trains(path) : null);
+                plan.supports() && path != null ? Supports.trains(path, plan.livery().family()) : null,
+                path == null ? List.of() : Supports.room(path, plan.livery().family()));
     }
 
     /** Looks at the next blocks of the plan, and finishes the report after the last. */
@@ -492,6 +505,18 @@ public final class PlanWork {
             }
         }
         if (planned && looked < steps.size()) {
+            return;
+        }
+        for (int i = 0; planned && i < BLOCKS_A_TICK && roomed < on.room.size(); i++) {
+            Supports.Spot spot = on.room.get(roomed++);
+            BlockPos pos = Ride.pos(spot.cell());
+            if (store.at(pos) == null && level.isLoaded(pos)
+                    && level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP)) {
+                found.add(new Found(Problem.NO_ROOM, spot.at(), 0));
+                roomed = on.room.size();
+            }
+        }
+        if (planned && roomed < on.room.size()) {
             return;
         }
         if (planned && !supported(store, on)) {
@@ -530,10 +555,10 @@ public final class PlanWork {
             return Problem.OUT_OF_WORLD;
         }
         Ride there = store.at(pos);
-        if (there == ride) {
+        if (there == ride && !ride.broken().contains(pos)) {
             return Problem.NONE;
         }
-        if (there != null) {
+        if (there != null && there != ride) {
             return Problem.BLOCKED;
         }
         if (planner != null && !planner.isRemoved() && !ClaimChecks.mayInteract(planner, level, pos)) {
@@ -543,8 +568,9 @@ public final class PlanWork {
             unseen(pos);
             return Problem.NONE;
         }
-        // Loose track is taken into the ride.
-        return RideBlock.TRACK.fits(level, pos) || RideBlock.NODE.is(level.getBlockState(pos)) ? Problem.NONE
+        // Loose track is taken into the ride. All track is the same block, so any material does here.
+        return RideBlock.TRACK.fits(level, pos, Material.STEEL)
+                || RideBlock.NODE.is(level.getBlockState(pos), Material.STEEL) ? Problem.NONE
                 : Problem.BLOCKED;
     }
 
@@ -557,10 +583,11 @@ public final class PlanWork {
             if (placer == null) {
                 Set<Cell> track = new HashSet<>();
                 on.order.steps().forEach(step -> track.add(step.cell()));
-                placer = new Supports.Placer(on.report.path(), on.trains, cell -> {
+                Family family = subject.livery().family();
+                placer = new Supports.Placer(on.report.path(), family, on.trains, cell -> {
                     Ride there = store.at(Ride.pos(cell));
                     return track.contains(cell) || there != null && there != ride;
-                }, new Ground(level, store, ride, planner, this::unseen));
+                }, new Ground(level, store, ride, family.material(), planner, this::unseen));
             }
             return placer.place(POSTS_A_TICK);
         } catch (RuntimeException e) {
@@ -571,10 +598,10 @@ public final class PlanWork {
     }
 
     /**
-     * The land as it is without {@code ride}, for a planner who may not build everywhere; null may. {@code unseen} hears
+     * The land as it is without {@code ride}, which is to stand on posts of {@code material}, for a planner who may not build everywhere; null may. {@code unseen} hears
      * of the blocks that are not loaded.
      */
-    record Ground(ServerLevel level, RideStore store, Ride ride, @Nullable ServerPlayer planner,
+    record Ground(ServerLevel level, RideStore store, Ride ride, Material material, @Nullable ServerPlayer planner,
             Consumer<BlockPos> unseen) implements Supports.Ground {
 
         @Override
@@ -591,9 +618,12 @@ public final class PlanWork {
         @Override
         public boolean open(Cell cell) {
             BlockPos pos = Ride.pos(cell);
-            return level.isLoaded(pos) && (store.at(pos) == ride || RideBlock.SUPPORT.fits(level, pos))
-                    && (planner == null || planner.isRemoved() || store.at(pos) == ride
-                    || ClaimChecks.mayInteract(planner, level, pos));
+            if (!level.isLoaded(pos)) {
+                return false;
+            }
+            return store.at(pos) == ride && !ride.broken().contains(pos)
+                    || RideBlock.SUPPORT.fits(level, pos, material)
+                    && (planner == null || planner.isRemoved() || ClaimChecks.mayInteract(planner, level, pos));
         }
 
         @Override
@@ -605,6 +635,8 @@ public final class PlanWork {
     private Known count(RideStore store, RidePlan plan, @Nullable PlanReport report, BuildOrder order,
             List<Support> supports, List<Found> problems) {
         recount = false;
+        Material was = ride.livery().family().material();
+        Material will = plan.livery().family().material();
         Set<Cell> nodes = new HashSet<>();
         plan.nodes().forEach(node -> nodes.add(Cell.of(node.pos())));
         Set<Cell> all = new LinkedHashSet<>();
@@ -614,19 +646,19 @@ public final class PlanWork {
             all.add(step.cell());
             RideBlock kind = nodes.contains(step.cell()) ? RideBlock.NODE : RideBlock.TRACK;
             need[kind.ordinal()]++;
-            left += stands(store, step.cell(), kind) ? 0 : 1;
+            left += stands(store, step.cell(), kind, will) ? 0 : 1;
         }
         for (Support support : supports) {
             for (Cell cell : support.cells()) {
                 if (all.add(cell)) {
                     need[RideBlock.SUPPORT.ordinal()]++;
-                    left += stands(store, cell, RideBlock.SUPPORT) ? 0 : 1;
+                    left += stands(store, cell, RideBlock.SUPPORT, will) ? 0 : 1;
                 }
             }
         }
         // What stands now is used again, wherever it goes.
         RideBlock.all(store, ride).forEach((pos, kind) -> {
-            if (!ride.broken().contains(pos)) {
+            if (!ride.broken().contains(pos) && kind.item(was) == kind.item(will)) {
                 need[kind.ordinal()]--;
             }
         });
@@ -637,9 +669,10 @@ public final class PlanWork {
                 all.size(), left);
     }
 
-    private boolean stands(RideStore store, Cell cell, RideBlock kind) {
+    private boolean stands(RideStore store, Cell cell, RideBlock kind, Material will) {
         BlockPos pos = Ride.pos(cell);
-        return !ride.broken().contains(pos) && RideBlock.of(store, ride, pos) == kind;
+        return !ride.broken().contains(pos) && RideBlock.of(store, ride, pos) == kind
+                && kind.item(ride.livery().family().material()) == kind.item(will);
     }
 
     // ---- who is shown it --------------------------------------------------------------------------------------
@@ -675,12 +708,12 @@ public final class PlanWork {
         sent = true;
         send(to, new RidePayloads.PlanSync(ride.id(), now.plan().closed(), now.plan().nodes(),
                 report == null ? new short[0] : report.lean(), now.supports(), report == null ? new short[0] : report.seat(),
-                stalled, now.blocked(), now.plan().cars(), 1));
+                stalled, now.blocked(), now.plan().cars(), 1, now.plan().livery()));
     }
 
     private RidePayloads.PlanSync nothing() {
         return new RidePayloads.PlanSync(ride.id(), false, List.of(), new short[0], List.of(), new short[0], Double.NaN,
-                List.of(), 1, 1);
+                List.of(), 1, 1, Livery.PLAIN);
     }
 
     private static void send(Iterable<ServerPlayer> to,

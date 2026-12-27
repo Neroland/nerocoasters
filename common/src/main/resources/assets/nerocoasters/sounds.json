@@ -1,11 +1,33 @@
 {
-  "train_roll": {
-    "subtitle": "subtitles.nerocoasters.train_roll",
+  "rolling_steel": {
+    "subtitle": "subtitles.nerocoasters.rolling_steel",
     "sounds": [
       {
         "name": "minecraft:entity.minecart.riding",
         "type": "event",
         "volume": 0.8
+      }
+    ]
+  },
+  "rolling_wood": {
+    "subtitle": "subtitles.nerocoasters.rolling_wood",
+    "sounds": [
+      {
+        "name": "minecraft:entity.minecart.inside",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "rolling_mag": {
+    "subtitle": "subtitles.nerocoasters.rolling_mag",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
       }
     ]
   },

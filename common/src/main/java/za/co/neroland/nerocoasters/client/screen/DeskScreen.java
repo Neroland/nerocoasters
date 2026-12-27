@@ -1,5 +1,7 @@
 package za.co.neroland.nerocoasters.client.screen;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -8,7 +10,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
 import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.menu.Names;
 import za.co.neroland.nerocoasters.ride.Dispatch;
+import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.server.RidePower;
@@ -17,7 +21,7 @@ import za.co.neroland.nerocoasters.server.RidePower;
 public class DeskScreen extends PanelScreen<DeskMenu> {
 
     private static final int WIDTH = 256;
-    private static final int HEIGHT = 208;
+    private static final int HEIGHT = 236;
     private static final int INNER = WIDTH - 2 * PAD;
     private static final int GAP = 4;
     private static final int STATUS_Y = 21;
@@ -32,6 +36,10 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     private static final int FACTS_H = 28;
     private static final int BUTTONS_Y = 156;
     private static final int LOWER_Y = 182;
+    private static final int PAINT_Y = 205;
+    private static final int PAINT_ROW = 9;
+    private static final int SWATCH = 10;
+    private static final int PAINT_X = WIDTH - PAD - Livery.PAINTS * SWATCH;
     private static final String[] FACTS = {"length", "seconds", "top_speed", "hardest"};
 
     private Flat.Push send;
@@ -40,6 +48,7 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     private Flat.Push dispatch;
     private Flat.Push takeCar;
     private Flat.Reading power;
+    private final List<Flat.Push> paints = new ArrayList<>();
 
     public DeskScreen(DeskMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, WIDTH, HEIGHT);
@@ -64,6 +73,13 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         reading(PAD + TRAIN_W + GAP, TRAIN_Y, INNER - TRAIN_W - GAP, TRAIN_H)
                 .say(Component.translatable("nerocoasters.desk.speed.hover"));
         power = reading(PAD, POWER_Y, INNER, POWER_H);
+        paints.clear();
+        for (Livery.Coat coat : Livery.Coat.values()) {
+            for (int paint = 0; paint < Livery.PAINTS; paint++) {
+                paints.add(swatch(PAINT_X + paint * SWATCH, PAINT_Y + coat.ordinal() * PAINT_ROW, SWATCH - 1, PAINT_ROW - 2,
+                        coat, paint, DeskMenu.BUTTON_PAINT));
+            }
+        }
         for (int i = 0; i < FACTS.length; i++) {
             reading(factX(i), FACTS_Y, factW(), FACTS_H)
                     .say(Component.translatable("nerocoasters.desk." + FACTS[i] + ".hover"));
@@ -93,6 +109,10 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         dispatch.setMessage(Component.translatable("nerocoasters.dispatch."
                 + Dispatch.byNumber(menu.value(DeskMenu.DISPATCH)).id()));
         takeCar.show(menu.active(DeskMenu.BUTTON_TAKE_CAR), false);
+        for (int i = 0; i < paints.size(); i++) {
+            paints.get(i).show(menu.active(DeskMenu.BUTTON_PAINT + i),
+                    menu.value(DeskMenu.PAINT + i / Livery.PAINTS) == i % Livery.PAINTS);
+        }
         power.say(menu.is(DeskMenu.FREE_POWER) ? Component.translatable("nerocoasters.desk.power.free.hover")
                 : Component.translatable("nerocoasters.desk.power.hover", menu.value(DeskMenu.INLETS), RidePower.REACH));
     }
@@ -176,6 +196,10 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
                 : Component.translatable("nerocoasters.screen.energy", count(menu.energy()), count(capacity())),
                 PAD + 60, POWER_Y - 8, INNER - 60, Flat.Align.RIGHT);
         facts(graphics);
+        for (Livery.Coat coat : Livery.Coat.values()) {
+            Flat.caption(graphics, font, Names.coat(coat), PAD, PAINT_Y + coat.ordinal() * PAINT_ROW, PAINT_X - PAD - 4,
+                    Flat.Align.LEFT);
+        }
     }
 
     private void facts(GuiGraphicsExtractor graphics) {

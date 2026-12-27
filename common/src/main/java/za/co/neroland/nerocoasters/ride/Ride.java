@@ -47,6 +47,8 @@ public final class Ride {
                     new Vec(at.getX() + dx, at.getY() + dy, at.getZ() + dz), steered, yaw, pitch, leaning, lean,
                     Section.byNumber(section))));
 
+    static final Codec<Livery> LIVERY = Codec.INT.xmap(Livery::unpacked, Livery::packed);
+
     public static final Codec<Ride> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("id").forGetter(Ride::id),
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(r -> Optional.ofNullable(r.owner)),
@@ -59,7 +61,8 @@ public final class Ride {
             Codec.INT.optionalFieldOf("dispatch", Dispatch.WITH_RIDERS.ordinal()).forGetter(r -> r.dispatch.ordinal()),
             Codec.BOOL.optionalFieldOf("show", false).forGetter(Ride::show),
             Works.CODEC.optionalFieldOf("works", Works.NONE).forGetter(Ride::works),
-            BlockPos.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(r -> List.copyOf(r.owed)))
+            BlockPos.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(r -> List.copyOf(r.owed)),
+            LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(Ride::livery))
             .apply(i, Ride::new));
 
     private final int id;
@@ -75,14 +78,16 @@ public final class Ride {
     /** Built by the gallery: it needs no power and belongs to nobody. */
     private final boolean show;
     private Works works;
+    private Livery livery;
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
         this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
-                Works.NONE, List.of());
+                Works.NONE, List.of(), Livery.PLAIN);
     }
 
     private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
-            boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed) {
+            boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed,
+            Livery livery) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
@@ -95,6 +100,7 @@ public final class Ride {
         this.show = show;
         this.works = works;
         this.owed.addAll(owed);
+        this.livery = livery;
     }
 
     /** The block a node stands in. */
@@ -204,9 +210,18 @@ public final class Ride {
         works = next;
     }
 
+    /** What kind of coaster it is, and its paint. */
+    public Livery livery() {
+        return livery;
+    }
+
+    void setLivery(Livery next) {
+        livery = next;
+    }
+
     /** The train this ride runs, on a world with {@code gravity} of Earth's. */
     public RideForces forces(double gravity) {
-        return RideForces.steel(gravity, Math.max(1, cars));
+        return livery.family().forces(gravity, cars);
     }
 
     /** A copy of the nodes with one of them changed. */

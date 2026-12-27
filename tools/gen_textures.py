@@ -31,6 +31,15 @@ RD = [(88, 14, 12), (140, 24, 20), (190, 34, 26), (226, 52, 38), (250, 104, 84),
 FI = [(110, 34, 6), (190, 70, 10), (246, 130, 24), (255, 190, 56), (255, 232, 140), (255, 250, 220)]     # fire
 CU = [(96, 50, 26), (150, 84, 46), (196, 118, 68), (232, 158, 104)]                                      # copper
 YE = [(150, 112, 10), (226, 178, 22), (250, 218, 80)]                                                    # hazard
+BR = [(56, 35, 21), (88, 56, 32), (120, 80, 46), (152, 106, 64), (184, 136, 88)]                         # brown planks
+PW = [(118, 88, 54), (158, 124, 80), (194, 160, 110), (222, 192, 142), (242, 220, 178)]                  # pale wood
+GN = [(12, 40, 26), (20, 64, 40), (32, 94, 58), (62, 134, 86)]                                           # dark green
+GO = [(128, 84, 18), (198, 146, 36), (244, 204, 80)]                                                     # gold trim
+PU = [(54, 26, 92), (90, 46, 148), (130, 78, 200), (176, 130, 236)]                                      # purple
+TE = [(12, 82, 80), (22, 130, 124), (38, 178, 168), (116, 228, 216), (206, 255, 248)]                    # teal
+BU = [(16, 42, 108), (30, 76, 172), (56, 120, 226), (136, 184, 252)]                                     # blue
+OR = [(128, 48, 8), (198, 86, 14), (244, 128, 30), (255, 182, 96)]                                       # orange
+WH = [(134, 142, 152), (184, 192, 200), (222, 228, 234), (247, 250, 252)]                                # white
 INK = (10, 12, 14)
 
 BLOCK = {}
@@ -714,6 +723,58 @@ def support_joint():
     return t.image()
 
 
+# ---- Timber Support -------------------------------------------------------------------------------------------
+
+@block("timber_support")
+def timber_post():
+    """Squared timber: long grain down the post, lit along its left edge, the same from every side."""
+    t = Tex()
+    for x0, x1 in ((0, 5), (6, 9), (10, 15)):               # the posts at both sides, and their narrow faces
+        t.rect(x0, 0, x1, 15, PW[2])
+        t.col(x0 + (1 if x0 != 6 else 0), 0, 15, PW[4])
+        t.col(x1 - (1 if x1 != 9 else 0), 0, 15, PW[0])
+    for x, y1, y2 in ((3, 1, 6), (3, 10, 14), (12, 3, 9), (13, 11, 15), (7, 2, 8), (8, 9, 13)):
+        t.col(x, y1, y2, PW[1])
+    t.col(12, 11, 13, PW[3])
+    t.grain(31, 5)
+    return t.image()
+
+
+@block("timber_support_end")
+def timber_end():
+    """The sawn end of a post, with its rings."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, PW[3])
+    for y in range(16):
+        for x in range(16):
+            ring = max(abs(x % 10 - 2.5), abs(y - 7.5))
+            t.set(x, y, (PW[1], PW[3], PW[2], PW[4])[int(ring) % 4])
+    t.grain(32, 4)
+    return t.image()
+
+
+@block("timber_support_brace")
+def timber_brace():
+    """The planks of the trestle: the bolted cross beam above, the braces below."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, PW[2])
+    t.row(0, 0, 15, PW[4])
+    t.row(1, 0, 15, PW[2])
+    t.row(2, 0, 15, PW[3])
+    t.rect(0, 3, 15, 4, PW[2])
+    t.row(5, 0, 15, PW[1])
+    for x in (3, 12):                                       # iron bolts through both posts
+        t.set(x, 0, GR[4])
+        t.set(x, 1, GR[1])
+    t.row(8, 0, 15, PW[3])
+    t.row(9, 0, 15, PW[1])
+    t.row(10, 0, 15, PW[3])
+    for x in (4, 9, 14):
+        t.set(x, 8, PW[2])
+    t.grain(33, 5, (GR[4], GR[1]))
+    return t.image()
+
+
 # ---- items ----------------------------------------------------------------------------------------------------
 
 KEY = {
@@ -724,14 +785,21 @@ KEY = {
 }
 
 
-def sprite(rows):
+def ramp(letters, colours):
+    """Key letters for a ramp, dark to bright."""
+    return dict(zip(letters, colours))
+
+
+def sprite(rows, own=None):
+    """A picture from 16 rows of key letters; ``own`` adds letters or changes them."""
+    key = {**KEY, **(own or {})}
     if len(rows) != 16 or any(len(row) != 16 for row in rows):
         raise SystemExit("a sprite is 16 rows of 16")
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch != ".":
-                img.putpixel((x, y), (*KEY[ch], 255))
+                img.putpixel((x, y), (*key[ch], 255))
     return img
 
 
@@ -778,6 +846,236 @@ def steel_track():
         ".kkkkkkkkk......",
         "................",
     ])
+
+
+@item("timber_track")
+def timber_track():
+    """A straight piece from above: brown planks across, two steel rails along."""
+    return sprite([
+        "...kk......kk...",
+        ".kkwSkkkkkkwSkk.",
+        "kedwSeeedeewSdek",
+        "kbcwScbccbcwSbck",
+        ".kkwSkkkkkkwSkk.",
+        "...wS......wS...",
+        ".kkwSkkkkkkwSkk.",
+        "keewSdeeedewSeek",
+        "kccwSbccbccwScbk",
+        ".kkwSkkkkkkwSkk.",
+        "...wS......wS...",
+        ".kkwSkkkkkkwSkk.",
+        "kdewSeedeeewSedk",
+        "kbcwSccbbccwSbck",
+        ".kkwSkkkkkkwSkk.",
+        "...kk......kk...",
+    ], ramp("abcde", BR))
+
+
+@item("alloy_track")
+def alloy_track():
+    """The top of a hill from the side: two alloy tubes with struts between them."""
+    return sprite([
+        "................",
+        "................",
+        ".....kkkkkk.....",
+        "...kkdeeddckk...",
+        "..kdeedccccbbk..",
+        ".kdedckkkkkcbbk.",
+        "kdedkbS.kS.Skcbk",
+        "kedkSkkSSkkSkccb",
+        "kdckkddeedcbkkcb",
+        "kdbkdedccccbbkcb",
+        "kdckSckkkkkbSkcb",
+        "kdbkdbk...kcbkcb",
+        "kdckSck...kbSkcb",
+        "kdbkdbk...kcbkcb",
+        "kkkkkkk...kkkkkk",
+        "................",
+    ], ramp("abcde", TE))
+
+
+@item("starsteel_track")
+def starsteel_track():
+    """A straight beam of white starsteel: dark underneath, with light along both edges and its joints showing."""
+    return sprite([
+        "............kkkk",
+        "..........kkeqek",
+        ".........kfpqqek",
+        "........kepqqpek",
+        ".......kfpGGpfk.",
+        "......kepGqqek..",
+        ".....kepqqqekg..",
+        "....kfpqqpfkgk..",
+        "...kepGGpekgk...",
+        "..kepGqqekgk....",
+        ".kepqqqekgk.....",
+        "kfpqqpfkgk......",
+        "keqGpekgk.......",
+        "keGqekgk........",
+        "kkeekgk.........",
+        "..kkkk..........",
+    ], {**ramp("bcdef", TE), **ramp("nopq", WH)})
+
+
+@item("mine_train_car")
+def mine_train_car():
+    """The wooden locomotive from the side: a cab with a gold roof, the chimney, a lit lamp and the cowcatcher."""
+    return sprite([
+        "................",
+        ".kkkkkkk..kkk...",
+        "kGGGGGGGk.kgGk..",
+        "kHHHHHHHk.kkk...",
+        ".kkkkkkk..khk...",
+        ".kd...ck..khk...",
+        ".kd...ckkkkhkkk.",
+        ".kd...ckeeeeeekk",
+        ".kddddckdddhddYZ",
+        ".kccccckccchccYZ",
+        ".khhhhhkhhhhhhkk",
+        ".kbcbcbcbcbcbcSk",
+        ".kkkkkkkkkkkkkSS",
+        "..kSwSk.kSwSkkSS",
+        "..kSdSk.kSdSk.kk",
+        "...kkk...kkk....",
+    ], {**ramp("abcde", BR), "G": GO[2], "H": GO[1], "Y": FI[4], "Z": FI[3]})
+
+
+@item("timber_car")
+def timber_car():
+    """A classic car from the side: a dark green tub with gold trim, a red bench and a lamp on its curled front."""
+    return sprite([
+        "................",
+        "................",
+        "................",
+        ".kkk......kkkk..",
+        "kGGGk....kGGGGk.",
+        "kcdck.kSkkGccYZk",
+        "kcrRk.kSkkbcckk.",
+        "kcrRkkSkkkbcck..",
+        "kcrRRRRRkbccck..",
+        "kcccccccccccccLk",
+        "kGGGGGGGGGGGGGGk",
+        "kbbbccbbbccbbbbk",
+        ".kkkkkkkkkkkkkk.",
+        "..kSwSk..kSwSk..",
+        "..kSdSk..kSdSk..",
+        "...kkk....kkk...",
+    ], {**ramp("abcd", GN), "G": GO[1], "L": GO[2], "Y": FI[4], "Z": FI[3], "R": RD[2], "r": RD[1]})
+
+
+@item("spinner_car")
+def spinner_car():
+    """A round tub on its turntable: teal with a yellow band, seat backs all round, on a dark frame."""
+    return sprite([
+        "................",
+        "....kkkkkkkk....",
+        "..kkedkrRkedkk..",
+        ".kedckrRRrkcdek.",
+        ".kdckkrrrrkkcdk.",
+        "kedkgggggggggdek",
+        "kddkkggggggkkcdk",
+        "kedddkkkkkkdddck",
+        "kZZddddddddddzzk",
+        "kzZZZZZZZZZzzzzk",
+        ".kczzzzzzzzzzbk.",
+        "..kkcccccccbkk..",
+        "....kkkkkkkk....",
+        ".kkkkhGGGGhkkkk.",
+        "kSwSkkkkkkkkSwSk",
+        ".kkk........kkk.",
+    ], {**ramp("bcde", TE), "R": RD[3], "r": RD[1]})
+
+
+@item("inverted_car")
+def inverted_car():
+    """A car that hangs: wheels round the blue rail at the top, the arm, and a yellow seat with nothing under it."""
+    return sprite([
+        "................",
+        "kkkkkkkkkkkkkkkk",
+        "dddddddddddddddd",
+        "bbbbkkkkkkkkbbbb",
+        "kkkkwSk..kwSkkkk",
+        "...kSdkkkkSdk...",
+        "....kkhGGhkk....",
+        ".....kkGgkk.....",
+        ".kkkk.kGgk.kkkk.",
+        "kZYzkkkGgkkkZYzk",
+        "kZzkSSkGgkZzkSSk",
+        "kZzkkSkkkkZzkkSk",
+        "kZzzzzk..kZzzzzk",
+        ".kkkkzk...kkkkzk",
+        "....kGk......kGk",
+        "....kkk......kkk",
+    ], {**ramp("abcd", BU), "Y": YE[2], "Z": YE[2], "z": YE[1]})
+
+
+@item("wing_car")
+def wing_car():
+    """A wing car from the front: a slim teal and white body, a wing to each side and the seats out at the tips."""
+    return sprite([
+        "................",
+        "................",
+        ".......kk.......",
+        "......kqqk......",
+        ".kkk..kqqk..kkk.",
+        "kSkSkkqddpkkSkSk",
+        "kShSkkqddpkkShSk",
+        "kgkgkkqdcpkkgkgk",
+        "kddddkqdcpkddddk",
+        "kccccqqdcpppccck",
+        ".kkkkqqddpppkkk.",
+        "..k.kkqddpkk.k..",
+        ".....kkddkk.....",
+        "....kSkkkkSk....",
+        "....kdkkkkdk....",
+        ".....k....k.....",
+    ], {**ramp("abcd", TE), **ramp("nopq", WH)})
+
+
+@item("single_rail_car")
+def single_rail_car():
+    """A long, low car on one orange rail: dark, with an orange nose and two seats in single file."""
+    return sprite([
+        "................",
+        "................",
+        "................",
+        "................",
+        "..kk....kk......",
+        ".khRk..khRk.....",
+        ".kGRk..kGRkkk...",
+        "kkGRkkkkGRkhhkk.",
+        "khGRRRkGGRRRGhck",
+        "kGccccccccccdddd",
+        "kgGGGGGGGGGGccdk",
+        ".kkkkkkkkkkkkkk.",
+        "..kSwSk...kSwSk.",
+        "kkkkkkkkkkkkkkkk",
+        "dddddddddddddddd",
+        "bbbbbbbbbbbbbbbb",
+    ], {**ramp("abcd", OR), "R": RD[2]})
+
+
+@item("mag_car")
+def mag_car():
+    """A sleek white car without wheels, with light along its side and under it."""
+    return sprite([
+        "................",
+        "................",
+        "................",
+        "................",
+        "..kkkkk.........",
+        ".kqqqqqkkkkk....",
+        "kqpkkkqqkgGGkk..",
+        "kqkgGGkqqkgGGGkk",
+        "kqkggGkqqqkkkkqk",
+        "kqqkkkqqqqqqqqqk",
+        "keeeeeeeeeeeeeek",
+        "kpdddddddddddppk",
+        ".kkgggggggggggk.",
+        "...kkkkkkkkkkk..",
+        "..e.ff.ee.ff.e..",
+        "................",
+    ], {**ramp("bcdef", TE), **ramp("nopq", WH)})
 
 
 @item("steel_car")

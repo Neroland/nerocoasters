@@ -25,8 +25,21 @@ PARTS = {
     "seat": (0, 64, 32, 32),
     "panel": (64, 64, 64, 64),
     "grate": (128, 64, 64, 64),
+    "wood": (0, 192, 64, 64),
+    "boards": (64, 192, 64, 64),
+    "stone": (128, 192, 64, 64),
+    "pulse": (192, 192, 16, 64),
+    "glow": (208, 192, 48, 64),
+    "plank": (0, 128, 64, 64),
+    "hull": (64, 128, 64, 32),
+    "pad": (64, 160, 32, 32),
+    "shine": (96, 160, 32, 32),
+    "lamp": (128, 128, 32, 32),
+    "sleek": (160, 128, 64, 32),
+    "band": (128, 160, 16, 32),
 }
 LINK = 8
+BOARD = 8
 
 
 def grey(value):
@@ -84,6 +97,120 @@ def grate(x, y, w, h, rnd):
     if x % 8 == 0 or y % 16 == 0:
         return grey(172 + rnd.randint(-5, 5))
     return grey((128 if y % 4 < 2 else 74) + rnd.randint(-4, 4))
+
+
+GRAIN = random.Random("nerocoasters:grain")
+# How dark each column of wood is, and how long its streaks are.
+STREAKS = [(GRAIN.choice((0, 0, 4, 8, 14, 24)), GRAIN.randint(9, 23), GRAIN.randint(0, 40)) for _ in range(64)]
+KNOTS = [(11, 17), (37, 49), (54, 8), (24, 38)]
+
+
+def grain(across, along, rnd):
+    dark, long, start = STREAKS[across % 64]
+    return dark * (1 if (along + start) // long % 3 else 0.35) + rnd.randint(-5, 5)
+
+
+def wood(x, y, w, h, rnd):
+    """Sawn wood, its grain running down, with a few knots."""
+    value = 238 - grain(x, y, rnd)
+    for kx, ky in KNOTS:
+        off = ((x - kx) / 1.2) ** 2 + ((y - ky) / 2.4) ** 2
+        if off < 1:
+            value -= 34
+        elif off < 2.2:
+            value -= 13
+    return grey(value)
+
+
+def boards(x, y, w, h, rnd):
+    """Boards laid across, with a dark gap after each and a nail near both ends."""
+    k = y % BOARD
+    if k == BOARD - 1:
+        return grey(96 + rnd.randint(-6, 6))
+    tone = (0, 14, 5, 20, 9, 2, 17, 7)[y // BOARD % 8]
+    nail = k == 3 and x % 16 == 2
+    return grey(240 - tone - grain(y * 5 + 3, x, rnd) * 0.7 - (70 if nail else 0) - (12 if k == 0 else 0))
+
+
+def stone(x, y, w, h, rnd):
+    """Rough concrete."""
+    patch = (x // 5 * 7 + y // 4 * 13) % 5
+    return grey(222 - patch * 5 + rnd.randint(-12, 9))
+
+
+def pulse(x, y, w, h, rnd):
+    """An arrow of light on dark, over and over."""
+    k = (y + abs(x - (w - 1) / 2) * 0.5) % LINK
+    return grey((255, 232, 150, 84, 48, 40, 40, 90)[int(k)])
+
+
+def glow(x, y, w, h, rnd):
+    """Plain light, a little brighter in its middle."""
+    return grey(255 - 14 * abs((x % 8) - 3.5) / 3.5)
+
+
+def plank(x, y, w, h, rnd):
+    """Planks along the picture, each with its own shade, its grain and its ends."""
+    row = y // 8
+    tone = (0, 16, -12, 8, -4, 18, -16, 4)[row]
+    end = (x + row * 27) % 32
+    if y % 8 == 7:
+        return grey(126 + rnd.randint(-6, 6))
+    if end == 0:
+        return grey(140 + rnd.randint(-6, 6))
+    nail = end in (3, 29) and y % 8 == 3
+    grain = 9 if (x // 5 * 7 + y * 5 + row * 3) % 6 == 0 else 0
+    return grey((150 if nail else 224 + tone - grain) + (10 if y % 8 == 0 else 0) + rnd.randint(-5, 5))
+
+
+def hull(x, y, w, h, rnd):
+    """One painted plate: a dark joint around it, a light edge above (the picture starts at the bottom) and rivets."""
+    edge = min(x, y, w - 1 - x, h - 1 - y)
+    if edge == 0:
+        return grey(142)
+    if y == h - 2:
+        return grey(255)
+    rivet = min(abs(x - 5), abs(x - (w - 6))) <= 1 and min(abs(y - 5), abs(y - (h - 7))) <= 1
+    if rivet:
+        return grey(150 if y % 2 else 128)
+    return grey(222 + 18 * y / h - (12 if edge == 1 else 0) + rnd.randint(-4, 4))
+
+
+def pad(x, y, w, h, rnd):
+    """A cushion: round at its edges, with two seams."""
+    edge = min(x, y, w - 1 - x, h - 1 - y)
+    if edge == 0:
+        return grey(150)
+    seam = x in (10, 21) and edge > 3
+    return grey((186 if seam else 240) - max(0, 4 - edge) * 13 + (8 if x in (11, 22) else 0) + rnd.randint(-4, 4))
+
+
+def shine(x, y, w, h, rnd):
+    return grey(255)
+
+
+def lamp(x, y, w, h, rnd):
+    """A lit lamp in its ring."""
+    far = max(abs(x - 15.5), abs(y - 15.5))
+    if far > 14:
+        return grey(96)
+    return grey(255 - max(0, far - 9) * 11)
+
+
+def sleek(x, y, w, h, rnd):
+    """A smooth moulded shell: one soft fold along it and a fine joint at its ends."""
+    if x in (0, w - 1):
+        return grey(190)
+    return grey(228 + 24 * y / h - (10 if y < h // 3 else 0) + rnd.randint(-1, 1))
+
+
+def band(x, y, w, h, rnd):
+    edge = min(x, w - 1 - x)
+    if edge == 0:
+        return grey(170)
+    if y % 8 in (3, 4) and abs(x - 7.5) < 2:
+        return grey(255 if y % 8 == 4 else 165)
+    return grey(224 + rnd.randint(-6, 6))
 
 
 def draw():

@@ -3,11 +3,13 @@ package za.co.neroland.nerocoasters.design;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -36,6 +38,17 @@ class PresetsTest {
                 report(index, yaw);
             }
         }
+    }
+
+    @Test
+    void thereIsOneForEveryFamily() {
+        Set<Family> families = EnumSet.noneOf(Family.class);
+        for (int index = 0; index < Presets.IDS.size(); index++) {
+            Family family = Presets.of(index, new Vec(0.5, 70.5, 0.5), 0).livery().family();
+            assertEquals(Presets.family(index), family);
+            families.add(family);
+        }
+        assertEquals(EnumSet.allOf(Family.class), families);
     }
 
     @Test

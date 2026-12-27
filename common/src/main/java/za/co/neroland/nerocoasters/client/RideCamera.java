@@ -8,6 +8,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.entity.CarEntity;
@@ -17,8 +19,8 @@ import za.co.neroland.nerocoasters.track.Vec;
 
 /**
  * What riding a car does to a view and to a body. A rider looks around freely, but in the car: when the car turns, dives
- * or rolls, their view goes with it. Yaw follows the track's heading, which keeps counting on through a loop, so the
- * view never flips at the top of one.
+ * or rolls, their view goes with it, seen from their seat or from outside ({@link ChaseCamera}). Yaw follows the
+ * heading of their seat, which keeps counting on through a loop, so the view never flips at the top of one.
  */
 public final class RideCamera {
 
@@ -30,6 +32,8 @@ public final class RideCamera {
     *///?}
     /** A head turns this far from the body, in degrees. */
     private static final float NECK = 85;
+    /** Room kept between the camera and a wall behind it, as Minecraft does. */
+    private static final double WALL = 0.1;
 
     /** The roll of this frame's view in degrees; 0 when nobody rides. */
     private static float roll;
@@ -39,7 +43,7 @@ public final class RideCamera {
     /** Whether the local player sat in a car at the end of the last tick. */
     private static boolean seated;
 
-    /** Where a rider sees from, and how. */
+    /** Where a rider is seen from, and how. */
     public record View(Vec3 eye, Quaternionf turn, RideView.Angles angles) {
     }
 
@@ -61,50 +65,100 @@ public final class RideCamera {
         return roll;
     }
 
-    /** The view of {@code entity} in the first person, or null when it is not in a car on a track. */
+    /**
+     * The view of {@code entity}, or null when it is not in a car on a track.
+     *
+     * @param detached whether the camera looks at the rider instead of out of their eyes
+     */
     public static @Nullable View view(@Nullable Entity entity, boolean detached, float partial) {
         roll = 0;
-        CarEntity car = detached ? null : car(entity);
-        TrackPath track = car == null ? null : car.track();
-        if (track == null) {
+        CarEntity car = car(entity);
+        CarPlaces places = car == null ? null : car.places();
+        if (places == null) {
             return null;
         }
         double s = car.at(partial);
+        int seat = car.seat(entity);
         // The local player's own head turns at once with the mouse; it is only carried round once a tick.
         float yaw = entity == Minecraft.getInstance().player
-                ? (float) (entity.getYRot() - track.heading(car.at()))
-                : (float) (entity.getViewYRot(partial) - track.heading(s));
+                ? (float) (entity.getYRot() - places.heading(car.at(), seat))
+                : (float) (entity.getViewYRot(partial) - places.heading(s, seat));
         float pitch = entity == Minecraft.getInstance().player ? entity.getXRot() : entity.getViewXRot(partial);
-        Quaternionf turn = RideView.look(RideView.frame(track, s), yaw, pitch);
+        if (detached) {
+            return outside(car, places, entity, seat, yaw, pitch, partial);
+        }
+        Vec up = places.track().up(s);
+        Vec eye = places.hip(s, seat).plus(up.times(entity.getEyeHeight() - CarPlaces.HIP_ABOVE_FEET));
+        return view(vec3(eye), RideView.look(RideView.frame(places.facing(s, seat), up), yaw, pitch));
+    }
+
+    private static View view(Vec3 eye, Quaternionf turn) {
         RideView.Angles angles = RideView.angles(turn);
         roll = angles.roll();
-        Vec eye = hip(car, track, s, entity).plus(track.up(s).times(entity.getEyeHeight() - CarPlaces.HIP_ABOVE_FEET));
-        return new View(new Vec3(eye.x(), eye.y(), eye.z()), turn, angles);
+        return new View(eye, turn, angles);
+    }
+
+    private static View outside(CarEntity car, CarPlaces places, Entity rider, int seat, float yaw, float pitch,
+            float partial) {
+        boolean mirrored = Minecraft.getInstance().options.getCameraType().isMirrored();
+        ClientRide ride = ClientRides.ride(car.ride());
+        double[] cars = {car.at(partial)};
+        int index = 0;
+        if (ride != null && ride.places() == places && car.index() < ride.cars()) {
+            cars = new double[ride.cars()];
+            index = car.index();
+            for (int i = 0; i < cars.length; i++) {
+                cars[i] = ride.car(i, partial);
+            }
+        }
+        ChaseCamera.Shot shot = ChaseCamera.of(places, cars, index, seat, Mth.wrapDegrees(mirrored ? yaw + 180 : yaw),
+                mirrored ? -pitch : pitch);
+        Quaternionf turn = RideView.look(RideView.frame(shot.along(), shot.up()), (float) shot.yaw(), (float) shot.pitch());
+        Vec3 from = beforeWalls(rider, vec3(shot.eyes()), vec3(shot.from()));
+        return view(beforeWalls(rider, from, vec3(shot.at())), turn);
+    }
+
+    /** As far from {@code from} to {@code to} as the blocks of the world let a camera go. */
+    private static Vec3 beforeWalls(Entity rider, Vec3 from, Vec3 to) {
+        Vec3 way = to.subtract(from);
+        double whole = way.length();
+        double free = whole;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 start = from.add(((corner & 1) * 2 - 1) * WALL, ((corner >> 1 & 1) * 2 - 1) * WALL,
+                    ((corner >> 2 & 1) * 2 - 1) * WALL);
+            HitResult hit = rider.level().clip(new ClipContext(start, start.add(way), ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, rider));
+            if (hit.getType() != HitResult.Type.MISS) {
+                free = Math.min(free, hit.getLocation().distanceTo(start));
+            }
+        }
+        return whole < 1.0E-6 ? to : from.add(way.scale(free / whole));
+    }
+
+    private static Vec3 vec3(Vec at) {
+        return new Vec3(at.x(), at.y(), at.z());
     }
 
     /** How to draw a rider, or null for anybody else. */
     public static @Nullable Pose pose(LivingEntity entity, float partial) {
         CarEntity car = car(entity);
-        TrackPath track = car == null ? null : car.track();
-        if (track == null || doll(entity, partial)) {
+        CarPlaces places = car == null ? null : car.places();
+        if (places == null || doll(entity, partial)) {
             return null;
         }
         double s = car.at(partial);
-        Vec hip = hip(car, track, s, entity);
+        int seat = car.seat(entity);
+        Vec hip = places.hip(s, seat);
         Vec3 at = entity.getPosition(partial);
-        float head = (float) (entity.getViewYRot(partial) - track.heading(s));
-        return new Pose(hip.x() - at.x, hip.y() - at.y, hip.z() - at.z, RideView.frame(track, s),
-                neck(Mth.wrapDegrees(head)));
+        float head = (float) (entity.getViewYRot(partial) - places.heading(s, seat));
+        return new Pose(hip.x() - at.x, hip.y() - at.y, hip.z() - at.z,
+                RideView.frame(places.facing(s, seat), places.track().up(s)), neck(Mth.wrapDegrees(head)));
     }
 
     /** The player as a doll in their own inventory, which is drawn exactly at a tick and must stand upright. */
     private static boolean doll(LivingEntity entity, float partial) {
         Minecraft minecraft = Minecraft.getInstance();
         return partial == 1.0F && entity == minecraft.player && minecraft.gui.screen() != null;
-    }
-
-    private static Vec hip(CarEntity car, TrackPath track, double s, Entity rider) {
-        return CarPlaces.hip(track, s, Math.max(0, car.getPassengers().indexOf(rider)));
     }
 
     private static @Nullable CarEntity car(@Nullable Entity entity) {
@@ -116,7 +170,7 @@ public final class RideCamera {
         CarEntity mine = car(minecraft.player);
         TrackPath under = mine == null ? null : mine.track();
         if (under != null) {
-            double heading = under.heading(mine.at());
+            double heading = mine.places().heading(mine.at(), mine.seat(minecraft.player));
             if (!seated) {
                 // Whoever sits down looks ahead, wherever they boarded from.
                 minecraft.player.setYRot((float) heading);
@@ -136,12 +190,13 @@ public final class RideCamera {
         }
         for (Player player : minecraft.level.players()) {
             CarEntity car = car(player);
-            TrackPath track = car == null ? null : car.track();
-            if (track == null) {
+            CarPlaces places = car == null ? null : car.places();
+            if (places == null) {
                 continue;
             }
-            player.yBodyRotO = body(player.yHeadRotO, track.heading(car.at(0)));
-            player.yBodyRot = body(player.yHeadRot, track.heading(car.at()));
+            int seat = car.seat(player);
+            player.yBodyRotO = body(player.yHeadRotO, places.heading(car.at(0), seat));
+            player.yBodyRot = body(player.yHeadRot, places.heading(car.at(), seat));
         }
     }
 
