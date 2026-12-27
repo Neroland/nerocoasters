@@ -19,6 +19,9 @@ public interface ClientSink {
     default void traffic(RidePayloads.TrafficSync traffic) {
     }
 
+    default void flat(RidePayloads.FlatSync flat) {
+    }
+
     default void forget(RidePayloads.RideForget ride) {
     }
 

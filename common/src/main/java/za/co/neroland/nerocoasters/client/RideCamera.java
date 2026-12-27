@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
+import za.co.neroland.nerocoasters.ride.SeatPlaces;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -77,7 +78,7 @@ public final class RideCamera {
     public static @Nullable View view(@Nullable Entity entity, boolean detached, float partial) {
         roll = 0;
         CarEntity car = car(entity);
-        CarPlaces places = car == null ? null : car.places(partial);
+        SeatPlaces places = car == null ? null : car.places(partial);
         if (places == null) {
             return null;
         }
@@ -88,11 +89,11 @@ public final class RideCamera {
                 ? (float) (entity.getYRot() - car.places().heading(car.at(), seat))
                 : (float) (entity.getViewYRot(partial) - places.heading(s, seat));
         float pitch = entity == Minecraft.getInstance().player ? entity.getXRot() : entity.getViewXRot(partial);
-        if (detached) {
-            return outside(car, places, entity, seat, yaw, pitch, partial);
+        if (detached && places instanceof CarPlaces cars) {
+            return outside(car, cars, entity, seat, yaw, pitch, partial);
         }
         Vec up = places.up(s);
-        Vec eye = places.hip(s, seat).plus(up.times(entity.getEyeHeight() - CarPlaces.HIP_ABOVE_FEET));
+        Vec eye = places.hip(s, seat).plus(up.times(entity.getEyeHeight() - SeatPlaces.HIP_ABOVE_FEET));
         if (RideSettings.on(RideSettings.Option.LEVEL_HORIZON)) {
             return view(vec3(eye), RideView.upright((float) places.heading(s, seat) + yaw, places.facing(s, seat), pitch));
         }
@@ -163,7 +164,7 @@ public final class RideCamera {
     /** How to draw a rider, or null for anybody else. */
     public static @Nullable Pose pose(LivingEntity entity, float partial) {
         CarEntity car = car(entity);
-        CarPlaces places = car == null ? null : car.places(partial);
+        SeatPlaces places = car == null ? null : car.places(partial);
         if (places == null || doll(entity, partial)) {
             return null;
         }
@@ -223,7 +224,7 @@ public final class RideCamera {
         }
         for (Player player : minecraft.level.players()) {
             CarEntity car = car(player);
-            CarPlaces places = car == null ? null : car.places();
+            SeatPlaces places = car == null ? null : car.places();
             if (places == null) {
                 continue;
             }

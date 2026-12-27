@@ -28,7 +28,7 @@ import za.co.neroland.nerocoasters.track.Vec;
  * The trains of one ride while somebody is near: when they leave a station, what they cost, and their cars in the
  * world. {@link Traffic} keeps them apart. Memory only, but for which trains are stored.
  */
-final class RideTrains {
+final class RideTrains implements Runner {
 
     /** Energy for a tick: for a train under way, and for what drives it. */
     static final int RUNNING_COST = 8;
@@ -130,12 +130,14 @@ final class RideTrains {
         return traffic;
     }
 
-    boolean powered() {
+    @Override
+    public boolean powered() {
         return powered;
     }
 
     /** What the ride as a whole is doing: the worst of what its trains do. */
-    TrainState state() {
+    @Override
+    public TrainState state() {
         TrainState worst = TrainState.BOARDING;
         for (Traffic.Train train : traffic.trains()) {
             TrainState now = state(train);
@@ -158,7 +160,8 @@ final class RideTrains {
     }
 
     /** The speed of the fastest train. */
-    double speed() {
+    @Override
+    public double speed() {
         double most = 0;
         for (Traffic.Train train : traffic.trains()) {
             most = Math.max(most, state(train) == TrainState.RUNNING ? Math.abs(train.motion().speed) : 0);
@@ -167,7 +170,8 @@ final class RideTrains {
     }
 
     /** The players in it; mobs do not count. */
-    int riders() {
+    @Override
+    public int riders() {
         int count = 0;
         for (Crew crew : crews) {
             count += crew.players().size();
@@ -176,7 +180,8 @@ final class RideTrains {
     }
 
     /** Whether a player sits in a train that is out on the track. */
-    boolean busy() {
+    @Override
+    public boolean busy() {
         for (Crew crew : crews) {
             if (crew.train.state() != TrainState.BOARDING && !crew.players().isEmpty()) {
                 return true;
@@ -186,7 +191,8 @@ final class RideTrains {
     }
 
     /** Whether a train in a station could leave now. */
-    boolean ready() {
+    @Override
+    public boolean ready() {
         for (Traffic.Train train : traffic.trains()) {
             if (train.state() == TrainState.BOARDING && traffic.clear(train)) {
                 return true;
@@ -196,7 +202,8 @@ final class RideTrains {
     }
 
     /** Sends every train out that can leave a station now; false when there is none. */
-    boolean send() {
+    @Override
+    public boolean send() {
         boolean any = false;
         for (Traffic.Train train : List.copyOf(traffic.trains())) {
             any |= depart(crew(train), true);
@@ -205,12 +212,14 @@ final class RideTrains {
     }
 
     /** Whether a train stood still where nothing drives it for so long that all of them have to start again. */
-    boolean over() {
+    @Override
+    public boolean over() {
         return over;
     }
 
     /** One game tick. {@code hold} keeps everything where it is; {@code fit} is whether a train gets round at all. */
-    void tick(List<RidePower.Inlet> inlets, boolean hold, boolean fit) {
+    @Override
+    public void tick(List<RidePower.Inlet> inlets, boolean hold, boolean fit) {
         power(inlets, hold);
         if (held != hold) {
             held = hold;
@@ -453,14 +462,16 @@ final class RideTrains {
     }
 
     /** Where to look for a place to stand for somebody who leaves a train: beside their car, or beside the station. */
-    double exit(CarEntity car) {
+    @Override
+    public double exit(CarEntity car) {
         Crew crew = car.train() < crews.size() ? crews.get(car.train()) : null;
         return crew == null || crew.train.state() == TrainState.BOARDING ? car.at()
                 : track.stops()[0] - car.index() * track.forces().spacing();
     }
 
     /** Whether {@code car} stands in a station with the bars up. */
-    boolean boarding(CarEntity car) {
+    @Override
+    public boolean boarding(CarEntity car) {
         return car.train() < crews.size() && crews.get(car.train()).train.state() == TrainState.BOARDING;
     }
 
@@ -487,12 +498,14 @@ final class RideTrains {
     }
 
     /** The cars of train {@code number} that are in the world. */
-    List<CarEntity> cars(int number) {
+    @Override
+    public List<CarEntity> cars(int number) {
         return crews.get(number).cars;
     }
 
     /** About how many seconds until the next train can leave with a guest. */
-    double seconds() {
+    @Override
+    public double seconds() {
         int count = Math.max(1, traffic.trains().size());
         double lap = track.test() == null ? 0 : track.test().seconds();
         double most = lap / count;
@@ -509,7 +522,8 @@ final class RideTrains {
     }
 
     /** Takes every car out of the world. */
-    void clear() {
+    @Override
+    public void clear() {
         for (Crew crew : crews) {
             for (CarEntity car : crew.cars) {
                 car.ejectPassengers();
@@ -522,18 +536,21 @@ final class RideTrains {
     // ---- for the viewers --------------------------------------------------------------------------------------
 
     /** Whether the viewers have to be told at once, asked once. */
-    boolean takeChanged() {
+    @Override
+    public boolean takeChanged() {
         boolean was = changed;
         changed = false;
         return was;
     }
 
     /** Whether anything moves. */
-    boolean moving() {
+    @Override
+    public boolean moving() {
         return state().locked() || traffic.movers().stream().anyMatch(moving -> moving.way() != 0);
     }
 
-    RidePayloads.TrafficSync sync() {
+    @Override
+    public RidePayloads.TrafficSync sync() {
         List<RidePayloads.Run> runs = new ArrayList<>();
         for (Crew crew : crews) {
             Traffic.Train train = crew.train;

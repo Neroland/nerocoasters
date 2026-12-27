@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
 import org.jetbrains.annotations.Nullable;
 
-import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
+import za.co.neroland.nerocoasters.block.PartsBlockEntity;
 import za.co.neroland.nerocoasters.ride.Material;
 
 /** The parts a Builder Cart can use: what is in its ride's designer and in the containers that touch it. */
@@ -46,7 +46,7 @@ final class Stock {
     private static List<Shelf> shelves(ServerLevel level, @Nullable BlockPos designer) {
         List<Shelf> out = new ArrayList<>();
         if (designer == null || !level.isLoaded(designer)
-                || !(level.getBlockEntity(designer) instanceof RideDesignerBlockEntity own)) {
+                || !(level.getBlockEntity(designer) instanceof PartsBlockEntity own)) {
             return out;
         }
         out.add(new Shelf(own, null));
@@ -54,7 +54,7 @@ final class Stock {
             BlockPos beside = designer.relative(side);
             Container container = level.isLoaded(beside) && level.getBlockState(beside).hasBlockEntity()
                     ? HopperBlockEntity.getContainerAt(level, beside) : null;
-            if (container != null && !(container instanceof RideDesignerBlockEntity)) {
+            if (container != null && !(container instanceof PartsBlockEntity)) {
                 out.add(new Shelf(container, side.getOpposite()));
             }
         }
@@ -97,7 +97,7 @@ final class Stock {
     static void give(ServerLevel level, BlockPos designer, Item part, int count) {
         int left = count;
         int most = new ItemStack(part).getMaxStackSize();
-        if (level.isLoaded(designer) && level.getBlockEntity(designer) instanceof RideDesignerBlockEntity own) {
+        if (level.isLoaded(designer) && level.getBlockEntity(designer) instanceof PartsBlockEntity own) {
             for (int pass = 0; pass < 2; pass++) {
                 for (int slot = 0; slot < own.getContainerSize() && left > 0; slot++) {
                     ItemStack stack = own.getItem(slot);

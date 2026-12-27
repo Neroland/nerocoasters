@@ -8,6 +8,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,8 @@ import net.minecraft.core.UUIDUtil;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
@@ -48,14 +51,30 @@ public final class Ride {
                     new Vec(at.getX() + dx, at.getY() + dy, at.getZ() + dz), steered, yaw, pitch, leaning, lean,
                     Section.byNumber(section), value)));
 
+    static final Codec<Flat> FLAT = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("kind").forGetter(f -> f.kind().ordinal()),
+            Codec.INT.optionalFieldOf("size", 0).forGetter(Flat::size),
+            BlockPos.CODEC.fieldOf("base").forGetter(f -> pos(f.base())),
+            Codec.INT.optionalFieldOf("front", 0).forGetter(Flat::front))
+            .apply(i, (kind, size, base, front) -> new Flat(FlatKind.byNumber(kind), size, cell(base), front)));
+
     static final Codec<Livery> LIVERY = Codec.INT.xmap(Livery::unpacked, Livery::packed);
+
+    /** What a ride runs on: a track, or a flat ride's own frame. One group of fields, for a codec holds no more than 16. */
+    private record Course(List<TrackNode> nodes, boolean closed, Optional<Flat> flat) {
+
+        static final MapCodec<Course> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                NODE.listOf().optionalFieldOf("nodes", List.of()).forGetter(Course::nodes),
+                Codec.BOOL.optionalFieldOf("closed", false).forGetter(Course::closed),
+                FLAT.optionalFieldOf("flat").forGetter(Course::flat))
+                .apply(i, Course::new));
+    }
 
     public static final Codec<Ride> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("id").forGetter(Ride::id),
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(r -> Optional.ofNullable(r.owner)),
             Codec.STRING.optionalFieldOf("name", "").forGetter(Ride::name),
-            NODE.listOf().fieldOf("nodes").forGetter(Ride::nodes),
-            Codec.BOOL.optionalFieldOf("closed", false).forGetter(Ride::closed),
+            Course.CODEC.forGetter(r -> new Course(r.nodes, r.closed, Optional.ofNullable(r.flat))),
             BlockPos.CODEC.listOf().optionalFieldOf("broken", List.of()).forGetter(r -> List.copyOf(r.broken)),
             Codec.BOOL.optionalFieldOf("open", true).forGetter(Ride::open),
             Codec.INT.optionalFieldOf("cars", 0).forGetter(Ride::cars),
@@ -74,6 +93,7 @@ public final class Ride {
     private String name;
     private List<TrackNode> nodes;
     private boolean closed;
+    private @Nullable Flat flat;
     private final Set<BlockPos> broken = new TreeSet<>();
     private final Set<BlockPos> owed = new TreeSet<>();
     private boolean open;
@@ -88,18 +108,19 @@ public final class Ride {
     private Park park;
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
-        this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
+        this(id, Optional.ofNullable(owner), "", new Course(nodes, closed, Optional.empty()), List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
                 Works.NONE, List.of(), Livery.PLAIN, 1, 0, Park.NEW);
     }
 
-    private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
+    private Ride(int id, Optional<UUID> owner, String name, Course course, List<BlockPos> broken,
             boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed,
             Livery livery, int trains, int away, Park park) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
-        this.nodes = List.copyOf(nodes);
-        this.closed = closed && nodes.size() > 2;
+        this.nodes = List.copyOf(course.nodes);
+        this.closed = course.closed && nodes.size() > 2;
+        this.flat = course.flat.orElse(null);
         this.broken.addAll(broken);
         this.open = open;
         this.cars = Math.max(0, Math.min(RideTrack.MOST_CARS, cars));
@@ -154,6 +175,15 @@ public final class Ride {
 
     public boolean closed() {
         return closed;
+    }
+
+    /** What it is when it is a ride without a track; null for a coaster. */
+    public @Nullable Flat flat() {
+        return flat;
+    }
+
+    void setFlat(@Nullable Flat next) {
+        flat = next;
     }
 
     void setTrack(List<TrackNode> next, boolean circuit) {

@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.nerolandcore.protection.ClaimChecks;
 import za.co.neroland.nerolandcore.repair.FieldRepairable;
 
+import za.co.neroland.nerocoasters.block.PartsBlockEntity;
 import za.co.neroland.nerocoasters.block.RideDesignerBlock;
 import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
@@ -480,7 +481,7 @@ public final class TrackWork {
         return store.pieces(ride).isEmpty() && store.supports(ride).isEmpty();
     }
 
-    private static Material material(Ride ride) {
+    static Material material(Ride ride) {
         return ride.livery().family().material();
     }
 
@@ -1208,7 +1209,7 @@ public final class TrackWork {
         store.remove(ride);
         sweep(level, store, gone);
         posts.forEach(pos -> RideBlock.SUPPORT.takeUp(level, pos, material(ride)));
-        if (designer != null && level.getBlockEntity(designer) instanceof RideDesignerBlockEntity table) {
+        if (designer != null && level.getBlockEntity(designer) instanceof PartsBlockEntity table) {
             table.clearContent();
             level.setBlock(designer, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }

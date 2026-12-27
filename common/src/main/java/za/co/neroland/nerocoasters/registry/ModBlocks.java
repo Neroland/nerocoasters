@@ -1,5 +1,8 @@
 package za.co.neroland.nerocoasters.registry;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 //? if >=26.4 {
@@ -19,6 +22,7 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.ControlDeskBlock;
 import za.co.neroland.nerocoasters.block.EffectBlock;
+import za.co.neroland.nerocoasters.block.FlatBaseBlock;
 import za.co.neroland.nerocoasters.block.PhotoBoothBlock;
 import za.co.neroland.nerocoasters.block.PowerInletBlock;
 import za.co.neroland.nerocoasters.block.QueueFenceBlock;
@@ -33,6 +37,7 @@ import za.co.neroland.nerocoasters.block.SupportBlock;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
 import za.co.neroland.nerocoasters.block.TrackPieceBlock;
 import za.co.neroland.nerocoasters.block.TrackSensorBlock;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.ride.Material;
 
 /** NeroCoasters' blocks, registered cross-loader through Neroland Core's {@link RegistrationProvider}. */
@@ -101,6 +106,23 @@ public final class ModBlocks {
 
     public static final RegistryEntry<Block> RIDE_SPEAKER = BLOCKS.register("ride_speaker",
             key -> new RideSpeakerBlock(machine(PropertiesCompat.block(key)).noOcclusion()));
+
+    /** The bases of the flat rides, by kind. */
+    private static final Map<FlatKind, RegistryEntry<Block>> FLAT_BASES = flatBases();
+
+    private static Map<FlatKind, RegistryEntry<Block>> flatBases() {
+        Map<FlatKind, RegistryEntry<Block>> out = new EnumMap<>(FlatKind.class);
+        for (FlatKind kind : FlatKind.values()) {
+            out.put(kind, BLOCKS.register(kind.id(),
+                    key -> new FlatBaseBlock(machine(PropertiesCompat.block(key)).noOcclusion(), kind)));
+        }
+        return out;
+    }
+
+    /** The block a flat ride of {@code kind} is built from. */
+    public static RegistryEntry<Block> flatBase(FlatKind kind) {
+        return FLAT_BASES.get(kind);
+    }
 
     private ModBlocks() {
     }

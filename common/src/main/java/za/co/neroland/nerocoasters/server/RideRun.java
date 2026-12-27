@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Util;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.nerocoasters.design.Part;
 import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.Rating;
@@ -56,8 +58,8 @@ public final class RideRun {
     private @Nullable CompletableFuture<RideTrack> planning;
     private boolean stale = true;
 
-    /** Its trains while somebody is near and they can run; else null. */
-    private @Nullable RideTrains trains;
+    /** Its trains or cabins while somebody is near and they can run; else null. */
+    private @Nullable Runner runner;
     private boolean halted;
     private int clock;
     /** Whether blocks were laid or broke since the viewers were told. */
@@ -112,16 +114,17 @@ public final class RideRun {
 
     /** What its trains are doing, as one. */
     public TrainState state() {
-        return trains == null ? TrainState.NONE : trains.state();
+        return runner == null ? TrainState.NONE : runner.state();
     }
 
     /** The speed of its fastest train. */
     public double speed() {
-        return trains == null ? 0 : trains.speed();
+        return runner == null ? 0 : runner.speed();
     }
 
     /** Its trains and its moving track; null while there are none. */
     public @Nullable Traffic traffic() {
+        RideTrains trains = trains();
         return trains == null ? null : trains.traffic();
     }
 
@@ -136,7 +139,7 @@ public final class RideRun {
 
     /** Whether a train stands ready in a station and nothing keeps it there. */
     public boolean ready() {
-        return trains != null && status().well() && ride.broken().isEmpty() && trains.ready();
+        return runner != null && status().well() && ride.broken().isEmpty() && runner.ready();
     }
 
     public boolean halted() {
@@ -144,17 +147,21 @@ public final class RideRun {
     }
 
     public int riders() {
-        return trains == null ? 0 : trains.riders();
+        return runner == null ? 0 : runner.riders();
     }
 
     /** Whether somebody sits in a train that is out on the track; the track cannot be changed then. */
     public boolean busy() {
-        return trains != null && trains.busy();
+        return runner != null && runner.busy();
     }
 
     public RideStatus status() {
         if (BuildRun.building(ride)) {
             return RideStatus.BUILDING;
+        }
+        Flat flat = ride.flat();
+        if (flat != null) {
+            return status(flat);
         }
         if (!ride.closed()) {
             return RideStatus.NO_CIRCUIT;
@@ -177,7 +184,7 @@ public final class RideRun {
         if (track.stops().length == 0) {
             return RideStatus.NO_STATION;
         }
-        if (trains != null && !trains.powered()) {
+        if (runner != null && !runner.powered()) {
             return RideStatus.NO_POWER;
         }
         TrainState state = state();
@@ -193,7 +200,24 @@ public final class RideRun {
         return ride.open() ? RideStatus.BOARDING : RideStatus.CLOSED;
     }
 
-    /** The nodes, the lean or the number of cars changed: work the track out again and start from the station. */
+    private RideStatus status(Flat flat) {
+        if (!ride.broken().isEmpty()) {
+            return RideStatus.BROKEN;
+        }
+        if (halted) {
+            return RideStatus.STOPPED;
+        }
+        if (runner != null && !runner.powered()) {
+            return RideStatus.NO_POWER;
+        }
+        if (state() == TrainState.RUNNING && !(flat.kind().flows() && ride.open())) {
+            return RideStatus.RUNNING;
+        }
+        // Guests get on a wheel while it turns.
+        return ride.open() ? RideStatus.BOARDING : RideStatus.CLOSED;
+    }
+
+    /** The nodes, the lean, the number of cars or the size changed: work it out again and start from the beginning. */
     void changed() {
         stale = true;
         plan.changed();
@@ -231,22 +255,22 @@ public final class RideRun {
 
     /** Sends every train round that is ready to go. */
     public boolean send() {
-        return ready() && trains.send();
+        return ready() && runner.send();
     }
 
     /** Whether {@code car} stands in a station with the bars up. */
     public boolean boarding(CarEntity car) {
-        return trains != null && trains.boarding(car);
+        return runner != null && runner.boarding(car);
     }
 
-    /** Its trains, for what watches the track; null while none run. */
+    /** Its trains, for what watches the track; null while none run, and on a flat ride. */
     @Nullable RideTrains trains() {
-        return trains;
+        return runner instanceof RideTrains trains ? trains : null;
     }
 
     /** About how many seconds until a guest can leave with a train; 0 when one stands ready or none run. */
     public int wait(int step) {
-        return trains == null || !ride.open() ? 0 : (int) Math.ceil(trains.seconds() / step) * step;
+        return runner == null || !ride.open() ? 0 : (int) Math.ceil(runner.seconds() / step) * step;
     }
 
     /** What a sign says of it: a ride that is not open is closed, unless something is wrong with it. */
@@ -257,6 +281,10 @@ public final class RideRun {
 
     /** How the ride as it stands feels. */
     public Rating rating() {
+        Flat flat = ride.flat();
+        if (flat != null) {
+            return flat.kind().rating(flat.size());
+        }
         if (rating == null) {
             TestRun test = track == null ? null : track.test();
             rating = test == null ? Rating.NONE
@@ -295,12 +323,14 @@ public final class RideRun {
 
     /** Asks for the next empty train to be stored on a transfer track, or takes that back. */
     public boolean store() {
-        return trains != null && trains.traffic().store();
+        Traffic traffic = traffic();
+        return traffic != null && traffic.store();
     }
 
     /** Puts a stored train back on the ride. */
     public boolean bringBack() {
-        return trains != null && trains.powered() && trains.traffic().bringBack();
+        Traffic traffic = traffic();
+        return traffic != null && runner.powered() && traffic.bringBack();
     }
 
     void tick() {
@@ -326,27 +356,31 @@ public final class RideRun {
             rest();
             return;
         }
-        if (track == null || places == null || track.stops().length == 0 || ride.cars() == 0 || building) {
+        Flat flat = ride.flat();
+        boolean runs = flat != null || track != null && places != null && track.stops().length > 0 && ride.cars() > 0;
+        if (!runs || building) {
             rest();
             return;
         }
-        if (trains != null && trains.over()) {
+        if (runner != null && runner.over()) {
             rest();
         }
-        if (trains == null) {
-            trains = new RideTrains(level, ride, track, places, inlets);
+        if (runner == null) {
+            runner = flat != null ? new FlatRun(level, ride, flat, inlets)
+                    : new RideTrains(level, ride, track, places, inlets);
         }
-        trains.tick(inlets, halted || !ride.broken().isEmpty(), track.test() == null || track.test().finished());
-        if (trains.takeChanged() || clock % SYNC_EVERY == 0 && trains.moving()) {
+        runner.tick(inlets, halted || !ride.broken().isEmpty(),
+                track == null || track.test() == null || track.test().finished());
+        if (runner.takeChanged() || clock % SYNC_EVERY == 0 && runner.moving()) {
             sendTrains(viewers);
         }
     }
 
     /** No cars, no sums: nobody is near, or no train can run. */
     private void rest() {
-        if (trains != null) {
-            trains.clear();
-            trains = null;
+        if (runner != null) {
+            runner.clear();
+            runner = null;
             sendTrains(viewers);
         }
     }
@@ -354,6 +388,13 @@ public final class RideRun {
     // ---- the track --------------------------------------------------------------------------------------------
 
     private void rework() {
+        if (ride.flat() != null) {
+            if (stale) {
+                stale = false;
+                take(null);
+            }
+            return;
+        }
         if (planning != null && planning.isDone()) {
             RideTrack next = planning.isCompletedExceptionally() ? null : planning.join();
             planning = null;
@@ -395,7 +436,7 @@ public final class RideRun {
 
     /** Whether there is anything to show of it. */
     private boolean visible() {
-        return track != null || plan.shown();
+        return track != null || ride.flat() != null || plan.shown();
     }
 
     /** Finds the box around the track and the plan. */
@@ -413,6 +454,10 @@ public final class RideRun {
         if (plan.shown()) {
             plan.current().nodes().forEach(node -> points.add(node.pos()));
         }
+        Flat flat = ride.flat();
+        if (flat != null) {
+            points.addAll(List.of(flat.box()));
+        }
         for (Vec at : points) {
             x = Math.min(x, at.x());
             y = Math.min(y, at.y());
@@ -427,7 +472,7 @@ public final class RideRun {
 
     /** Where to look for a place to stand for somebody who leaves {@code car}. */
     public double exit(CarEntity car) {
-        return trains == null || track == null || track.stops().length == 0 ? car.at() : trains.exit(car);
+        return runner == null ? car.at() : runner.exit(car);
     }
 
     // ---- who is shown it --------------------------------------------------------------------------------------
@@ -513,16 +558,17 @@ public final class RideRun {
         RidePayloads.RideSync sync = new RidePayloads.RideSync(ride.id(), ride.closed(), ride.nodes(),
                 track == null ? new short[0] : track.lean(), ride.works().supports(), List.copyOf(ride.broken()),
                 ride.works().building(), track == null ? 1 : track.forces().cars(),
-                track == null ? 1 : (float) (track.forces().gravity() / RideForces.EARTH),
-                ride.livery());
+                track == null && ride.flat() == null ? 1 : (float) (ride.forces(1).gravity() / RideForces.EARTH),
+                ride.livery(), ride.flat());
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);
         }
     }
 
     private void sendTrains(Iterable<ServerPlayer> to) {
-        RidePayloads.TrafficSync sync = trains == null
-                ? new RidePayloads.TrafficSync(ride.id(), false, false, List.of(), List.of()) : trains.sync();
+        CustomPacketPayload sync = runner != null ? runner.sync() : ride.flat() != null
+                ? new RidePayloads.FlatSync(ride.id(), false, false, false, TrainState.NONE, 0, 0, 0)
+                : new RidePayloads.TrafficSync(ride.id(), false, false, List.of(), List.of());
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);
         }

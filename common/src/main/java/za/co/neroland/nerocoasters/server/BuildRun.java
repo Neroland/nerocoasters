@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerolandcore.protection.ClaimChecks;
 
+import za.co.neroland.nerocoasters.block.FlatBaseBlock;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.design.PlanReport.Found;
 import za.co.neroland.nerocoasters.design.RidePlan;
@@ -111,12 +112,15 @@ public final class BuildRun {
     /** A Builder Cart used on a designer or on the track of a ride. Whether it docked there. */
     public static boolean dock(ServerLevel level, BlockPos pos, ServerPlayer player) {
         RideStore store = RideStore.get(level);
-        boolean designer = level.getBlockState(pos).is(ModBlocks.RIDE_DESIGNER.get());
-        if (designer) {
+        boolean table = level.getBlockState(pos).is(ModBlocks.RIDE_DESIGNER.get());
+        boolean designer = table || level.getBlockState(pos).getBlock() instanceof FlatBaseBlock;
+        if (table) {
             PlanWork.bind(level, pos, player);
+        } else if (designer) {
+            FlatWork.standsFor(level, pos, player);
         }
         Ride ride = designer ? store.designedAt(pos) : store.at(pos);
-        if (ride == null || !designer && ride.nodes().stream().noneMatch(n -> n.section() == Section.STATION)) {
+        if (ride == null || !designer && ride.flat() == null && ride.nodes().stream().noneMatch(n -> n.section() == Section.STATION)) {
             PlanWork.say(player, designer ? "no_ride" : "no_station");
             return false;
         }
@@ -442,7 +446,7 @@ public final class BuildRun {
         if (stale && working == null) {
             stale = false;
             List<TrackNode> nodes = ride.nodes();
-            if (nodes.isEmpty()) {
+            if (nodes.isEmpty() && ride.flat() == null) {
                 order = null;
                 return;
             }
@@ -609,11 +613,9 @@ public final class BuildRun {
     private void done() {
         RideStore.get(level).setWorks(ride, ride.works().withBuilding(false, false));
         run.brokenChanged();
-        for (TrackNode node : ride.nodes()) {
-            if (node.section() == Section.STATION) {
-                level.playSound(null, Ride.at(node), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 1, 1);
-                break;
-            }
+        BlockPos home = RidePower.home(ride);
+        if (home != null) {
+            level.playSound(null, home, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 1, 1);
         }
         for (ServerPlayer player : run.viewers()) {
             CoasterNetwork.send(player, new RidePayloads.RideFinished(ride.id()));

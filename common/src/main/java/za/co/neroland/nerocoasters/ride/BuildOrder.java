@@ -70,6 +70,9 @@ public record BuildOrder(List<Step> steps, double start, double length, boolean 
         track.forEach((cell, at) -> along.add(new Step(cell, at)));
         along.sort(Comparator.comparingDouble(Step::at));
 
+        if (along.isEmpty()) {
+            return upwards(supports);
+        }
         List<Post> posts = new ArrayList<>();
         for (Support support : supports) {
             posts.add(new Post(spot(support, along), support.cells().stream().filter(c -> !track.containsKey(c)).toList()));
@@ -85,6 +88,17 @@ public record BuildOrder(List<Step> steps, double start, double length, boolean 
             steps.add(step);
         }
         return new BuildOrder(List.copyOf(steps), start, length, round);
+    }
+
+    /** A frame without a track, from the ground up; how far a block is from the start is how high it is. */
+    private static BuildOrder upwards(List<Support> supports) {
+        int bottom = supports.stream().mapToInt(Support::bottom).min().orElse(0);
+        List<Step> steps = new ArrayList<>();
+        for (Support support : supports) {
+            support.cells().forEach(cell -> steps.add(new Step(cell, cell.y() - bottom)));
+        }
+        steps.sort(Comparator.comparingDouble(Step::at));
+        return new BuildOrder(List.copyOf(steps), 0, steps.isEmpty() ? 0 : steps.get(steps.size() - 1).at(), false);
     }
 
     private static double from(double start, double at, double length, boolean round) {

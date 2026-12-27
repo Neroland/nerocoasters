@@ -60,9 +60,8 @@ public final class PhotoBook {
 
     /** A camera caught {@code car}: every player in it gets a photo of themselves. */
     static void shoot(ServerLevel level, Ride ride, RideTrack track, CarEntity car, double speed) {
-        CarPlaces places = car.places();
         List<Entity> seated = car.getPassengers();
-        if (places == null) {
+        if (!(car.places() instanceof CarPlaces places)) {
             return;
         }
         for (int seat = 0; seat < seated.size(); seat++) {

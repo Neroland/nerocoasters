@@ -1,19 +1,23 @@
 package za.co.neroland.nerocoasters.registry;
 
+import java.util.Arrays;
 import java.util.Set;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import za.co.neroland.nerolandcore.registry.RegistrationProvider;
 import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.block.FlatBaseBlockEntity;
 import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
 import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.RideGeneratorBlockEntity;
 import za.co.neroland.nerocoasters.block.RideSignBlockEntity;
 import za.co.neroland.nerocoasters.block.TrackEyeBlockEntity;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 
 /** NeroCoasters' block entity types. */
 public final class ModBlockEntities {
@@ -45,6 +49,19 @@ public final class ModBlockEntities {
             //?} else {
             /*key -> BlockEntityType.Builder.of(RideDesignerBlockEntity::new, ModBlocks.RIDE_DESIGNER.get()).build(null));
             *///?}
+
+    /** Shared by the bases of all four flat rides. */
+    public static final RegistryEntry<BlockEntityType<FlatBaseBlockEntity>> FLAT_BASE =
+            BLOCK_ENTITIES.register("flat_base",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(FlatBaseBlockEntity::new, Set.of(flatBases())));
+            //?} else {
+            /*key -> BlockEntityType.Builder.of(FlatBaseBlockEntity::new, flatBases()).build(null));
+            *///?}
+
+    private static Block[] flatBases() {
+        return Arrays.stream(FlatKind.values()).map(kind -> ModBlocks.flatBase(kind).get()).toArray(Block[]::new);
+    }
 
     /** Shared by the Track Sensor and the Ride Camera: both look for trains. */
     public static final RegistryEntry<BlockEntityType<TrackEyeBlockEntity>> TRACK_EYE =

@@ -10,6 +10,7 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.menu.FlatMenu;
 import za.co.neroland.nerocoasters.menu.GeneratorMenu;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
 import za.co.neroland.nerocoasters.menu.PhotoBoothMenu;
@@ -34,6 +35,9 @@ public final class ModMenus {
 
     public static final RegistryEntry<MenuType<PhotoBoothMenu>> PHOTO_BOOTH =
             MENUS.register("photo_booth", key -> new MenuType<>(PhotoBoothMenu::new, FeatureFlags.VANILLA_SET));
+
+    public static final RegistryEntry<MenuType<FlatMenu>> FLAT =
+            MENUS.register("flat", key -> new MenuType<>(FlatMenu::new, FeatureFlags.VANILLA_SET));
 
     private ModMenus() {
     }

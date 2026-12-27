@@ -29,6 +29,7 @@ import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
+import za.co.neroland.nerocoasters.ride.SeatPlaces;
 import za.co.neroland.nerocoasters.server.MobRiders;
 import za.co.neroland.nerocoasters.server.RideRun;
 import za.co.neroland.nerocoasters.server.RideServer;
@@ -37,7 +38,7 @@ import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
- * One car of a train. It never moves by itself: the server's {@link RideRun} and, on a client, the client's copy of the
+ * One car of a train, or one cabin of a flat ride. It never moves by itself: the server's {@link RideRun} and, on a client, the client's copy of the
  * ride put it on the track every tick. It keeps nothing about who sits in it, and it is saved only while a mob does, so
  * the mob is never lost: a car that comes back from a save belongs to no train, sets everybody down and is gone.
  */
@@ -65,8 +66,8 @@ public class CarEntity extends Entity {
 
     private static volatile Driver clientDriver = car -> { };
 
-    private @Nullable CarPlaces places;
-    private @Nullable CarPlaces placesBefore;
+    private @Nullable SeatPlaces places;
+    private @Nullable SeatPlaces placesBefore;
     private double at;
     private double before;
     /** Who got off last, by entity number, and the seat they had. */
@@ -131,18 +132,18 @@ public class CarEntity extends Entity {
         }
     }
 
-    /** The track it is on; null on a client that has not been told of the ride yet. */
+    /** The track it is on; null for a cabin, and on a client that has not been told of the ride yet. */
     public @Nullable TrackPath track() {
-        return places == null ? null : places.track();
+        return places instanceof CarPlaces cars ? cars.track() : null;
     }
 
-    /** Where its riders are on that track; null while there is none. */
-    public @Nullable CarPlaces places() {
+    /** Where its riders are; null on a client that has not been told of the ride yet. */
+    public @Nullable SeatPlaces places() {
         return places;
     }
 
     /** The same, {@code partial} of the way from the last tick to this one. */
-    public @Nullable CarPlaces places(float partial) {
+    public @Nullable SeatPlaces places(float partial) {
         return places == null || placesBefore == null ? places : places.between(placesBefore, partial);
     }
 
@@ -160,7 +161,7 @@ public class CarEntity extends Entity {
         return Math.max(0, seats() - getPassengers().size());
     }
 
-    /** How far along the track it is. */
+    /** How far along the track it is, or how far into its program. */
     public double at() {
         return at;
     }
@@ -171,12 +172,12 @@ public class CarEntity extends Entity {
     }
 
     /**
-     * Puts it on the track of {@code next} at {@code s}, once a tick.
+     * Puts it where {@code next} says for {@code s}, once a tick.
      *
      * @param from where it was a tick ago, counted like {@code s}
      */
-    public void put(CarPlaces next, double from, double s) {
-        placesBefore = track() == next.track() ? places : next;
+    public void put(SeatPlaces next, double from, double s) {
+        placesBefore = places != null && next.continues(places) ? places : next;
         before = from;
         places = next;
         at = s;
@@ -257,7 +258,7 @@ public class CarEntity extends Entity {
         }
         Vec hip = places.hip(at, seat(passenger));
         boolean sits = passenger.getBbHeight() > SITS_FROM;
-        move.accept(passenger, hip.x(), hip.y() - (sits ? CarPlaces.HIP_ABOVE_FEET : LIES_BELOW_HIP), hip.z());
+        move.accept(passenger, hip.x(), hip.y() - (sits ? SeatPlaces.HIP_ABOVE_FEET : LIES_BELOW_HIP), hip.z());
     }
 
     @Override
@@ -280,7 +281,7 @@ public class CarEntity extends Entity {
             return boarded;
         }
         Vec middle = places.position(s);
-        double above = places.family().hangs() ? places.seat(seat).up() - CarPlaces.HIP_ABOVE_FEET : 1;
+        double above = places.hangs() ? places.seat(seat).up() - SeatPlaces.HIP_ABOVE_FEET : 1;
         return new Vec3(middle.x(), middle.y() + above, middle.z());
     }
 

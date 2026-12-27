@@ -26,6 +26,7 @@ import za.co.neroland.nerolandcore.data.SavedDataCompat;
 import za.co.neroland.nerolandcore.data.SavedDataRecovery;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackCells;
@@ -65,7 +66,7 @@ public final class RideStore extends SavedData {
     private RideStore(int schema, int nextId, List<Ride> saved) {
         this.nextId = Math.max(1, nextId);
         for (Ride ride : saved) {
-            if (!ride.nodes().isEmpty() || ride.works().plan() != null) {
+            if (!ride.nodes().isEmpty() || ride.works().plan() != null || ride.flat() != null) {
                 this.nextId = Math.max(this.nextId, ride.id() + 1);
                 rides.put(ride.id(), ride);
                 index(ride);
@@ -164,6 +165,32 @@ public final class RideStore extends SavedData {
         index(ride);
         setDirty();
         return ride;
+    }
+
+    /** A new flat ride. Nothing of it stands yet: every block of its frame is missing, and still to be built. */
+    public Ride add(@Nullable UUID owner, Flat flat, boolean show) {
+        Ride ride = new Ride(nextId++, owner, List.of(), false, show);
+        ride.setLivery(Livery.of(Flat.FAMILY));
+        rides.put(ride.id(), ride);
+        ride.setWorks(ride.works().withDesigner(Ride.pos(flat.base())));
+        setFlat(ride, flat);
+        return ride;
+    }
+
+    /** Gives a flat ride another size. What stands stays where the new frame has a block too; the rest is missing. */
+    public void setFlat(Ride ride, Flat flat) {
+        Set<BlockPos> before = Set.copyOf(supports(ride));
+        unindex(ride);
+        ride.setFlat(flat);
+        ride.setWorks(ride.works().withSupports(flat.supports()).withBuilding(true, ride.works().free()));
+        index(ride);
+        prune(ride);
+        for (BlockPos pos : supports(ride)) {
+            if (!before.contains(pos)) {
+                ride.broken().add(pos);
+            }
+        }
+        setDirty();
     }
 
     public void remove(Ride ride) {
@@ -312,6 +339,9 @@ public final class RideStore extends SavedData {
         Set<BlockPos> track = at(TrackCells.of(path, ride.nodes()));
         if (path != null && !path.movers().isEmpty()) {
             swept.put(ride.id(), at(TrackCells.swept(path)));
+        }
+        if (ride.flat() != null) {
+            swept.put(ride.id(), at(ride.flat().swept()));
         }
         pieces.put(ride.id(), track);
         for (BlockPos pos : track) {

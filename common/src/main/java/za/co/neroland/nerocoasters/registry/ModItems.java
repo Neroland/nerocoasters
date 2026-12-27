@@ -16,6 +16,7 @@ import za.co.neroland.nerocoasters.item.CarItem;
 import za.co.neroland.nerocoasters.item.PhotoItem;
 import za.co.neroland.nerocoasters.item.RideBlockItem;
 import za.co.neroland.nerocoasters.item.RideTool;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Material;
 
@@ -59,6 +60,10 @@ public final class ModItems {
     public static final RegistryEntry<Item> CONFETTI_CANNON = block("confetti_cannon", ModBlocks.CONFETTI_CANNON);
     public static final RegistryEntry<Item> SHOW_LIGHT = block("show_light", ModBlocks.SHOW_LIGHT);
     public static final RegistryEntry<Item> RIDE_SPEAKER = block("ride_speaker", ModBlocks.RIDE_SPEAKER);
+    public static final RegistryEntry<Item> SKY_WHEEL = flat(FlatKind.SKY_WHEEL);
+    public static final RegistryEntry<Item> DROP_TOWER = flat(FlatKind.DROP_TOWER);
+    public static final RegistryEntry<Item> STAR_FLYER = flat(FlatKind.STAR_FLYER);
+    public static final RegistryEntry<Item> CAROUSEL = flat(FlatKind.CAROUSEL);
     public static final RegistryEntry<Item> RIDE_BLUEPRINT = plain("ride_blueprint", BlueprintItem::new, 16, true);
     /** Only ever comes out of a Photo Booth. */
     public static final RegistryEntry<Item> RIDE_PHOTO = plain("ride_photo", PhotoItem::new, 1, false);
@@ -68,6 +73,10 @@ public final class ModItems {
 
     private static RegistryEntry<Item> track(Material material) {
         return tool(material.id() + "_track", RideTool.Job.MEND, 64);
+    }
+
+    private static RegistryEntry<Item> flat(FlatKind kind) {
+        return block(kind.id(), ModBlocks.flatBase(kind));
     }
 
     private static RegistryEntry<Item> car(Family family) {

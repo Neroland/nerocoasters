@@ -9,10 +9,15 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
+import org.jetbrains.annotations.Nullable;
+
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Missing;
+import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.Support;
@@ -50,9 +55,11 @@ public final class RidePayloads {
      * @param broken   the blocks of nodes, track and supports that are missing
      * @param building whether they are still to be built, not broken
      * @param gravity  the share of Earth's gravity in this world
+     * @param flat     what it is when it has no track; null for a coaster
      */
     public record RideSync(int id, boolean closed, List<TrackNode> nodes, short[] lean, List<Support> supports,
-            List<BlockPos> broken, boolean building, int cars, float gravity, Livery livery) implements CustomPacketPayload {
+            List<BlockPos> broken, boolean building, int cars, float gravity, Livery livery, @Nullable Flat flat)
+            implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<RideSync> TYPE = payloadType("ride");
         public static final StreamCodec<FriendlyByteBuf, RideSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
@@ -63,6 +70,7 @@ public final class RidePayloads {
             b.writeByte(p.cars);
             b.writeFloat(p.gravity);
             b.writeInt(p.livery.packed());
+            writeFlat(b, p.flat);
         }, b -> {
             int id = b.readVarInt();
             boolean closed = b.readBoolean();
@@ -71,13 +79,13 @@ public final class RidePayloads {
             List<Support> supports = readSupports(b);
             List<BlockPos> broken = readBlocks(b);
             return new RideSync(id, closed, nodes, lean, supports, broken, b.readBoolean(), b.readByte(), b.readFloat(),
-                    Livery.unpacked(b.readInt()));
+                    Livery.unpacked(b.readInt()), readFlat(b));
         });
 
         /** The same ride after some blocks were laid or broke. */
         public RideSync after(Missing.Change change) {
             return new RideSync(id, closed, nodes, lean, supports, Missing.after(broken, change), building, cars, gravity,
-                    livery);
+                    livery, flat);
         }
 
         @Override
@@ -288,6 +296,26 @@ public final class RidePayloads {
         }
     }
 
+    private static void writeFlat(FriendlyByteBuf b, @Nullable Flat flat) {
+        b.writeBoolean(flat != null);
+        if (flat != null) {
+            b.writeByte(flat.kind().ordinal());
+            b.writeByte(flat.size());
+            b.writeByte(flat.front());
+            b.writeBlockPos(Ride.pos(flat.base()));
+        }
+    }
+
+    private static @Nullable Flat readFlat(FriendlyByteBuf b) {
+        if (!b.readBoolean()) {
+            return null;
+        }
+        FlatKind kind = FlatKind.byNumber(b.readByte());
+        int size = b.readByte();
+        int front = b.readByte();
+        return new Flat(kind, size, Ride.cell(b.readBlockPos()), front);
+    }
+
     private static void writeBlocks(FriendlyByteBuf b, List<BlockPos> blocks) {
         b.writeVarInt(blocks.size());
         for (BlockPos pos : blocks) {
@@ -453,6 +481,37 @@ public final class RidePayloads {
 
         @Override
         public Type<TrafficSync> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Where a flat ride is in its program. The client carries on from here with the same {@code FlatClock}.
+     *
+     * @param there whether its cabins are in the world
+     * @param going whether it runs on; it stops gently where it is when not
+     * @param time  seconds since the program began
+     * @param rate  how fast that time passes now, 0 to 1
+     * @param seed  of the program
+     */
+    public record FlatSync(int id, boolean there, boolean powered, boolean going, TrainState state, double time,
+            double rate, int seed) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<FlatSync> TYPE = payloadType("flat");
+        public static final StreamCodec<FriendlyByteBuf, FlatSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeBoolean(p.there);
+            b.writeBoolean(p.powered);
+            b.writeBoolean(p.going);
+            b.writeByte(p.state.ordinal());
+            b.writeDouble(p.time);
+            b.writeDouble(p.rate);
+            b.writeVarInt(p.seed);
+        }, b -> new FlatSync(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(),
+                TrainState.byNumber(b.readByte()), b.readDouble(), b.readDouble(), b.readVarInt()));
+
+        @Override
+        public Type<FlatSync> type() {
             return TYPE;
         }
     }
