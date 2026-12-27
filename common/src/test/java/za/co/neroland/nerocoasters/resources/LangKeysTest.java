@@ -27,7 +27,7 @@ class LangKeysTest {
             "\"((?:screen|tooltip|block|item|itemGroup)\\.nerocoasters[a-z0-9_.]*[a-z0-9_]|nerocoasters\\.[a-z0-9_.]*[a-z0-9_])\"");
     /** A screen's own prefix, and the short keys it adds to it with {@code say("...")}. */
     private static final Pattern PREFIX = Pattern.compile("String [A-Za-z]+ = \"(nerocoasters\\.[a-z0-9_.]+\\.)\"");
-    private static final Pattern SAY = Pattern.compile("\\bsay\\(\"([a-z0-9_.]*[a-z0-9_])\"[,)]");
+    private static final Pattern SAY = Pattern.compile("(?<![.\\w])say\\(\"([a-z0-9_.]*[a-z0-9_])\"[,)]");
     private static final Pattern JSON_KEY = Pattern.compile("^\\s*\"([^\"]+)\"\\s*:", Pattern.MULTILINE);
 
     private static Path root() {
