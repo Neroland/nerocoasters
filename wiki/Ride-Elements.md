@@ -16,7 +16,7 @@ Not every [family](Coaster-Families.md) can do every part. The ones it cannot do
 | Lift hill | A chain pulls the train up and the track levels out at the top. | Height | This sets the speed of the whole ride. Nothing after it should be as high as the lift. |
 | Straight | Plain track straight ahead. | Length | Gives riders a breath between two big parts. |
 | Brakes | Slows the train down. | Length | Put them before the station, so the train rolls in gently. |
-| Way home | Lays the track back to the station and closes the circuit. | None | Always the last card. Leave some room between the end of the ride and the station. |
+| Way home | Lays the track back to the station and closes the circuit. | Radius of the turns | Always the last card. Leave some room between the end of the ride and the station. |
 
 ## Launches, brakes and moving track
 
@@ -29,7 +29,7 @@ Not every [family](Coaster-Families.md) can do every part. The ones it cannot do
 | Booster | Rolls a slow train on. | Length | Good after anything that stops a train. |
 | Block brake | Holds a train while another one is ahead. | Length | Longer than the train. You need them for [more trains](Running-Several-Trains.md). |
 | Holding brake | Stops every train for a few seconds. | Length | Put it right before a drop. |
-| Drop track | Falls with the train on it. | Length | Leave room below. The train starts from nothing at the bottom, so add a Launch or Booster. |
+| Drop track | Falls with the train on it. | Depth | Leave room below. The train starts from nothing at the bottom, so add a Launch or Booster. |
 | Turntable | Turns with the train on it, left or right. | Length | Sharp corners without any speed. |
 | Transfer track | Takes trains off the ride. | Length | Keep four blocks free on both sides. Best near the station. |
 | Spur | A dead end with a switch. The train comes back out of it backwards. | Height | Put a Launch before it. Too low, and the train hits the buffer. |
@@ -47,7 +47,7 @@ Not every [family](Coaster-Families.md) can do every part. The ones it cannot do
 
 ## Over the top
 
-All of these turn riders upside down, so a Mine Train, a Timber coaster and a Spinner cannot use them. They need speed, so place them after a drop.
+All of these turn riders upside down, so a Mine Train, a Timber coaster and a Spinner cannot use them. The same goes for the Top hat and the Overbank. They need speed, so place them after a drop.
 
 ![A loop and a corkscrew](images/ride-elements-inversions.jpg)
 

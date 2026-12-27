@@ -7,16 +7,16 @@ The Control Desk runs the nearest ride, up to 16 blocks from its station's Track
 
 ## Its screen
 
-Use the desk to open it. Everyone can read it; the buttons work for the ride's owner, the people who help
-run it and server operators.
+Use the desk to open it. Everyone can read it. The buttons work for the ride's owner and server operators, and
+[most of them](#operators) also for the people who help run it.
 
 ![The Control Desk's screen](images/first-ride-desk-screen.jpg)
 
 | Button | What it does |
 |--------|--------------|
-| Send | Sends the train that is waiting out of the station. This is how a ride set to "By hand" starts. On a closed ride it still works, for a test run. |
+| Send train | Sends the train that is waiting out of the station. This is how a ride set to "By hand" starts. On a closed ride it still works, for a test run. |
 | Emergency stop | Stops every train where it is, also with riders aboard, who can then get off. Press it again and they carry on. |
-| Open / Close | A closed ride sends no train by itself or by redstone. |
+| Open | A switch. A closed ride sends no train by itself or by redstone. |
 | When the train leaves | By hand, with riders, non-stop, on a timer or when full. See [Trains and power](Trains-and-Power.md#when-the-train-leaves). |
 | Paint | Paints the track, the supports and the cars of the finished ride, each in one of 16 colours or back in the family's own. See [Paint](Coaster-Families.md#paint). |
 | Take a car off | Takes the last car off every train and gives them to you. Not while riders are out on the ride. |
@@ -46,7 +46,7 @@ starts and set up the Park tab, just like a coaster. Its size is changed at its 
 | Name | What the ride is called. Signs, photos and blueprints show it. |
 | Ticket | What a seat costs, in credits. See [Gates and tickets](Gates-and-Tickets.md#tickets). |
 | Photos | What a guest pays for a photo at a Photo Booth. See [On-ride photos](On-Ride-Photos.md#what-a-photo-costs). |
-| Time between trains | How long a ride set to "On a timer" waits before it sends the next train, from 15 to 600. It starts at 60. |
+| Time between trains | How long a ride set to "On a timer" waits before it sends the next train, from 15 to 600 seconds. It starts at 60. |
 | Mobs may ride | Lets villagers walk to the train by themselves and small animals hop in. See [Park](Park.md#guests-who-are-not-players). |
 | Operators | The people who help run the ride. |
 
@@ -62,9 +62,9 @@ name to take them off again. Only the owner and server operators see the names.
 |-|-------|----------|---------------|
 | Read the desk | Yes | Yes | Yes |
 | Send, stop, open and close, and choose when the train leaves | Yes | Yes | No |
-| Set the prices, pick the music and start repairs | Yes | Yes | No |
+| Set the prices and the time between trains, let mobs ride and switch repairs on | Yes | Yes | No |
 | Ride for free | Yes | Yes | No |
-| Rename the ride, change the track, use the Ride Designer or take the ride down | Yes | No | No |
+| Rename the ride, pick the music, paint it, add or take off cars and trains, change the track, use the Ride Designer or take the ride down | Yes | No | No |
 | Choose the operators | Yes | No | No |
 
 Server operators can do everything the owner can.
@@ -96,7 +96,7 @@ feel 1 G standing still; much over 5 G is a rough ride.
 
 ## While the ride is being built or repaired
 
-The desk holds the train while blocks are missing. With a docked [Builder Cart](Builder-Cart.md#repairs) and Auto Repair on,
+The desk holds the train while blocks are missing. With a docked [Builder Cart](Builder-Cart.md#repairs) and Auto repair on,
 a ride that was open opens again by itself after an empty test lap.
 
 ## Redstone

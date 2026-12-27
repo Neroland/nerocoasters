@@ -62,7 +62,7 @@ If riding makes you feel unwell, try Level horizon first and switch Wider view a
 There are three ways to open the settings:
 
 - `/nerocoasters-client settings` in the chat.
-- The key **Ride settings**. Pick one for it in Minecraft's controls; it has none at first.
+- The key **Ride Settings**. Pick one for it in Minecraft's controls; it has none at first.
 - The mod list, on NeoForge and Forge.
 
 They are kept on your computer in `config/nerocoasters-client.properties` and are never sent anywhere.

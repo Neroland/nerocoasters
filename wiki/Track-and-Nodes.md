@@ -38,7 +38,7 @@ The section is what the track from this node to the next one does:
 | Chain Lift | Pulls the train up at a steady speed. It must be straight. |
 | Brakes | Slows the train down. |
 | Cable Lift | Pulls the train up fast. It must be straight. |
-| Launch | Throws the train forward. |
+| Magnetic Launch | Throws the train forward. |
 | Booster | Rolls a slow train on. |
 | Block Brake | Holds a train while another one is ahead. |
 | Holding Brake | Stops every train for a few seconds. |
@@ -47,17 +47,17 @@ The section is what the track from this node to the next one does:
 | Transfer Track | Takes trains off the ride and puts them back. |
 | Spur | The end of a dead end. The train leaves it backwards. |
 
-Click the section's name to choose. Some have a number too, such as the speed of a Launch or the depth of a Drop Track.
+Click the section's name to choose. Some have a number too, such as the speed of a Magnetic Launch or the depth of a Drop Track.
 [Moving track](Moving-Track.md) explains them all.
 
 Without power lifts, brakes and the station all hold the train where it is.
 
 ### Steering
 
-A node normally lets the track find its own way through. Turn steering on to set the way yourself:
+A node normally lets the track find its own way through. Switch **Steer** on to set the way yourself:
 
-- **Heading** turns the track left and right.
-- **Pitch** points it up or down. Past 90 degrees the track is upside down.
+- **Turn** turns the track left and right.
+- **Slope** points it up or down. Past 90 degrees the track is upside down.
 - **Lean** tilts the track to the side. Left alone, the ride leans into every curve by itself so riders are pressed
   into their seats and not to the side.
 
@@ -65,14 +65,14 @@ A node normally lets the track find its own way through. Turn steering on to set
 
 Each angle moves in steps of 1, 5 or 15 degrees.
 
-A loop is five steered nodes in a circle with a pitch of 0, 90, 180, 270 and 360 degrees. Set each node a little to the
+A loop is five steered nodes in a circle with a slope of 0, 90, 180, 270 and 360 degrees. Set each node a little to the
 side of the one before it, so the track passes beside itself at the bottom.
 
 ![A loop in the demo world](images/demo-loop.jpg)
 
 ### Reverse
 
-Reverse turns the whole ride around, so the train runs the other way.
+**Reverse ride** turns the whole ride around, so the train runs the other way.
 
 ## Breaking and repairing
 

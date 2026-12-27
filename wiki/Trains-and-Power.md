@@ -23,7 +23,7 @@ A ride has five ways to send a train. Choose one on the [Control Desk](Control-D
 | Mode | What happens |
 |------|--------------|
 | With riders | The train waits for riders. It leaves 10 seconds after the first one sits down, or 3 seconds after it is full. This is how a new ride starts out. |
-| By hand | The train waits until somebody sends it from the Control Desk. |
+| By hand | The train waits until somebody sends it from the Control Desk, or a redstone signal does. |
 | Non-stop | The train leaves again after every stop, with or without riders. |
 | On a timer | A train leaves every so many seconds, with or without riders. The desk's Park tab sets how many. |
 | When full | The train waits until every seat is taken. |
@@ -64,7 +64,7 @@ A launch must never run dry under a train. So a ride with a launch first saves u
 Every train counts. This is the same for every family.
 
 If the power runs out, lifts, brakes and the station hold the train where it is and the status is "No power".
-The ride starts again once 400 energy is stored, or more on a ride with a launch: enough for
+The ride starts again once 2,000 energy is stored, or more on a ride with a launch: enough for
 one run through it.
 
 ## Status

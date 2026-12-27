@@ -27,7 +27,7 @@ This page builds a steel coaster. There are seven more kinds, some of them cheap
 One Steel Track is one block of track, and four iron ingots make sixteen. Do not craft all of it yet: the designer tells
 you how much the ride needs.
 
-All recipes show up in the recipe book once you hold an iron ingot or a Steel Track.
+The recipes on this page show up in the recipe book once you have held an iron ingot and a Steel Track.
 
 ## 2. Plan the ride
 

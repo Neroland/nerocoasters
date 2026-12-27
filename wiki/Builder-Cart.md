@@ -42,7 +42,7 @@ It carries on by itself as soon as it can, also after the server restarts.
 
 ## Creative mode
 
-In creative mode building costs nothing, and **Finish now** lays every block that is loaded at once.
+In creative mode building costs nothing, and **Finish** lays every block that is loaded at once.
 
 A block that somebody breaks while the cart is still building costs material again. The cart lays the rest first and then
 waits for it.
@@ -56,7 +56,7 @@ There are two ways to mend it:
 
 - **By hand.** Use the missing item near the gap: the ride's own track, a Track Node for a node, a Steel or Timber
   Support for a support. Neroland Core's Field Repair Kit mends any of them.
-- **By itself.** Leave the Builder Cart docked and switch **Auto Repair** on in the Ride Designer. The cart drives to each
+- **By itself.** Leave the Builder Cart docked and switch **Auto repair** on in the Ride Designer. The cart drives to each
   break and mends it from the materials in stock. If the ride was open, an empty train makes a test lap and then the ride
   opens again.
 

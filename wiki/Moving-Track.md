@@ -12,7 +12,7 @@ There are two ways to get one:
   below it sets the speed, the time, the depth or the angle.
 
 None of them needs an item of its own: each is made of the ride's own track. They work on every
-[family](Coaster-Families.md), and all of them need [power](Trains-and-Power.md#power).
+[family](Coaster-Families.md), and all but the spur need [power](Trains-and-Power.md#power).
 
 ## Pieces that drive a train
 

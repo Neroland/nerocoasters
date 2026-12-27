@@ -20,7 +20,7 @@ track in the world, let a cart build it from your materials, power it, and ride 
 - **Repairs:** a broken block closes the ride until it is mended by hand, or by a docked Builder Cart on its own.
 - **Track Nodes and the Track Wrench:** build by hand if you like. Place nodes, join them with the wrench, and smooth
   track runs through them. Each block of track costs one item; four iron ingots make sixteen Steel Track.
-- **Node settings:** make a stretch a station, a lift, brakes or moving track, and steer the track by heading, pitch and lean,
+- **Node settings:** make a stretch a station, a lift, brakes or moving track, and steer the track by turn, slope and lean,
   far enough for loops. The ride leans into its curves by itself.
 - **A train to ride:** cars with lap bars, up to eight to a train, sent with riders, by hand, non-stop, on a timer or when
   full. Put your arms up, watch your speed and G-force, and keep the horizon level if loops make you queasy.

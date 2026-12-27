@@ -64,7 +64,7 @@ Your ride settings, such as a level horizon, are in `config/nerocoasters-client.
 ## Your rights
 
 - **See and export.** `/nerocoasters privacy export` shows everything NeroCoasters keeps about you, to copy: for each
-  ride you own, its world, number, name, the number of Track Nodes, the place of its first node, the price of a photo and the credits it took in, and for each ride you help run, its world and number. Neroland Core's
+  ride you own, its world, number, name, the number of Track Nodes, the place of its first node, the price of a photo, the credits it took in, the music it plays and, for a flat ride, its kind and the place of its base, and for each ride you help run, its world and number. Neroland Core's
   own export includes the same.
 - **Erase.** When your data is erased through Neroland Core, your rides stay standing but belong to nobody and lose
   their names and the total of credits they took in, and you are taken off every ride you help run. The store's backup copy is refreshed at once, so nothing of yours is left in it.

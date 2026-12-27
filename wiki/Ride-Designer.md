@@ -13,7 +13,7 @@ Place the designer and use it. It works on one ride:
 
 - the ride it already belongs to, or else
 - the ride with the nearest station, up to 16 blocks away, if no other designer works on it, or else
-- a new ride, as soon as you press **New** or pick a ready-made ride.
+- a new ride, as soon as you press **Start with a station** or pick a ready-made ride.
 
 A new ride starts with a station in front of the designer.
 
@@ -159,7 +159,7 @@ ride that floats. Both kinds also make good pillars for your own buildings.
 Dock a [Builder Cart](Builder-Cart.md) and press **Build**. Blocks of the old ride that the plan no longer needs are
 taken up first and go back into stock.
 
-If you change your mind, **Discard** throws the plan away. What stands stays.
+If you change your mind, **Discard plan** throws the plan away. What stands stays.
 
 ## Who can use it
 
