@@ -23,6 +23,7 @@ Everything here is optional. NeroCoasters still needs only Neroland Core.
 - **Track Sensors with a chosen strength.** Set a signal from 1 to 15, so that every sensor can start its own scene on a NeroDecor Chroma Hub.
 - A setting for how loud you hear the music on board, and the server setting `linkModuleEnabled`.
 - A wiki page: Other Nero mods.
+- For contributors: the Run, Debug and Server tasks build the Neroland mods they need before the game starts, through `tools/launch.py`.
 
 ### Privacy
 

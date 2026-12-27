@@ -47,6 +47,8 @@ With **NeroNotes** you can write a song and press it onto a Custom Disk. Then:
 - **Beside the track:** use the disk on a [Ride Speaker](Sensors-and-Effects.md#the-effects), and it plays the song at
   every signal.
 
+![The Music tab of the Control Desk](images/desk-music.jpg)
+
 You keep the disk. Only the notes are copied, up to 2,000 of them, and never the title or the composer. If a song has
 more, the game tells you that it was cut.
 

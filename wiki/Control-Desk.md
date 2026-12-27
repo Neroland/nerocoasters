@@ -71,6 +71,8 @@ Server operators can do everything the owner can.
 
 ## The Music tab
 
+![The Music tab: eight tunes, and a slot for a Custom Disk](images/desk-music.jpg)
+
 Here you pick what plays on board. The music starts when the ride leaves and stops when it is back, and everybody on a train
 hears the same. Within 24 blocks of a train, people beside the track hear it too.
 
