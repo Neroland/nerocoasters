@@ -97,7 +97,7 @@ public final class RideRenderer {
     }
 
     /** What is drawn this frame: solid things, those that are seen through, and light. */
-    private record Frame(List<Draw> solid, List<Draw> clear, List<Draw> glow) {
+    record Frame(List<Draw> solid, List<Draw> clear, List<Draw> glow) {
     }
 
     private RideRenderer() {
@@ -213,7 +213,7 @@ public final class RideRenderer {
         }
     }
 
-    private static Frame collect(Vec3 camera, Quaternionf turned, float partial) {
+    static Frame collect(Vec3 camera, Quaternionf turned, float partial) {
         List<Draw> draws = new ArrayList<>();
         Frame frame = new Frame(draws, new ArrayList<>(), new ArrayList<>());
         Minecraft minecraft = Minecraft.getInstance();

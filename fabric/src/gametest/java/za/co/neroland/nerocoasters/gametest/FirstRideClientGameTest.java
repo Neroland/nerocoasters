@@ -33,7 +33,7 @@ public final class FirstRideClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        if (Boolean.getBoolean("neroland.gallery.capture") || Boolean.getBoolean("neroland.demo.capture")) {
+        if (za.co.neroland.nerocoasters.client.SpeedClientGameTest.asked() || Boolean.getBoolean("neroland.gallery.capture") || Boolean.getBoolean("neroland.demo.capture")) {
             return;
         }
         try (TestSingleplayerContext world = context.worldBuilder()
