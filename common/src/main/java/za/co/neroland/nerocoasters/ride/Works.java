@@ -1,0 +1,84 @@
+package za.co.neroland.nerocoasters.ride;
+
+import java.util.List;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.BlockPos;
+
+import org.jspecify.annotations.Nullable;
+
+import za.co.neroland.nerocoasters.design.Part;
+import za.co.neroland.nerocoasters.design.RidePlan;
+import za.co.neroland.nerocoasters.track.Support;
+
+/**
+ * What a Ride Designer adds to a ride, as it is saved: the plan being drawn, the supports that belong to the track, and
+ * how it is built and kept whole. It holds no player data. Immutable.
+ *
+ * @param plan     the plan nobody has built yet; null when the track is as designed
+ * @param supports the supports of the track as it is (built or still to be)
+ * @param building whether the missing blocks are still to be built, not broken
+ * @param free     whether the build takes no materials: a creative player started it
+ * @param designer the Ride Designer that works on this ride; null without one
+ * @param cart     whether a Builder Cart is docked at the ride
+ * @param repairs  whether the cart repairs breaks by itself
+ */
+public record Works(@Nullable RidePlan plan, List<Support> supports, boolean building, boolean free,
+        @Nullable BlockPos designer, boolean cart, boolean repairs) {
+
+    /** A ride no designer has touched. */
+    public static final Works NONE = new Works(null, List.of(), false, false, null, false, false);
+
+    private static final Codec<RidePlan> PLAN = RecordCodecBuilder.create(i -> i.group(
+            Ride.NODE.listOf().fieldOf("nodes").forGetter(RidePlan::nodes),
+            Codec.BOOL.optionalFieldOf("closed", false).forGetter(RidePlan::closed),
+            Codec.INT.xmap(Part::byNumber, Part::ordinal).listOf().optionalFieldOf("parts", List.of())
+                    .forGetter(RidePlan::parts),
+            Codec.INT.optionalFieldOf("cars", RidePlan.FEWEST_CARS).forGetter(RidePlan::cars),
+            Codec.BOOL.optionalFieldOf("supports", true).forGetter(RidePlan::supports))
+            .apply(i, RidePlan::new));
+
+    private static final Codec<Support> SUPPORT = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.fieldOf("x").forGetter(Support::x),
+            Codec.DOUBLE.fieldOf("z").forGetter(Support::z),
+            Codec.INT.fieldOf("bottom").forGetter(Support::bottom),
+            Codec.DOUBLE.fieldOf("top").forGetter(Support::top))
+            .apply(i, Support::new));
+
+    public static final Codec<Works> CODEC = RecordCodecBuilder.create(i -> i.group(
+            PLAN.optionalFieldOf("plan").forGetter(w -> java.util.Optional.ofNullable(w.plan)),
+            SUPPORT.listOf().optionalFieldOf("supports", List.of()).forGetter(Works::supports),
+            Codec.BOOL.optionalFieldOf("building", false).forGetter(Works::building),
+            Codec.BOOL.optionalFieldOf("free", false).forGetter(Works::free),
+            BlockPos.CODEC.optionalFieldOf("designer").forGetter(w -> java.util.Optional.ofNullable(w.designer)),
+            Codec.BOOL.optionalFieldOf("cart", false).forGetter(Works::cart),
+            Codec.BOOL.optionalFieldOf("repairs", false).forGetter(Works::repairs))
+            .apply(i, (plan, supports, building, free, designer, cart, repairs) -> new Works(plan.orElse(null), supports,
+                    building, free, designer.orElse(null), cart, repairs)));
+
+    public Works {
+        supports = List.copyOf(supports);
+    }
+
+    public Works withPlan(@Nullable RidePlan next) {
+        return new Works(next, supports, building, free, designer, cart, repairs);
+    }
+
+    public Works withSupports(List<Support> next) {
+        return new Works(plan, next, building, free, designer, cart, repairs);
+    }
+
+    public Works withBuilding(boolean now, boolean forFree) {
+        return new Works(plan, supports, now, forFree, designer, cart, repairs);
+    }
+
+    public Works withDesigner(@Nullable BlockPos next) {
+        return new Works(plan, supports, building, free, next, cart, repairs);
+    }
+
+    public Works withCart(boolean docked, boolean repairing) {
+        return new Works(plan, supports, building, free, designer, docked, repairing);
+    }
+}

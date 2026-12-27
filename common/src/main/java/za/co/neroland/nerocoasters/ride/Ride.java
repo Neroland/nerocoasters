@@ -19,6 +19,7 @@ import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerocoasters.track.Vec;
 
 /**
  * One ride as it is saved: its nodes in the order a train passes them, and how it is run. Its only player data is the
@@ -30,16 +31,21 @@ public final class Ride {
     /** The longest name a player can give. */
     public static final int NAME_LENGTH = 32;
 
-    private static final Codec<TrackNode> NODE = RecordCodecBuilder.create(i -> i.group(
+    /** A node's block, and where in it the track runs when that is not the middle. */
+    static final Codec<TrackNode> NODE = RecordCodecBuilder.create(i -> i.group(
             BlockPos.CODEC.fieldOf("at").forGetter(Ride::at),
+            Codec.DOUBLE.optionalFieldOf("dx", 0.5).forGetter(n -> n.pos().x() - Math.floor(n.pos().x())),
+            Codec.DOUBLE.optionalFieldOf("dy", 0.5).forGetter(n -> n.pos().y() - Math.floor(n.pos().y())),
+            Codec.DOUBLE.optionalFieldOf("dz", 0.5).forGetter(n -> n.pos().z() - Math.floor(n.pos().z())),
             Codec.BOOL.optionalFieldOf("steered", false).forGetter(TrackNode::steered),
             Codec.FLOAT.optionalFieldOf("yaw", 0F).forGetter(TrackNode::yaw),
             Codec.FLOAT.optionalFieldOf("pitch", 0F).forGetter(TrackNode::pitch),
             Codec.BOOL.optionalFieldOf("leaning", false).forGetter(TrackNode::leaning),
             Codec.FLOAT.optionalFieldOf("lean", 0F).forGetter(TrackNode::lean),
             Codec.INT.optionalFieldOf("section", 0).forGetter(n -> n.section().ordinal()))
-            .apply(i, (at, steered, yaw, pitch, leaning, lean, section) -> new TrackNode(cell(at).middle(), steered, yaw,
-                    pitch, leaning, lean, Section.byNumber(section))));
+            .apply(i, (at, dx, dy, dz, steered, yaw, pitch, leaning, lean, section) -> new TrackNode(
+                    new Vec(at.getX() + dx, at.getY() + dy, at.getZ() + dz), steered, yaw, pitch, leaning, lean,
+                    Section.byNumber(section))));
 
     public static final Codec<Ride> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("id").forGetter(Ride::id),
@@ -51,7 +57,8 @@ public final class Ride {
             Codec.BOOL.optionalFieldOf("open", true).forGetter(Ride::open),
             Codec.INT.optionalFieldOf("cars", 0).forGetter(Ride::cars),
             Codec.INT.optionalFieldOf("dispatch", Dispatch.WITH_RIDERS.ordinal()).forGetter(r -> r.dispatch.ordinal()),
-            Codec.BOOL.optionalFieldOf("show", false).forGetter(Ride::show))
+            Codec.BOOL.optionalFieldOf("show", false).forGetter(Ride::show),
+            Works.CODEC.optionalFieldOf("works", Works.NONE).forGetter(Ride::works))
             .apply(i, Ride::new));
 
     private final int id;
@@ -65,13 +72,15 @@ public final class Ride {
     private Dispatch dispatch;
     /** Built by the gallery: it needs no power and belongs to nobody. */
     private final boolean show;
+    private Works works;
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
-        this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show);
+        this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
+                Works.NONE);
     }
 
     private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
-            boolean open, int cars, int dispatch, boolean show) {
+            boolean open, int cars, int dispatch, boolean show, Works works) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
@@ -82,6 +91,7 @@ public final class Ride {
         this.cars = Math.max(0, Math.min(RideTrack.MOST_CARS, cars));
         this.dispatch = Dispatch.byNumber(dispatch);
         this.show = show;
+        this.works = works;
     }
 
     /** The block a node stands in. */
@@ -175,6 +185,15 @@ public final class Ride {
 
     public boolean show() {
         return show;
+    }
+
+    /** Its plan, its supports and how it is built. */
+    public Works works() {
+        return works;
+    }
+
+    void setWorks(Works next) {
+        works = next;
     }
 
     /** The train this ride runs, on a world with {@code gravity} of Earth's. */

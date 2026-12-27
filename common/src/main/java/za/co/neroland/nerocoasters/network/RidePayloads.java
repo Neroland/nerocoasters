@@ -10,10 +10,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
-import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerocoasters.track.Vec;
 
 /**
  * The payloads on {@code nerocoasters:main}, all clientbound, sent only to players near the ride. None carries a player:
@@ -39,51 +41,36 @@ public final class RidePayloads {
     /**
      * One ride's track, from which a client works out the same shape as the server.
      *
-     * @param lean    what {@code RideTrack.lean()} holds
-     * @param broken  the blocks of track that are missing
-     * @param gravity the share of Earth's gravity in this world
+     * @param lean     what {@code RideTrack.lean()} holds
+     * @param broken   the blocks of nodes, track and supports that are missing
+     * @param building whether they are still to be built, not broken
+     * @param gravity  the share of Earth's gravity in this world
      */
-    public record RideSync(int id, boolean closed, List<TrackNode> nodes, short[] lean, List<BlockPos> broken, int cars,
-            float gravity) implements CustomPacketPayload {
+    public record RideSync(int id, boolean closed, List<TrackNode> nodes, short[] lean, List<Support> supports,
+            List<BlockPos> broken, boolean building, int cars, float gravity) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<RideSync> TYPE = payloadType("ride");
         public static final StreamCodec<FriendlyByteBuf, RideSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.id);
-            b.writeBoolean(p.closed);
-            b.writeVarInt(p.nodes.size());
-            for (TrackNode node : p.nodes) {
-                writeNode(b, node);
-            }
-            b.writeVarInt(p.lean.length);
-            for (short lean : p.lean) {
-                b.writeShort(lean);
-            }
+            writeTrack(b, p.closed, p.nodes, p.lean, p.supports);
             b.writeVarInt(p.broken.size());
             for (BlockPos pos : p.broken) {
                 b.writeBlockPos(pos);
             }
+            b.writeBoolean(p.building);
             b.writeByte(p.cars);
             b.writeFloat(p.gravity);
         }, b -> {
             int id = b.readVarInt();
             boolean closed = b.readBoolean();
-            List<TrackNode> nodes = new ArrayList<>();
-            for (int left = b.readVarInt(); left > 0; left--) {
-                nodes.add(readNode(b));
-            }
-            int length = b.readVarInt();
-            if (length < 0 || length > b.readableBytes() / 2) {
-                throw new IllegalArgumentException("bad lean length");
-            }
-            short[] lean = new short[length];
-            for (int i = 0; i < length; i++) {
-                lean[i] = b.readShort();
-            }
+            List<TrackNode> nodes = readNodes(b);
+            short[] lean = readShorts(b);
+            List<Support> supports = readSupports(b);
             List<BlockPos> broken = new ArrayList<>();
             for (int left = b.readVarInt(); left > 0; left--) {
                 broken.add(b.readBlockPos());
             }
-            return new RideSync(id, closed, nodes, lean, broken, b.readByte(), b.readFloat());
+            return new RideSync(id, closed, nodes, lean, supports, broken, b.readBoolean(), b.readByte(), b.readFloat());
         });
 
         @Override
@@ -92,8 +79,159 @@ public final class RidePayloads {
         }
     }
 
+    /**
+     * The plan a Ride Designer shows as a ghost.
+     *
+     * @param nodes     none: there is no plan (any more)
+     * @param seat      how hard riders are pressed into the seat, one value a block, in tenths of their weight; empty
+     *                  when a train cannot run on it yet
+     * @param stalledAt where the train of the test run stopped, in blocks from the first node; NaN when it did not
+     * @param blocked   blocks something else stands in the way of
+     */
+    public record PlanSync(int id, boolean closed, List<TrackNode> nodes, short[] lean, List<Support> supports,
+            short[] seat, double stalledAt, List<BlockPos> blocked, int cars, float gravity)
+            implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<PlanSync> TYPE = payloadType("plan");
+        public static final StreamCodec<FriendlyByteBuf, PlanSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            writeTrack(b, p.closed, p.nodes, p.lean, p.supports);
+            writeShorts(b, p.seat);
+            b.writeDouble(p.stalledAt);
+            b.writeVarInt(p.blocked.size());
+            for (BlockPos pos : p.blocked) {
+                b.writeBlockPos(pos);
+            }
+            b.writeByte(p.cars);
+            b.writeFloat(p.gravity);
+        }, b -> {
+            int id = b.readVarInt();
+            boolean closed = b.readBoolean();
+            List<TrackNode> nodes = readNodes(b);
+            short[] lean = readShorts(b);
+            List<Support> supports = readSupports(b);
+            short[] seat = readShorts(b);
+            double stalledAt = b.readDouble();
+            List<BlockPos> blocked = new ArrayList<>();
+            for (int left = b.readVarInt(); left > 0; left--) {
+                blocked.add(b.readBlockPos());
+            }
+            return new PlanSync(id, closed, nodes, lean, supports, seat, stalledAt, blocked, b.readByte(), b.readFloat());
+        });
+
+        @Override
+        public Type<PlanSync> type() {
+            return TYPE;
+        }
+    }
+
+    /** Send an empty ghost train once round the plan. */
+    public record PlanTest(int id) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<PlanTest> TYPE = payloadType("plan_test");
+        public static final StreamCodec<FriendlyByteBuf, PlanTest> STREAM_CODEC =
+                StreamCodec.of((b, p) -> b.writeVarInt(p.id), b -> new PlanTest(b.readVarInt()));
+
+        @Override
+        public Type<PlanTest> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Where a ride's Builder Cart is. The client carries it on to {@code goal} at {@code speed}.
+     *
+     * @param distance in blocks from the first node
+     * @param speed    blocks a second; 0 while it stands
+     */
+    public record CartSync(int id, CartState state, double distance, double goal, double speed)
+            implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<CartSync> TYPE = payloadType("cart");
+        public static final StreamCodec<FriendlyByteBuf, CartSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeByte(p.state.ordinal());
+            b.writeDouble(p.distance);
+            b.writeDouble(p.goal);
+            b.writeDouble(p.speed);
+        }, b -> new CartSync(b.readVarInt(), CartState.byNumber(b.readByte()), b.readDouble(), b.readDouble(),
+                b.readDouble()));
+
+        @Override
+        public Type<CartSync> type() {
+            return TYPE;
+        }
+    }
+
+    /** The ride is finished: fireworks along its track. */
+    public record RideFinished(int id) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<RideFinished> TYPE = payloadType("finished");
+        public static final StreamCodec<FriendlyByteBuf, RideFinished> STREAM_CODEC =
+                StreamCodec.of((b, p) -> b.writeVarInt(p.id), b -> new RideFinished(b.readVarInt()));
+
+        @Override
+        public Type<RideFinished> type() {
+            return TYPE;
+        }
+    }
+
+    private static void writeTrack(FriendlyByteBuf b, boolean closed, List<TrackNode> nodes, short[] lean,
+            List<Support> supports) {
+        b.writeBoolean(closed);
+        b.writeVarInt(nodes.size());
+        for (TrackNode node : nodes) {
+            writeNode(b, node);
+        }
+        writeShorts(b, lean);
+        b.writeVarInt(supports.size());
+        for (Support support : supports) {
+            b.writeDouble(support.x());
+            b.writeDouble(support.z());
+            b.writeVarInt(support.bottom());
+            b.writeDouble(support.top());
+        }
+    }
+
+    private static List<TrackNode> readNodes(FriendlyByteBuf b) {
+        List<TrackNode> nodes = new ArrayList<>();
+        for (int left = b.readVarInt(); left > 0; left--) {
+            nodes.add(readNode(b));
+        }
+        return nodes;
+    }
+
+    private static List<Support> readSupports(FriendlyByteBuf b) {
+        List<Support> supports = new ArrayList<>();
+        for (int left = b.readVarInt(); left > 0; left--) {
+            supports.add(new Support(b.readDouble(), b.readDouble(), b.readVarInt(), b.readDouble()));
+        }
+        return supports;
+    }
+
+    private static void writeShorts(FriendlyByteBuf b, short[] values) {
+        b.writeVarInt(values.length);
+        for (short value : values) {
+            b.writeShort(value);
+        }
+    }
+
+    private static short[] readShorts(FriendlyByteBuf b) {
+        int length = b.readVarInt();
+        if (length < 0 || length > b.readableBytes() / 2) {
+            throw new IllegalArgumentException("bad length");
+        }
+        short[] values = new short[length];
+        for (int i = 0; i < length; i++) {
+            values[i] = b.readShort();
+        }
+        return values;
+    }
+
     private static void writeNode(FriendlyByteBuf b, TrackNode node) {
-        b.writeBlockPos(Ride.at(node));
+        b.writeDouble(node.pos().x());
+        b.writeDouble(node.pos().y());
+        b.writeDouble(node.pos().z());
         b.writeByte((node.steered() ? 1 : 0) | (node.leaning() ? 2 : 0) | node.section().ordinal() << 2);
         if (node.steered()) {
             b.writeFloat(node.yaw());
@@ -105,13 +243,13 @@ public final class RidePayloads {
     }
 
     private static TrackNode readNode(FriendlyByteBuf b) {
-        BlockPos pos = b.readBlockPos();
+        Vec pos = new Vec(b.readDouble(), b.readDouble(), b.readDouble());
         int flags = b.readByte();
         boolean steered = (flags & 1) != 0;
         boolean leaning = (flags & 2) != 0;
         float yaw = steered ? b.readFloat() : 0;
         float pitch = steered ? b.readFloat() : 0;
-        return new TrackNode(Ride.cell(pos).middle(), steered, yaw, pitch, leaning, leaning ? b.readFloat() : 0,
+        return new TrackNode(pos, steered, yaw, pitch, leaning, leaning ? b.readFloat() : 0,
                 Section.byNumber(flags >> 2 & 31));
     }
 

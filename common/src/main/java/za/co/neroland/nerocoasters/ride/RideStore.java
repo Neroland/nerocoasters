@@ -27,6 +27,7 @@ import za.co.neroland.nerolandcore.data.SavedDataRecovery;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackShape;
@@ -53,6 +54,7 @@ public final class RideStore extends SavedData {
     /** Every node's and every piece's block, broken pieces included. Worked out from the nodes, never saved. */
     private final Map<BlockPos, Integer> blocks = new HashMap<>();
     private final Map<Integer, Set<BlockPos>> pieces = new HashMap<>();
+    private final Map<Integer, Set<BlockPos>> posts = new HashMap<>();
 
     public RideStore() {
     }
@@ -60,7 +62,7 @@ public final class RideStore extends SavedData {
     private RideStore(int schema, int nextId, List<Ride> saved) {
         this.nextId = Math.max(1, nextId);
         for (Ride ride : saved) {
-            if (!ride.nodes().isEmpty()) {
+            if (!ride.nodes().isEmpty() || ride.works().plan() != null) {
                 this.nextId = Math.max(this.nextId, ride.id() + 1);
                 rides.put(ride.id(), ride);
                 index(ride);
@@ -105,6 +107,26 @@ public final class RideStore extends SavedData {
         return Collections.unmodifiableSet(pieces.getOrDefault(ride.id(), Set.of()));
     }
 
+    /** The blocks a ride's supports take up, broken ones included. */
+    public Set<BlockPos> supports(Ride ride) {
+        return Collections.unmodifiableSet(posts.getOrDefault(ride.id(), Set.of()));
+    }
+
+    /** Whether {@code pos} is one of the ride's nodes, pieces of track or supports. */
+    public boolean belongs(Ride ride, BlockPos pos) {
+        return at(pos) == ride;
+    }
+
+    /** The ride the Ride Designer at {@code pos} works on. */
+    public @Nullable Ride designedAt(BlockPos pos) {
+        for (Ride ride : rides.values()) {
+            if (pos.equals(ride.works().designer())) {
+                return ride;
+            }
+        }
+        return null;
+    }
+
     /** The blocks of track {@code nodes} would need. */
     public static Set<BlockPos> piecesOf(List<TrackNode> nodes, boolean closed) {
         Set<BlockPos> out = new java.util.LinkedHashSet<>();
@@ -133,12 +155,26 @@ public final class RideStore extends SavedData {
         unindex(ride);
         ride.setTrack(nodes, closed);
         index(ride);
-        ride.broken().retainAll(pieces.get(ride.id()));
+        ride.broken().removeIf(pos -> !belongs(ride, pos));
+        setDirty();
+    }
+
+    /** Changes a ride's plan, supports or the way it is built. */
+    public void setWorks(Ride ride, Works works) {
+        boolean moved = !works.supports().equals(ride.works().supports());
+        if (moved) {
+            unindex(ride);
+        }
+        ride.setWorks(works);
+        if (moved) {
+            index(ride);
+            ride.broken().removeIf(pos -> !belongs(ride, pos));
+        }
         setDirty();
     }
 
     public void setBroken(Ride ride, BlockPos pos, boolean broken) {
-        if (broken ? pieces(ride).contains(pos) && ride.broken().add(pos.immutable()) : ride.broken().remove(pos)) {
+        if (broken ? belongs(ride, pos) && ride.broken().add(pos.immutable()) : ride.broken().remove(pos)) {
             setDirty();
         }
     }
@@ -198,10 +234,21 @@ public final class RideStore extends SavedData {
         for (TrackNode node : ride.nodes()) {
             blocks.put(Ride.at(node), ride.id());
         }
+        Set<BlockPos> under = new java.util.LinkedHashSet<>();
+        for (Support support : ride.works().supports()) {
+            for (Cell cell : support.cells()) {
+                BlockPos pos = Ride.pos(cell);
+                if (blocks.putIfAbsent(pos, ride.id()) == null) {
+                    under.add(pos);
+                }
+            }
+        }
+        posts.put(ride.id(), under);
     }
 
     private void unindex(Ride ride) {
         Set<BlockPos> own = new HashSet<>(pieces.getOrDefault(ride.id(), Set.of()));
+        own.addAll(posts.getOrDefault(ride.id(), Set.of()));
         for (TrackNode node : ride.nodes()) {
             own.add(Ride.at(node));
         }
@@ -209,5 +256,6 @@ public final class RideStore extends SavedData {
             blocks.remove(pos, ride.id());
         }
         pieces.remove(ride.id());
+        posts.remove(ride.id());
     }
 }

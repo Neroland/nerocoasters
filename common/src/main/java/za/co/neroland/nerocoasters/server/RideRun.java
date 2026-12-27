@@ -479,7 +479,8 @@ public final class RideRun {
             return;
         }
         RidePayloads.RideSync sync = new RidePayloads.RideSync(ride.id(), ride.closed(), ride.nodes(), track.lean(),
-                List.copyOf(ride.broken()), track.forces().cars(), (float) (track.forces().gravity() / RideForces.EARTH));
+                ride.works().supports(), List.copyOf(ride.broken()), ride.works().building(), track.forces().cars(),
+                (float) (track.forces().gravity() / RideForces.EARTH));
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);
         }

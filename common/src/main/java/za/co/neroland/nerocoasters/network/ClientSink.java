@@ -17,6 +17,18 @@ public interface ClientSink {
     default void forget(RidePayloads.RideForget ride) {
     }
 
+    default void plan(RidePayloads.PlanSync plan) {
+    }
+
+    default void test(RidePayloads.PlanTest test) {
+    }
+
+    default void cart(RidePayloads.CartSync cart) {
+    }
+
+    default void finished(RidePayloads.RideFinished ride) {
+    }
+
     /** The installed sink. */
     final class Holder {
         private static volatile ClientSink sink = NONE;
