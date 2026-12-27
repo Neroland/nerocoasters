@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IWI",
+    "ICI",
+    "N N"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "#minecraft:wool",
+    "C": "minecraft:compass",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "nerocoasters:spinner_car",
+    "count": 1
+  }
+}

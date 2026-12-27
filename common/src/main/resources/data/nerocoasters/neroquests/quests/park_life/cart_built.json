@@ -1,0 +1,31 @@
+{
+  "title": "quest.nerocoasters.park_life.cart_built.title",
+  "description": "quest.nerocoasters.park_life.cart_built.desc",
+  "icon": "nerocoasters:builder_cart",
+  "prerequisites": [
+    "nerocoasters:park_life/designer"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:builder_cart",
+      "count": 1
+    },
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:cart_built"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 150
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:steel_track",
+      "count": 64
+    }
+  ],
+  "scope": "player"
+}

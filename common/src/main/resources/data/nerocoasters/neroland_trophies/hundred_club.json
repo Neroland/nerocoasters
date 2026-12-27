@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:mag_car",
+  "tier": "silver",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:hundred_kmh"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.hundred_club.title",
+  "description": "trophy.nerocoasters.hundred_club.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 80
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:steel_track",
+  "tier": "bronze",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:first_ride_built"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.topping_out.title",
+  "description": "trophy.nerocoasters.topping_out.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 20
+}

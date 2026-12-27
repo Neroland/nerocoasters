@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IIP",
+    "CRI",
+    "N N"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "C": "minecraft:chest",
+    "R": "minecraft:redstone",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "nerocoasters:builder_cart",
+    "count": 1
+  }
+}

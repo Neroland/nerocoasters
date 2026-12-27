@@ -3,8 +3,21 @@
   "minVersion": "0.8",
   "package": "za.co.neroland.nerocoasters.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
-  "client": [],
+  "mixins": [
+    "EntityMixin",
+    "PlayerListMixin",
+    "PlayerMixin",
+    "ServerPlayerGameModeMixin"
+  ],
+  "client": [
+    "client.AbstractClientPlayerMixin",
+    "client.CameraMixin",
+    "client.GameRendererMixin",
+    "client.HumanoidModelMixin",
+    "client.LevelRendererMixin",
+    "client.LivingEntityRenderStateMixin",
+    "client.LivingEntityRendererMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

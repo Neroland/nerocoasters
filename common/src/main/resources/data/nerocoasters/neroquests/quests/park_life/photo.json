@@ -1,0 +1,31 @@
+{
+  "title": "quest.nerocoasters.park_life.photo.title",
+  "description": "quest.nerocoasters.park_life.photo.desc",
+  "icon": "nerocoasters:ride_photo",
+  "prerequisites": [
+    "nerocoasters:park_life/first_ride"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:ride_camera",
+      "count": 1
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:photo_booth",
+      "count": 1
+    },
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:first_photo"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 100
+    }
+  ],
+  "scope": "player"
+}

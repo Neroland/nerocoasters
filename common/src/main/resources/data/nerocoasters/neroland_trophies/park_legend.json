@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:ride_designer",
+  "tier": "nero",
+  "hidden": false,
+  "title": "trophy.nerocoasters.park_legend.title",
+  "description": "trophy.nerocoasters.park_legend.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 200
+}

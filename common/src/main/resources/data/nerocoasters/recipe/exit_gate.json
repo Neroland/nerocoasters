@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "NRN",
+    "ISI",
+    "I I"
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "nerocoasters:exit_gate",
+    "count": 1
+  }
+}

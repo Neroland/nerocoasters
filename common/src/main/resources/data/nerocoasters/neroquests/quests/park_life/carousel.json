@@ -1,0 +1,26 @@
+{
+  "title": "quest.nerocoasters.park_life.carousel.title",
+  "description": "quest.nerocoasters.park_life.carousel.desc",
+  "icon": "nerocoasters:carousel",
+  "prerequisites": [
+    "nerocoasters:park_life/power_and_desk"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:rode_carousel"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 100
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:steel_support",
+      "count": 32
+    }
+  ],
+  "scope": "player"
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:inverted_car",
+  "tier": "silver",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:first_inversion"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.head_over_heels.title",
+  "description": "trophy.nerocoasters.head_over_heels.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 60
+}

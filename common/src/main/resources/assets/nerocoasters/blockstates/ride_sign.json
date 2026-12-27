@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nerocoasters:block/ride_sign"
+    },
+    "facing=east": {
+      "model": "nerocoasters:block/ride_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nerocoasters:block/ride_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nerocoasters:block/ride_sign",
+      "y": 270
+    }
+  }
+}

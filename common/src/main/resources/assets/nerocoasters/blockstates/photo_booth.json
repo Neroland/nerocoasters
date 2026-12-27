@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nerocoasters:block/photo_booth"
+    },
+    "facing=east": {
+      "model": "nerocoasters:block/photo_booth",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nerocoasters:block/photo_booth",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nerocoasters:block/photo_booth",
+      "y": 270
+    }
+  }
+}

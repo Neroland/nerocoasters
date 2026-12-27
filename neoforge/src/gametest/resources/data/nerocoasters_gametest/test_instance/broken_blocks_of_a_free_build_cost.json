@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "nerocoasters_gametest:broken_blocks_of_a_free_build_cost",
+  "environment": "minecraft:default",
+  "structure": "nerocoasters_gametest:ride_field",
+  "max_ticks": 4000
+}

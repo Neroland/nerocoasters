@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IGI",
+    "WRP",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glowstone_dust",
+    "W": "#minecraft:wool",
+    "R": "minecraft:redstone",
+    "P": "minecraft:paper"
+  },
+  "result": {
+    "id": "nerocoasters:photo_booth",
+    "count": 1
+  }
+}

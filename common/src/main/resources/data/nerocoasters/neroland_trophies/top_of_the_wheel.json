@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "nerocoasters:sky_wheel",
+  "tier": "bronze",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "nerocoasters:rode_sky_wheel"
+  },
+  "hidden": false,
+  "title": "trophy.nerocoasters.top_of_the_wheel.title",
+  "description": "trophy.nerocoasters.top_of_the_wheel.description",
+  "requires_mod": "nerocoasters",
+  "category": "nerocoasters",
+  "order": 40
+}

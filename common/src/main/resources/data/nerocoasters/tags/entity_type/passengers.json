@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:pig",
+    "minecraft:sheep",
+    "minecraft:chicken",
+    "minecraft:cow",
+    "minecraft:mooshroom",
+    "minecraft:goat",
+    "minecraft:wolf",
+    "minecraft:cat",
+    "minecraft:ocelot",
+    "minecraft:fox",
+    "minecraft:rabbit",
+    "minecraft:frog",
+    {
+      "id": "minecraft:armadillo",
+      "required": false
+    }
+  ]
+}

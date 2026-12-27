@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "P P",
+    "IDI",
+    "IRI"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:gunpowder",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "nerocoasters:confetti_cannon",
+    "count": 1
+  }
+}

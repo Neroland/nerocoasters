@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nerocoasters:block/sky_wheel"
+    },
+    "facing=east": {
+      "model": "nerocoasters:block/sky_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nerocoasters:block/sky_wheel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nerocoasters:block/sky_wheel",
+      "y": 270
+    }
+  }
+}

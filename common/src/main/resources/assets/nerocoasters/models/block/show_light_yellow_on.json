@@ -1,0 +1,7 @@
+{
+  "parent": "nerocoasters:block/show_light",
+  "textures": {
+    "particle": "nerocoasters:block/park_body",
+    "lens": "nerocoasters:block/show_light_lens_yellow_on"
+  }
+}

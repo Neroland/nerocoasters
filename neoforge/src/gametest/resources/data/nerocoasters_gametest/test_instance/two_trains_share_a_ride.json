@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "nerocoasters_gametest:two_trains_share_a_ride",
+  "environment": "minecraft:default",
+  "structure": "nerocoasters_gametest:ride_field",
+  "max_ticks": 12000
+}

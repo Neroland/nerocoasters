@@ -1,0 +1,19 @@
+# Dev-only GameTest mod for NeroCoasters (never packaged). Loaded only by the 26.4.1 gameTestServer run.
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "nerocoasters_gametest"
+version = "0.0.0"
+displayName = "NeroCoasters GameTests"
+description = '''
+Server GameTests for NeroCoasters (development only).
+'''
+
+[[dependencies.nerocoasters_gametest]]
+modId = "nerocoasters"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

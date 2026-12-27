@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "nerocoasters:power_inlet",
+    "nerocoasters:ride_generator",
+    "nerocoasters:control_desk",
+    "nerocoasters:ride_designer",
+    "nerocoasters:entrance_gate",
+    "nerocoasters:exit_gate",
+    "nerocoasters:ride_sign",
+    "nerocoasters:track_sensor",
+    "nerocoasters:ride_camera",
+    "nerocoasters:photo_booth",
+    "nerocoasters:fog_jet",
+    "nerocoasters:flame_jet",
+    "nerocoasters:confetti_cannon",
+    "nerocoasters:show_light",
+    "nerocoasters:ride_speaker",
+    "nerocoasters:sky_wheel",
+    "nerocoasters:drop_tower",
+    "nerocoasters:star_flyer",
+    "nerocoasters:carousel"
+  ]
+}

@@ -1,0 +1,836 @@
+{
+  "variants": {
+    "color=white,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_white"
+    },
+    "color=white,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_white_on"
+    },
+    "color=white,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_white",
+      "x": 180
+    },
+    "color=white,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_white_on",
+      "x": 180
+    },
+    "color=white,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_white",
+      "x": 90
+    },
+    "color=white,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_white_on",
+      "x": 90
+    },
+    "color=white,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_white",
+      "x": 90,
+      "y": 180
+    },
+    "color=white,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_white_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=white,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_white",
+      "x": 90,
+      "y": 270
+    },
+    "color=white,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_white_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=white,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_white",
+      "x": 90,
+      "y": 90
+    },
+    "color=white,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_white_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=orange,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_orange"
+    },
+    "color=orange,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_orange_on"
+    },
+    "color=orange,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_orange",
+      "x": 180
+    },
+    "color=orange,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_orange_on",
+      "x": 180
+    },
+    "color=orange,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_orange",
+      "x": 90
+    },
+    "color=orange,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_orange_on",
+      "x": 90
+    },
+    "color=orange,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_orange",
+      "x": 90,
+      "y": 180
+    },
+    "color=orange,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_orange_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=orange,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_orange",
+      "x": 90,
+      "y": 270
+    },
+    "color=orange,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_orange_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=orange,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_orange",
+      "x": 90,
+      "y": 90
+    },
+    "color=orange,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_orange_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=magenta,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_magenta"
+    },
+    "color=magenta,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_magenta_on"
+    },
+    "color=magenta,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_magenta",
+      "x": 180
+    },
+    "color=magenta,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_magenta_on",
+      "x": 180
+    },
+    "color=magenta,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_magenta",
+      "x": 90
+    },
+    "color=magenta,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_magenta_on",
+      "x": 90
+    },
+    "color=magenta,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_magenta",
+      "x": 90,
+      "y": 180
+    },
+    "color=magenta,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_magenta_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=magenta,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_magenta",
+      "x": 90,
+      "y": 270
+    },
+    "color=magenta,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_magenta_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=magenta,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_magenta",
+      "x": 90,
+      "y": 90
+    },
+    "color=magenta,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_magenta_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=light_blue,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_light_blue"
+    },
+    "color=light_blue,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_light_blue_on"
+    },
+    "color=light_blue,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_light_blue",
+      "x": 180
+    },
+    "color=light_blue,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_light_blue_on",
+      "x": 180
+    },
+    "color=light_blue,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_light_blue",
+      "x": 90
+    },
+    "color=light_blue,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_light_blue_on",
+      "x": 90
+    },
+    "color=light_blue,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_light_blue",
+      "x": 90,
+      "y": 180
+    },
+    "color=light_blue,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_light_blue_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=light_blue,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_light_blue",
+      "x": 90,
+      "y": 270
+    },
+    "color=light_blue,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_light_blue_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=light_blue,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_light_blue",
+      "x": 90,
+      "y": 90
+    },
+    "color=light_blue,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_light_blue_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=yellow,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_yellow"
+    },
+    "color=yellow,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_yellow_on"
+    },
+    "color=yellow,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_yellow",
+      "x": 180
+    },
+    "color=yellow,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_yellow_on",
+      "x": 180
+    },
+    "color=yellow,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_yellow",
+      "x": 90
+    },
+    "color=yellow,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_yellow_on",
+      "x": 90
+    },
+    "color=yellow,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_yellow",
+      "x": 90,
+      "y": 180
+    },
+    "color=yellow,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_yellow_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=yellow,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_yellow",
+      "x": 90,
+      "y": 270
+    },
+    "color=yellow,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_yellow_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=yellow,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_yellow",
+      "x": 90,
+      "y": 90
+    },
+    "color=yellow,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_yellow_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=lime,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_lime"
+    },
+    "color=lime,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_lime_on"
+    },
+    "color=lime,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_lime",
+      "x": 180
+    },
+    "color=lime,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_lime_on",
+      "x": 180
+    },
+    "color=lime,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_lime",
+      "x": 90
+    },
+    "color=lime,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_lime_on",
+      "x": 90
+    },
+    "color=lime,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_lime",
+      "x": 90,
+      "y": 180
+    },
+    "color=lime,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_lime_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=lime,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_lime",
+      "x": 90,
+      "y": 270
+    },
+    "color=lime,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_lime_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=lime,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_lime",
+      "x": 90,
+      "y": 90
+    },
+    "color=lime,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_lime_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=pink,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_pink"
+    },
+    "color=pink,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_pink_on"
+    },
+    "color=pink,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_pink",
+      "x": 180
+    },
+    "color=pink,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_pink_on",
+      "x": 180
+    },
+    "color=pink,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_pink",
+      "x": 90
+    },
+    "color=pink,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_pink_on",
+      "x": 90
+    },
+    "color=pink,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_pink",
+      "x": 90,
+      "y": 180
+    },
+    "color=pink,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_pink_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=pink,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_pink",
+      "x": 90,
+      "y": 270
+    },
+    "color=pink,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_pink_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=pink,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_pink",
+      "x": 90,
+      "y": 90
+    },
+    "color=pink,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_pink_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=gray,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_gray"
+    },
+    "color=gray,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_gray_on"
+    },
+    "color=gray,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_gray",
+      "x": 180
+    },
+    "color=gray,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_gray_on",
+      "x": 180
+    },
+    "color=gray,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_gray",
+      "x": 90
+    },
+    "color=gray,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_gray_on",
+      "x": 90
+    },
+    "color=gray,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_gray",
+      "x": 90,
+      "y": 180
+    },
+    "color=gray,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_gray_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=gray,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_gray",
+      "x": 90,
+      "y": 270
+    },
+    "color=gray,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_gray_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=gray,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_gray",
+      "x": 90,
+      "y": 90
+    },
+    "color=gray,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_gray_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=light_gray,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_light_gray"
+    },
+    "color=light_gray,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_light_gray_on"
+    },
+    "color=light_gray,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_light_gray",
+      "x": 180
+    },
+    "color=light_gray,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_light_gray_on",
+      "x": 180
+    },
+    "color=light_gray,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_light_gray",
+      "x": 90
+    },
+    "color=light_gray,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_light_gray_on",
+      "x": 90
+    },
+    "color=light_gray,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_light_gray",
+      "x": 90,
+      "y": 180
+    },
+    "color=light_gray,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_light_gray_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=light_gray,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_light_gray",
+      "x": 90,
+      "y": 270
+    },
+    "color=light_gray,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_light_gray_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=light_gray,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_light_gray",
+      "x": 90,
+      "y": 90
+    },
+    "color=light_gray,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_light_gray_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=cyan,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_cyan"
+    },
+    "color=cyan,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_cyan_on"
+    },
+    "color=cyan,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_cyan",
+      "x": 180
+    },
+    "color=cyan,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_cyan_on",
+      "x": 180
+    },
+    "color=cyan,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_cyan",
+      "x": 90
+    },
+    "color=cyan,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_cyan_on",
+      "x": 90
+    },
+    "color=cyan,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_cyan",
+      "x": 90,
+      "y": 180
+    },
+    "color=cyan,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_cyan_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=cyan,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_cyan",
+      "x": 90,
+      "y": 270
+    },
+    "color=cyan,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_cyan_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=cyan,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_cyan",
+      "x": 90,
+      "y": 90
+    },
+    "color=cyan,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_cyan_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=purple,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_purple"
+    },
+    "color=purple,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_purple_on"
+    },
+    "color=purple,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_purple",
+      "x": 180
+    },
+    "color=purple,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_purple_on",
+      "x": 180
+    },
+    "color=purple,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_purple",
+      "x": 90
+    },
+    "color=purple,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_purple_on",
+      "x": 90
+    },
+    "color=purple,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_purple",
+      "x": 90,
+      "y": 180
+    },
+    "color=purple,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_purple_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=purple,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_purple",
+      "x": 90,
+      "y": 270
+    },
+    "color=purple,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_purple_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=purple,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_purple",
+      "x": 90,
+      "y": 90
+    },
+    "color=purple,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_purple_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=blue,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_blue"
+    },
+    "color=blue,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_blue_on"
+    },
+    "color=blue,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_blue",
+      "x": 180
+    },
+    "color=blue,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_blue_on",
+      "x": 180
+    },
+    "color=blue,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_blue",
+      "x": 90
+    },
+    "color=blue,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_blue_on",
+      "x": 90
+    },
+    "color=blue,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_blue",
+      "x": 90,
+      "y": 180
+    },
+    "color=blue,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_blue_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=blue,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_blue",
+      "x": 90,
+      "y": 270
+    },
+    "color=blue,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_blue_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=blue,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_blue",
+      "x": 90,
+      "y": 90
+    },
+    "color=blue,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_blue_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=brown,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_brown"
+    },
+    "color=brown,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_brown_on"
+    },
+    "color=brown,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_brown",
+      "x": 180
+    },
+    "color=brown,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_brown_on",
+      "x": 180
+    },
+    "color=brown,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_brown",
+      "x": 90
+    },
+    "color=brown,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_brown_on",
+      "x": 90
+    },
+    "color=brown,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_brown",
+      "x": 90,
+      "y": 180
+    },
+    "color=brown,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_brown_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=brown,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_brown",
+      "x": 90,
+      "y": 270
+    },
+    "color=brown,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_brown_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=brown,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_brown",
+      "x": 90,
+      "y": 90
+    },
+    "color=brown,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_brown_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=green,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_green"
+    },
+    "color=green,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_green_on"
+    },
+    "color=green,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_green",
+      "x": 180
+    },
+    "color=green,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_green_on",
+      "x": 180
+    },
+    "color=green,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_green",
+      "x": 90
+    },
+    "color=green,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_green_on",
+      "x": 90
+    },
+    "color=green,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_green",
+      "x": 90,
+      "y": 180
+    },
+    "color=green,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_green_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=green,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_green",
+      "x": 90,
+      "y": 270
+    },
+    "color=green,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_green_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=green,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_green",
+      "x": 90,
+      "y": 90
+    },
+    "color=green,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_green_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=red,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_red"
+    },
+    "color=red,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_red_on"
+    },
+    "color=red,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_red",
+      "x": 180
+    },
+    "color=red,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_red_on",
+      "x": 180
+    },
+    "color=red,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_red",
+      "x": 90
+    },
+    "color=red,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_red_on",
+      "x": 90
+    },
+    "color=red,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_red",
+      "x": 90,
+      "y": 180
+    },
+    "color=red,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_red_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=red,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_red",
+      "x": 90,
+      "y": 270
+    },
+    "color=red,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_red_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=red,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_red",
+      "x": 90,
+      "y": 90
+    },
+    "color=red,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_red_on",
+      "x": 90,
+      "y": 90
+    },
+    "color=black,facing=up,powered=false": {
+      "model": "nerocoasters:block/show_light_black"
+    },
+    "color=black,facing=up,powered=true": {
+      "model": "nerocoasters:block/show_light_black_on"
+    },
+    "color=black,facing=down,powered=false": {
+      "model": "nerocoasters:block/show_light_black",
+      "x": 180
+    },
+    "color=black,facing=down,powered=true": {
+      "model": "nerocoasters:block/show_light_black_on",
+      "x": 180
+    },
+    "color=black,facing=north,powered=false": {
+      "model": "nerocoasters:block/show_light_black",
+      "x": 90
+    },
+    "color=black,facing=north,powered=true": {
+      "model": "nerocoasters:block/show_light_black_on",
+      "x": 90
+    },
+    "color=black,facing=south,powered=false": {
+      "model": "nerocoasters:block/show_light_black",
+      "x": 90,
+      "y": 180
+    },
+    "color=black,facing=south,powered=true": {
+      "model": "nerocoasters:block/show_light_black_on",
+      "x": 90,
+      "y": 180
+    },
+    "color=black,facing=west,powered=false": {
+      "model": "nerocoasters:block/show_light_black",
+      "x": 90,
+      "y": 270
+    },
+    "color=black,facing=west,powered=true": {
+      "model": "nerocoasters:block/show_light_black_on",
+      "x": 90,
+      "y": 270
+    },
+    "color=black,facing=east,powered=false": {
+      "model": "nerocoasters:block/show_light_black",
+      "x": 90,
+      "y": 90
+    },
+    "color=black,facing=east,powered=true": {
+      "model": "nerocoasters:block/show_light_black_on",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "linked=false": {
+      "model": "nerocoasters:block/track_node"
+    },
+    "linked=true": {
+      "model": "nerocoasters:block/track_node_linked"
+    }
+  }
+}

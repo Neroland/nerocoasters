@@ -1,0 +1,29 @@
+{
+  "title": "quest.nerocoasters.park_life.crowd.title",
+  "description": "quest.nerocoasters.park_life.crowd.desc",
+  "icon": "nerocoasters:queue_fence",
+  "prerequisites": [
+    "nerocoasters:park_life/dress_up"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:custom_event",
+      "channel": "nerocoasters:guests_carried",
+      "direction": "rising",
+      "min_value": 100,
+      "audience": "everyone"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 200
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:ride_speaker",
+      "count": 1
+    }
+  ],
+  "scope": "player"
+}

@@ -1,0 +1,352 @@
+{
+  "rolling_steel": {
+    "subtitle": "subtitles.nerocoasters.rolling_steel",
+    "sounds": [
+      {
+        "name": "minecraft:entity.minecart.riding",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  },
+  "rolling_wood": {
+    "subtitle": "subtitles.nerocoasters.rolling_wood",
+    "sounds": [
+      {
+        "name": "minecraft:entity.minecart.inside",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "rolling_mag": {
+    "subtitle": "subtitles.nerocoasters.rolling_mag",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "lift_chain": {
+    "subtitle": "subtitles.nerocoasters.lift_chain",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_chain",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "brake_hiss": {
+    "subtitle": "subtitles.nerocoasters.brake_hiss",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "ride_wind": {
+    "subtitle": "subtitles.nerocoasters.ride_wind",
+    "sounds": [
+      {
+        "name": "minecraft:item.elytra.flying",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  },
+  "launch_whoosh": {
+    "subtitle": "subtitles.nerocoasters.launch_whoosh",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_2",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "cable_hum": {
+    "subtitle": "subtitles.nerocoasters.cable_hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.ambient.short",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "booster_wheels": {
+    "subtitle": "subtitles.nerocoasters.booster_wheels",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "block_clunk": {
+    "subtitle": "subtitles.nerocoasters.block_clunk",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "track_drops": {
+    "subtitle": "subtitles.nerocoasters.track_drops",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "track_motor": {
+    "subtitle": "subtitles.nerocoasters.track_motor",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "gate_open": {
+    "subtitle": "subtitles.nerocoasters.gate_open",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "camera_flash": {
+    "subtitle": "subtitles.nerocoasters.camera_flash",
+    "sounds": [
+      {
+        "name": "minecraft:item.spyglass.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "confetti": {
+    "subtitle": "subtitles.nerocoasters.confetti",
+    "sounds": [
+      {
+        "name": "minecraft:entity.firework_rocket.large_blast",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "fog": {
+    "subtitle": "subtitles.nerocoasters.fog",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "flame": {
+    "subtitle": "subtitles.nerocoasters.flame",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "tune_0": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_1": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_2": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.xylophone",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_3": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_4": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.flute",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_5": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.guitar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_6": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "tune_7": {
+    "subtitle": "subtitles.nerocoasters.tune",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "flat_hum": {
+    "subtitle": "subtitles.nerocoasters.flat_hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "flat_clank": {
+    "subtitle": "subtitles.nerocoasters.flat_clank",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "flat_drop": {
+    "subtitle": "subtitles.nerocoasters.flat_drop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "flat_catch": {
+    "subtitle": "subtitles.nerocoasters.flat_catch",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "flat_bars": {
+    "subtitle": "subtitles.nerocoasters.flat_bars",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "organ": {
+    "subtitle": "subtitles.nerocoasters.organ",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.flute",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "organ_bass": {
+    "subtitle": "subtitles.nerocoasters.organ",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.didgeridoo",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0
+      }
+    ]
+  }
+}

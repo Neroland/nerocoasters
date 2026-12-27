@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WAW",
+    "AIA",
+    "N N"
+  ],
+  "key": {
+    "A": "#c:ingots/nero_alloy",
+    "I": "minecraft:iron_ingot",
+    "W": "#minecraft:wool",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "nerocoasters:wing_car",
+    "count": 1
+  }
+}

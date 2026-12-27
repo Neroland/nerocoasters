@@ -1,0 +1,26 @@
+{
+  "title": "quest.nerocoasters.park_life.first_ride.title",
+  "description": "quest.nerocoasters.park_life.first_ride.desc",
+  "icon": "nerocoasters:steel_car",
+  "prerequisites": [
+    "nerocoasters:park_life/first_ride_built"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "nerocoasters:first_ride"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 100
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:steel_track",
+      "count": 32
+    }
+  ],
+  "scope": "player"
+}

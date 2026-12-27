@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PLP",
+    "CAC",
+    "IRI"
+  ],
+  "key": {
+    "P": "minecraft:piston",
+    "L": "minecraft:redstone_lamp",
+    "A": "#c:ingots/nero_alloy",
+    "C": "minecraft:copper_block",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "nerocoasters:drop_tower",
+    "count": 1
+  }
+}

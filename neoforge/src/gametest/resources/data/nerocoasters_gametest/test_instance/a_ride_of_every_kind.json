@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "nerocoasters_gametest:a_ride_of_every_kind",
+  "environment": "nerocoasters_gametest:alone",
+  "structure": "nerocoasters_gametest:ride_field",
+  "max_ticks": 6000
+}

@@ -1,0 +1,37 @@
+{
+  "title": "quest.nerocoasters.park_life.power_and_desk.title",
+  "description": "quest.nerocoasters.park_life.power_and_desk.desc",
+  "icon": "nerocoasters:control_desk",
+  "prerequisites": [
+    "nerocoasters:park_life/first_nodes"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:power_inlet",
+      "count": 1
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:ride_generator",
+      "count": 1
+    },
+    {
+      "type": "neroquests:craft_item",
+      "item": "nerocoasters:control_desk",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 75
+    },
+    {
+      "type": "neroquests:item",
+      "item": "nerocoasters:steel_support",
+      "count": 16
+    }
+  ],
+  "scope": "player"
+}

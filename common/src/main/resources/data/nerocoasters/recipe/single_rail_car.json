@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "AIA",
+    " N "
+  ],
+  "key": {
+    "A": "#c:ingots/nero_alloy",
+    "I": "minecraft:iron_ingot",
+    "W": "#minecraft:wool",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "nerocoasters:single_rail_car",
+    "count": 1
+  }
+}
