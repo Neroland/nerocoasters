@@ -19,7 +19,7 @@ ride until it is mended. A park stands around it: gates and tickets, ropes, a si
 operators, mob riders, blueprints and share codes (`command/ParkCorner` shows them all, in the gallery and the demo plot). Four flat rides (Carousel, Sky Wheel, Star Flyer, Drop Tower) need no track: one base block, a frame of Steel Supports set by the cart, and
 moving parts drawn by the client. `/nerocoasters gallery` builds a show ride and a small one of every family
 (`command/FamilyRow`), three with moving track (`command/MovingRow`) and the four flat rides (`command/FlatRow`), all shared with the demo plot, and plans another (`gallery build` sends the cart), `demo/NeroCoastersDemoModule` is the exhibit in Core's Nero
-Mods Demo world (`>=26.3` only) and `/nerocoasters privacy export` shows a player's own rows. Telemetry still has the placeholder DSN, so nothing is sent.
+Mods Demo world (`>=26.3` only) and `/nerocoasters privacy export` shows a player's own rows. Telemetry goes to the NeroCoasters Sentry project (EU).
 
 The rules of the ride code:
 
@@ -109,7 +109,7 @@ Common packages so far:
 | `platform` | `PlatformInfo` (loader facts), `NetworkPlatform` (per-loader payload send) and `Services` (resolved once during init) |
 | `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them), `RidePayloads` (clientbound: a ride's track, supports and broken blocks, then only the blocks laid or broken since, where its train is, forget a ride, a designer's plan and its test, the Builder Cart, a finished ride; no player in any of them), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
 | `config` | `NeroCoastersConfig` (Core `ConfigSchema`, file `config/nerocoasters.properties`; `telemetryEnabled`, and the server keys `builderBlocksPerSecond`, 1 to 40, `mostTrains` and `mostCars`, 1 to 8, `ticketsEnabled`, `maxTicketPrice` and `mobRiders`) |
-| `telemetry` | `NeroCoastersTelemetry` (opt-out Sentry, placeholder DSN), `SentryLogAppender`, `ForeignMixinFailure` |
+| `telemetry` | `NeroCoastersTelemetry` (opt-out Sentry, EU DSN), `SentryLogAppender`, `ForeignMixinFailure` |
 | `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse), `DeskMenu` (a Control Desk's readings as data slots and its buttons, with the Park tab), `PhotoBoothMenu` (the viewer's own photos), `GeneratorMenu` (fuel slot and energy), `ClickLimit` (12 actions a second), `DesignerData` (the designer screen's slot and button numbers), `Halves` (an int as two data slots). Every button is checked again on the server: who may run or edit, reach, rate |
 | `registry` | `ModBlocks`, `ModItems`, `ModBlockEntities`, `ModEntities`, `ModSounds`, `ModMenus`, `ModDataComponents` (a blueprint's plan and a photo; a tag below 1.20.5), `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`), all through Core's `RegistrationProvider` |
 | `design` | Pure Java: `Part` (the cards), `Elements` (a part and a size to nodes, and the size that fits a speed), `RidePlan`, `PlanCode` (a plan as a share code), `Presets` (the ready-made rides), `Supports` (where they stand), `PlanReport` and `Problem` (what a test found) |
@@ -205,8 +205,8 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
   same change as every later block, item or ride feature.
 - **Config through Core's `ConfigSchema`** (`config/nerocoasters.properties`).
 - **Opt-out Sentry telemetry** with no personal data. The DSN is a compile-time constant in
-  `NeroCoastersTelemetry`; it is still the placeholder, so the build sends nothing. Keep the placeholder guard so a fork
-  stays silent.
+  `NeroCoastersTelemetry`; it is the NeroCoasters project (EU ingest). Keep the placeholder guard so a fork that
+  blanks the DSN stays silent.
 - **`publish.yml` rules.** Direct-curl CurseForge upload with `max-parallel: 1` and the 4-attempt 5xx retry
   loop. The CurseForge project id is the `CURSEFORGE_PROJECT_ID` secret (not created yet). No automatic
   dependency-update workflow.
