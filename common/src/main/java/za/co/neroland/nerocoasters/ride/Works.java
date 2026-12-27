@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.design.Part;
 import za.co.neroland.nerocoasters.design.RidePlan;

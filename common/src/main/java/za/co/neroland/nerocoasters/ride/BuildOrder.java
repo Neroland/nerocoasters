@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;

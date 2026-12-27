@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.physics.Force;
 import za.co.neroland.nerocoasters.physics.Rating;

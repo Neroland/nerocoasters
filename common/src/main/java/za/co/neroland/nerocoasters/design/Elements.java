@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.track.Cell;
