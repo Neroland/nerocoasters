@@ -76,6 +76,7 @@ public final class RideHud {
     }
 
     public static void render(GuiGraphicsExtractor graphics) {
+        BoardingHud.render(graphics);
         Minecraft minecraft = Minecraft.getInstance();
         NeroNotifications.Corner corner = NeroNotifications.corner();
         if (corner != reserved) {

@@ -27,6 +27,7 @@ import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStatus;
@@ -279,6 +280,21 @@ public final class RideRun {
         return runner != null && runner.boarding(car);
     }
 
+    /** Every car of it that is in the world. */
+    List<CarEntity> cars() {
+        return runner == null ? List.of() : runner.cars();
+    }
+
+    /** What the riders of {@code car}, which stands in a station, wait for. */
+    Guide leaves(CarEntity car, boolean runs) {
+        return runner == null ? Guide.NONE : runner.leaves(car, runs);
+    }
+
+    /** About how many whole seconds until a train is in that a guest can leave with. */
+    int secondsAway() {
+        return runner == null ? 0 : (int) Math.ceil(runner.seconds());
+    }
+
     /** Its trains, for what watches the track; null while none run, and on a flat ride. */
     @Nullable RideTrains trains() {
         return runner instanceof RideTrains trains ? trains : null;
@@ -318,6 +334,27 @@ public final class RideRun {
 
     /** The block of track nearest to {@code at} and no further than {@code reach}; NaN when there is none. */
     double nearest(Vec at, double reach) {
+        return nearest(at, reach, false);
+    }
+
+    /** The same, of the track in its stations. */
+    double station(Vec at, double reach) {
+        return nearest(at, reach, true);
+    }
+
+    /** How far {@code at} is from a station, or from the edge of a flat ride; endless when that is over {@code reach}. */
+    double atStation(Vec at, double reach) {
+        Flat flat = ride.flat();
+        if (flat != null) {
+            Vec off = at.minus(flat.middle());
+            double away = Math.max(0, new Vec(off.x(), 0, off.z()).length() - flat.reach());
+            return away <= reach && Math.abs(off.y()) <= reach ? away : Double.MAX_VALUE;
+        }
+        double s = station(at, reach);
+        return Double.isNaN(s) || track == null ? Double.MAX_VALUE : track.path().position(s).minus(at).length();
+    }
+
+    private double nearest(Vec at, double reach, boolean stations) {
         if (track == null || at.x() < low.x() - reach || at.x() > high.x() + reach || at.y() < low.y() - reach
                 || at.y() > high.y() + reach || at.z() < low.z() - reach || at.z() > high.z() + reach) {
             return Double.NaN;
@@ -329,7 +366,7 @@ public final class RideRun {
         for (int i = 0; i < path.size(); i++) {
             Vec off = path.localOf(i).minus(local);
             double d = off.dot(off);
-            if (d <= best) {
+            if (d <= best && (!stations || path.sectionOf(i) == Section.STATION)) {
                 best = d;
                 found = i * path.step();
             }

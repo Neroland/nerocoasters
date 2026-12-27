@@ -44,6 +44,9 @@ public interface ClientSink {
     default void desk(RidePayloads.DeskInfo desk) {
     }
 
+    default void guide(RidePayloads.GuideSync guide) {
+    }
+
     default void music(RidePayloads.RideMusic music) {
     }
 

@@ -20,6 +20,7 @@ import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.progression.GuestCount;
 import za.co.neroland.nerocoasters.ride.Dispatch;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.TrainState;
@@ -33,9 +34,6 @@ final class FlatRun implements Runner {
 
     /** What must be stored before a ride that ran dry starts again. */
     private static final int ENOUGH = 2000;
-    /** Ticks between the first rider sitting down and the start; fewer once every seat is taken, or on a wheel. */
-    private static final int WAIT = 200;
-    private static final int WAIT_FULL = 60;
 
     private final ServerLevel level;
     private final Ride ride;
@@ -253,7 +251,7 @@ final class FlatRun implements Runner {
     private void turn() {
         boolean always = ride.dispatch() == Dispatch.NON_STOP || ride.dispatch() == Dispatch.TIMER;
         waited = aboard() > 0 ? waited + 1 : 0;
-        boolean wanted = owed > 0 || ride.open() && (always || waited >= WAIT_FULL) || carrying();
+        boolean wanted = owed > 0 || ride.open() && (always || waited >= Guide.WAIT_FULL) || carrying();
         if (!wanted) {
             if (!ride.open()) {
                 setDown();
@@ -316,7 +314,7 @@ final class FlatRun implements Runner {
         boolean goes = ride.open() && (when == Dispatch.NON_STOP || when == Dispatch.TIMER
                 || when == Dispatch.WITH_RIDERS && riders > 0 || when == Dispatch.WHEN_FULL && full);
         waited = goes ? waited + 1 : 0;
-        if (waited >= (when == Dispatch.TIMER ? ride.park().every() * 20 : full ? WAIT_FULL : WAIT)) {
+        if (waited >= (when == Dispatch.TIMER ? ride.park().every() * 20 : full ? Guide.WAIT_FULL : Guide.WAIT)) {
             depart(false);
         }
     }
@@ -454,6 +452,19 @@ final class FlatRun implements Runner {
             }
         }
         return there;
+    }
+
+    @Override
+    public List<CarEntity> cars() {
+        return cars(0);
+    }
+
+    @Override
+    public Guide leaves(CarEntity car, boolean runs) {
+        // A wheel turns for whoever is on it, whatever its other rules are.
+        return flows ? Guide.leaves(Dispatch.WITH_RIDERS, waited, true, 0, true, runs)
+                : Guide.leaves(ride.dispatch(), waited, aboard() >= flat.guests(), ride.park().every(), true,
+                        runs);
     }
 
     @Override

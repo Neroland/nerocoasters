@@ -19,9 +19,11 @@ import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.music.Music;
 import za.co.neroland.nerocoasters.music.Song;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.Support;
@@ -577,6 +579,28 @@ public final class RidePayloads {
 
         @Override
         public Type<SpeakerSong> type() {
+            return TYPE;
+        }
+    }
+
+    /** What the player can do at the station they stand or sit in. */
+    public record GuideSync(Guide guide) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<GuideSync> TYPE = payloadType("guide");
+        public static final StreamCodec<FriendlyByteBuf, GuideSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            Guide guide = p.guide;
+            b.writeByte(guide.state().ordinal());
+            b.writeVarInt(guide.price());
+            b.writeVarInt(guide.seconds());
+            b.writeByte(guide.status().ordinal());
+            b.writeBoolean(guide.seated());
+            b.writeBoolean(guide.flat());
+            b.writeBoolean(guide.runs());
+        }, b -> new GuideSync(new Guide(Guide.State.byNumber(b.readByte()), b.readVarInt(), b.readVarInt(),
+                RideStatus.byNumber(b.readByte()), b.readBoolean(), b.readBoolean(), b.readBoolean())));
+
+        @Override
+        public Type<GuideSync> type() {
             return TYPE;
         }
     }

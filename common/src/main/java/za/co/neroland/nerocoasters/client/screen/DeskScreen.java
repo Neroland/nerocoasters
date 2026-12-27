@@ -22,6 +22,7 @@ import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.menu.DeskTrains;
 import za.co.neroland.nerocoasters.menu.Names;
 import za.co.neroland.nerocoasters.ride.Dispatch;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.RideTrack;
@@ -428,7 +429,7 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
             return;
         }
         String key = !ride ? "nerocoasters.desk.no_ride"
-                : (menu.flat() ? "nerocoasters.flat.status." : "nerocoasters.status.") + status().id();
+                : Guide.key(status(), menu.flat());
         String hint = ride ? key + ".hint" : "nerocoasters.flat.desk.no_ride.hint";
         Flat.text(graphics, font, Component.translatable(key, RidePower.REACH).getString(), PAD + 9, STATUS_Y + 4, INNER - 14,
                 color(), 1.4F, Flat.Align.LEFT);

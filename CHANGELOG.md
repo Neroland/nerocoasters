@@ -22,6 +22,10 @@ newer. Links with the other Nero mods are optional.
   heading, pitch and lean, far enough for loops, and the ride leans into its curves by itself.
 - **Steel Cars.** Use one on a station to add a car, up to eight to a train. A car seats four, and the lap bars stay
   down until the train is back.
+- **Easy to get on.** At a station your screen shows what to press, what a seat costs and when the ride starts, and green
+  arrows point at the free seats. Use a car, or the track of the station, to sit down. When the ride does not run it says
+  why. The setting Boarding help turns this off.
+- **Solid rides.** Track, supports and standing trains are solid, and a moving train pushes players and mobs aside.
 - **Three ways to send a train:** with riders, by hand or non-stop.
 - **Power Inlet and Ride Generator.** A ride runs on Neroland energy from an inlet within 16 blocks of its station.
   The generator burns furnace fuel. Without power the lift, the brakes and the station hold the train.

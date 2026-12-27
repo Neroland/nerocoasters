@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.server.TrackWork;
@@ -53,9 +54,59 @@ public final class FirstRideClientGameTest implements FabricClientGameTest {
             world.getServer().runOnServer(server -> TrackWork.buildShow(level(server), loop(), 3));
             context.waitTicks(200);
             context.takeScreenshot("ride_built");
+            getOn(context, world);
             lap(context, world, CameraType.FIRST_PERSON, "first");
             lap(context, world, CameraType.THIRD_PERSON_BACK, "third");
         }
+    }
+
+    /** Walks into the standing train, which stops the player, and gets on and off with the keys the screen names. */
+    private static void getOn(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("fill -6 -60 -4 22 -60 3 stone");
+        world.getServer().runOnServer(server -> send(server, Dispatch.WITH_RIDERS));
+        context.waitFor(mc -> !mc.level.getEntitiesOfClass(CarEntity.class, mc.player.getBoundingBox().inflate(30),
+                car -> !car.locked()).isEmpty(), LAP);
+        context.waitTicks(40);
+        double x = context.computeOnClient(mc -> mc.level.getEntitiesOfClass(CarEntity.class,
+                mc.player.getBoundingBox().inflate(60)).get(0).getBoundingBox().getCenter().x);
+        world.getServer().runCommand("gamemode survival @a");
+        world.getServer().runCommand("execute as @a run tp @s " + x + " -59 -2 0 5");
+        // Until the chat has faded.
+        context.waitTicks(230);
+        context.takeScreenshot("ride_get_on");
+        context.getInput().holdKeyFor(options -> options.keyUp, 40);
+        context.runOnClient(mc -> {
+            // The middle of the track is at 4.5.
+            if (mc.player.getZ() > 3.6 || mc.player.getY() > -58.5) {
+                throw new AssertionError("the train did not stop the player: " + mc.player.position() + " "
+                        + mc.level.getEntitiesOfClass(CarEntity.class, mc.player.getBoundingBox().inflate(3)).stream()
+                                .map(CarEntity::getBoundingBox).toList());
+            }
+        });
+        context.takeScreenshot("ride_blocked");
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(30);
+        context.takeScreenshot("ride_seated");
+        context.runOnClient(mc -> {
+            if (!(mc.player.getVehicle() instanceof CarEntity)) {
+                throw new AssertionError("a click on the train takes no seat");
+            }
+        });
+        context.getInput().holdKeyFor(options -> options.keyShift, 5);
+        context.waitTicks(20);
+        context.takeScreenshot("ride_got_off");
+        context.runOnClient(mc -> {
+            if (mc.player.isPassenger()) {
+                throw new AssertionError("sneaking does not get the player off");
+            }
+        });
+        world.getServer().runCommand("gamemode creative @a");
+        world.getServer().runOnServer(server -> send(server, Dispatch.NON_STOP));
+    }
+
+    private static void send(MinecraftServer server, Dispatch when) {
+        RideStore store = RideStore.get(level(server));
+        store.setDispatch(store.rides().iterator().next(), when);
     }
 
     private static void lap(ClientGameTestContext context, TestSingleplayerContext world, CameraType camera,

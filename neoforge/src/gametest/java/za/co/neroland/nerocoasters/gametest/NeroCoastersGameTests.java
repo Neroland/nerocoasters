@@ -53,6 +53,7 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("a_launch_waits_for_power", () -> TrainTests::aLaunchWaitsForPower);
         FUNCTIONS.register("a_train_is_stored_and_comes_back", () -> TrainTests::aTrainIsStoredAndComesBack);
         FUNCTIONS.register("tickets_and_gates", () -> ParkTests::ticketsAndGates);
+        FUNCTIONS.register("solid_and_easy_to_board", () -> ParkTests::solidAndEasyToBoard);
         FUNCTIONS.register("sensor_camera_and_sign", () -> ParkTests::sensorCameraAndSign);
         FUNCTIONS.register("a_photo_is_paid_for", () -> ParkTests::paidPhoto);
         FUNCTIONS.register("a_weak_world_makes_a_slow_lap", () -> TrainTests::weakWorld);

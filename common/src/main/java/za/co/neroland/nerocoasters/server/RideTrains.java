@@ -18,6 +18,7 @@ import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.progression.GuestCount;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Dispatch;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
@@ -45,9 +46,6 @@ final class RideTrains implements Runner {
     private static final int MOST_NEEDED = 30_000;
     /** How fast a launch speeds a train up at least, in blocks a second each second. */
     private static final double LAUNCHING = 12;
-    /** Ticks between the first rider sitting down and the train leaving; fewer once every seat is taken. */
-    static final int WAIT = 200;
-    private static final int WAIT_FULL = 60;
     private static final int STALL_RETURN = 200;
 
     /** One train as the world has it. */
@@ -306,7 +304,7 @@ final class RideTrains implements Runner {
                 continue;
             }
             int riders = crew.aboard();
-            boolean full = riders >= crew.cars.size() * ride.livery().family().seats().size();
+            boolean full = full(crew);
             Dispatch when = ride.dispatch();
             boolean goes = ride.open() && (when == Dispatch.NON_STOP || when == Dispatch.TIMER
                     || when == Dispatch.WITH_RIDERS && riders > 0 || when == Dispatch.WHEN_FULL && full && riders > 0);
@@ -319,7 +317,7 @@ final class RideTrains implements Runner {
                 }
                 continue;
             }
-            if (crew.waited >= WAIT || crew.waited >= WAIT_FULL && (full || pressed && riders == 0)) {
+            if (crew.waited >= Guide.WAIT || crew.waited >= Guide.WAIT_FULL && (full || pressed && riders == 0)) {
                 depart(crew, pressed);
             }
         }
@@ -539,6 +537,23 @@ final class RideTrains implements Runner {
     @Override
     public List<CarEntity> cars(int number) {
         return crews.get(number).cars;
+    }
+
+    @Override
+    public List<CarEntity> cars() {
+        List<CarEntity> all = new ArrayList<>();
+        crews.forEach(crew -> all.addAll(crew.cars));
+        return all;
+    }
+
+    private boolean full(Crew crew) {
+        return crew.aboard() >= crew.cars.size() * ride.livery().family().seats().size();
+    }
+
+    @Override
+    public Guide leaves(CarEntity car, boolean runs) {
+        Crew crew = crews.get(car.train());
+        return Guide.leaves(ride.dispatch(), crew.waited, full(crew), ride.park().every(), false, runs);
     }
 
     /** About how many seconds until the next train can leave with a guest. */

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerolandcore.economy.Currency;
@@ -44,10 +46,13 @@ import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Photo;
+import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.TrainState;
+import za.co.neroland.nerocoasters.server.Boarding;
 import za.co.neroland.nerocoasters.server.PhotoBook;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
@@ -168,6 +173,71 @@ final class ParkTests {
             built.board();
             built.check(bank.balances.get(built.player.getUUID()) == PRICE, "the owner rides for free");
         }).start();
+    }
+
+    /** Track, supports and a standing train stop who walks; a click on the station finds a seat; sneaking gets off. */
+    static void solidAndEasyToBoard(GameTestHelper helper) {
+        BuiltRide built = new BuiltRide(helper);
+        ServerPlayer guest = helper.makeMockServerPlayerInLevel();
+        guest.setGameMode(GameType.SURVIVAL);
+        BlockPos node = Ride.at(built.plan.get(0));
+        BlockPos pillar = built.origin.offset(4, 1, 12);
+        new Steps(helper, () -> {
+            helper.getLevel().getServer().getPlayerList().remove(guest);
+            built.clear();
+        }).now(built::layTrack).now(built::placeMachines).now(() -> {
+            for (BlockPos at : BlockPos.betweenClosed(built.origin, built.origin.offset(20, 3, 7))) {
+                BlockState state = built.level.getBlockState(at);
+                built.check(!ModBlocks.isTrack(state) || !state.getCollisionShape(built.level, at).isEmpty(),
+                        "somebody can walk through the track at " + at);
+            }
+            built.level.setBlockAndUpdate(pillar, ModBlocks.STEEL_SUPPORT.get().defaultBlockState());
+            built.check(!built.level.getBlockState(pillar).getCollisionShape(built.level, pillar).isEmpty(),
+                    "somebody can walk through a support");
+            guest.snapTo(built.origin.getX() + 10.5, built.origin.getY() + 1, built.origin.getZ() + 8.5, 180, 0);
+        }).then(() -> built.run() != null && built.run().track() != null).now(() -> {
+            built.check(guide(guest).state() == Guide.State.TROUBLE && guide(guest).status() == RideStatus.NO_CARS
+                    && !guide(guest).runs(), "a guest hears why nothing runs: " + guide(guest));
+        }).then(built::addCars).then(() -> built.run().ready() && built.run().energy() > 2000).now(() -> {
+            platform(built);
+            AABB car = built.car().getBoundingBox();
+            built.check(!built.level.noCollision(guest, new AABB(car.getCenter(), car.getCenter()).inflate(0.2)),
+                    "somebody can walk through a standing train");
+            Vec3 from = new Vec3(car.getCenter().x, built.origin.getY() + 1, car.maxZ + 1.2);
+            guest.snapTo(from.x, from.y, from.z, 180, 0);
+            guest.move(MoverType.SELF, new Vec3(0, 0, -4));
+            built.check(guest.getZ() > car.getCenter().z, "the train did not stop the guest");
+            built.check(guide(guest).state() == Guide.State.GET_ON && !guide(guest).seated(),
+                    "the guest is told to get on: " + guide(guest));
+            built.use(guest, node);
+            built.check(guest.getVehicle() instanceof CarEntity, "a click on the station finds a seat");
+            built.check(guide(guest).state() == Guide.State.LEAVES && guide(guest).seconds() > 0
+                    && guide(guest).seated(), "the guest is told when it leaves: " + guide(guest));
+            guest.stopRiding();
+            built.check(built.level.noBlockCollision(guest, guest.getBoundingBox()), "the guest is set down in the open");
+            built.check(guest.getZ() > built.origin.getZ() || guest.onGround(), "the guest left the ride");
+            RideStore.get(built.level).setOpen(built.ride(), false);
+            built.check(guide(guest).status() == RideStatus.CLOSED, "a closed ride says so: " + guide(guest));
+            built.use(guest, node);
+            built.check(!guest.isPassenger(), "nobody sits down on a closed ride");
+            built.use(built.player, node);
+            built.check(!built.player.isPassenger(), "whoever built it gets the settings of the node");
+            built.player.closeContainer();
+            RideStore.get(built.level).setOpen(built.ride(), true);
+            built.board();
+            built.check(built.run().send(), "the train did not leave");
+        }).then(() -> !built.run().boarding(built.car())).now(() -> {
+            Guide away = guide(guest);
+            built.check(away.state() == Guide.State.BACK, "the guest is told when it is back: " + away);
+            built.use(guest, node);
+            built.check(!guest.isPassenger(), "nobody gets on a train that is away");
+            guest.snapTo(built.origin.getX() + 10.5, built.origin.getY() + 1, built.origin.getZ() + 40.5, 180, 0);
+            built.check(guide(guest).state() == Guide.State.NONE, "far from the station nothing is said");
+        }).start();
+    }
+
+    private static Guide guide(ServerPlayer guest) {
+        return Boarding.guide(guest);
     }
 
     /** A passing train switches the sensor and sets off the camera, and its rider gets one photo. */

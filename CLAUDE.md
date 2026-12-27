@@ -52,6 +52,10 @@ The rules of the ride code:
   repairs; `mayEdit` (no operators) covers the track, the designer, the operator list and taking a ride down.
 - **The park finds its ride by itself.** Every park block serves the nearest ride within 32 blocks, a Track Sensor and a Ride
   Camera the nearest track within 6. A sensor has its own signal strength, 1 to 15. `FACING` of gates, sign and booth looks at the guests, of sensor and camera at the track; effects face six ways.
+- **Getting on.** Every way on goes through `server/Boarding`: a click on a car, on station track or, for guests, on a station's node. It also
+  tells whoever is at a station or seated there what they can do (`ride.Guide`, only to them, only on a change), which `client/BoardingHud` shows.
+- **Solid.** Track and supports have collision. A car is solid only while it stands along the grid (`CarEntity.solid`), because its box is upright; otherwise
+  `SeatPlaces.aside` pushes: mobs on the server, the player on their own client. Nobody is set down on track.
 - **Tickets and photos are session memory** (`server/Tickets`, `server/PhotoBook`), never saved, logged or shown to anybody else. The price is
   shown before a ticket is taken, and it is paid only when the train leaves with its holder aboard, through Core's
   `CurrencyApi`. Never find out who pays by who stands nearest. A `ride.Photo` has a name only when its rider asked for it.
@@ -151,7 +155,7 @@ Common packages so far:
 | `map` | `NeroCoastersMapLayers` over `NeroCoastersMapSource`, `TrackLine` (a track from above with few points) |
 | `link` | The NeroLink module, schema 1: `RideLinkModule`, `RideLinkSnapshots` (`rides`), `RideLinkActions` (`open`, `close`), `RideLinkEvents` |
 | `compat` | Small stand-ins for vanilla helpers that older Minecraft lines lack; `MusicDisk` and `nerospace` (above) |
-| `client` | Client only: `CoasterClient` (the sink, screens, the client tick), `ClientRides`, `ClientRide` and `ClientTrain` (the rides sent, each train and moving piece carried on between syncs), `RideRenderer` (track and trains), `RideCamera` (the rider's view follows the car; whoever sits down looks ahead), `RideView`, `RideSounds`, `RideHud` (the rider's panel), `RideKeys`, `RideSettings` (comfort settings, `config/nerocoasters-client.properties`, never sent; opened by the mod list, a key or `/nerocoasters-client settings`, never a client root `nerocoasters`) |
+| `client` | Client only: `CoasterClient` (the sink, screens, the client tick), `ClientRides`, `ClientRide` and `ClientTrain` (the rides sent, each train and moving piece carried on between syncs), `RideRenderer` (track and trains), `RideCamera` (the rider's view follows the car; whoever sits down looks ahead), `RideView`, `RideSounds`, `RideHud` (the rider's panel), `BoardingHud` (what to press at a station), `RideKeys`, `RideSettings` (comfort settings, `config/nerocoasters-client.properties`, never sent; opened by the mod list, a key or `/nerocoasters-client settings`, never a client root `nerocoasters`) |
 | `client.mesh` | Pure geometry: `TrackMesh` / `TrackModel` (rails, spine and ties by section), `CarMesh`, `Mesh`, `Skin` (texture places), `ViewCone` (culling) |
 | `client.screen` | `PanelScreen` (the flat base) with `NodeScreen`, `DeskScreen` and its pages, `GeneratorScreen`; `Flat` and `TextFit` helpers |
 | `mixin` | `EntityMixin` (a guest on a ride never suffocates in a block their seat passes), `PlayerMixin` (the lap bar: no sneaking out of a moving train), `PlayerListMixin` (a rider who leaves the server gets off at the station first); `mixin.client`: `CameraMixin` and `GameRendererMixin` (the rider's view), `LevelRendererMixin` (draws the rides), `LivingEntityRendererMixin` and `LivingEntityRenderStateMixin` (riders lean and turn over with their car) |

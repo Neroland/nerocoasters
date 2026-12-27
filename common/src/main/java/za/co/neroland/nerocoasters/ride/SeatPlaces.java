@@ -2,6 +2,8 @@ package za.co.neroland.nerocoasters.ride;
 
 import java.util.List;
 
+import org.jetbrains.annotations.Nullable;
+
 import za.co.neroland.nerocoasters.ride.Family.Seat;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -17,6 +19,12 @@ public interface SeatPlaces {
     double HEAD = 1.2;
     double SHINS = 0.5;
     double SIDES = 0.4;
+    /** Half the length of a row of seats. */
+    double LEGS = 0.6;
+    /** The least of a direction along an axis that counts as straight along it. */
+    double STRAIGHT = 0.995;
+    /** How level the side of a car has to be for somebody to be pushed there. */
+    double LEVEL = 0.3;
 
     /** The point of a car at {@code s} that its seats are measured from. */
     Vec position(double s);
@@ -77,6 +85,57 @@ public interface SeatPlaces {
         Vec along = along(s).turned(up, Math.toRadians(twist(s)));
         return position(s).plus(along.times(at.ahead())).plus(up.times(at.up() + lift(s, seat)))
                 .plus(up.cross(along).times(at.aside()));
+    }
+
+    /** Where the front row of a car at {@code s} is, with the seats turned as they are. */
+    private Vec front(double s) {
+        return along(s).turned(up(s), Math.toRadians(twist(s)));
+    }
+
+    /** Whether a car at {@code s} stands upright along the grid, so that {@link #bounds} fits it closely. */
+    default boolean square(double s) {
+        Vec front = front(s);
+        return up(s).y() > STRAIGHT && Math.max(Math.abs(front.x()), Math.abs(front.z())) > STRAIGHT;
+    }
+
+    /**
+     * How far somebody whose feet are at {@code feet} has to step aside, level, to be clear of a car at {@code s};
+     * null when they are not in its way.
+     */
+    default @Nullable Vec aside(double s, Vec feet, double width, double height) {
+        Vec up = up(s);
+        Vec front = front(s);
+        Vec side = up.cross(front);
+        double before = -Double.MAX_VALUE;
+        double behind = Double.MAX_VALUE;
+        double left = -Double.MAX_VALUE;
+        double right = Double.MAX_VALUE;
+        double top = -Double.MAX_VALUE;
+        double bottom = Double.MAX_VALUE;
+        for (int i = 0; i < seats(); i++) {
+            Seat seat = seat(i);
+            before = Math.max(before, seat.ahead() + LEGS);
+            behind = Math.min(behind, seat.ahead() - LEGS);
+            left = Math.max(left, seat.aside() + SIDES);
+            right = Math.min(right, seat.aside() - SIDES);
+            top = Math.max(top, seat.up() + HEAD);
+            bottom = Math.min(bottom, seat.up() - SHINS);
+        }
+        Vec off = feet.plus(Vec.UP.times(height / 2)).minus(position(s));
+        double tall = height / 2 * Math.abs(up.y()) + width / 2 * (1 - Math.abs(up.y()));
+        double ahead = off.dot(front);
+        double raised = off.dot(up);
+        double beside = off.dot(side);
+        if (ahead > before + width / 2 || ahead < behind - width / 2 || raised > top + tall || raised < bottom - tall
+                || beside > left + width / 2 || beside < right - width / 2) {
+            return null;
+        }
+        Vec level = new Vec(side.x(), 0, side.z());
+        if (level.length() < LEVEL) {
+            return null;
+        }
+        double way = beside >= (left + right) / 2 ? left + width / 2 - beside : right - width / 2 - beside;
+        return level.unit().times(way);
     }
 
     /** The lowest and the highest corner of an upright box around everybody in a car at {@code s}, seats taken or not. */
