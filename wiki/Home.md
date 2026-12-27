@@ -4,7 +4,7 @@
 
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on Neroland Core.
 
-**Current version: 0.1.0-beta.1.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
+**Current version: 1.0.0.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
 build it from your materials. Give it power, take the front seat, and open a park around it with a Sky Wheel, a Drop Tower and more.
 
 ![A train of lime cars leaving the station](images/first-ride-train.jpg)

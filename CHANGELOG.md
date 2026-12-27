@@ -6,6 +6,22 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
+The first full release: everything from 0.1.0-beta.1, polished.
+
+### Changed
+
+- **Rides are quicker to draw.** The parts of the track and the trains that face away from you are skipped. A big coaster, or a park
+  full of them, takes about a third less of your computer's time for each picture, and looks the same.
+
+### Fixed
+
+- **Your ride is safe from other players.** Only the owner, and server operators, can break its nodes, track and supports, its Ride
+  Designer and the base of a flat ride. Before, anybody could dig them up.
+- The Ride Designer said the size of a Launch is a speed and the size of a Turntable an angle. Both are lengths, and it now says so.
+- The wiki and the privacy notice name every button, number and exported detail as they are in the game.
+
 ## [0.1.0-beta.1] - 2026-12-27
 
 The first release of NeroCoasters, for Minecraft 1.20 to 26.4.1 on NeoForge, Forge and Fabric. It needs Neroland Core 1.39.0 or
