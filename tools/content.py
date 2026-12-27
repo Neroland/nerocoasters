@@ -32,7 +32,13 @@ BLOCKS = {
     "confetti_cannon": "confetti_cannon",
     "show_light": "show_light",
     "ride_speaker": "ride_speaker",
+    "sky_wheel": "sky_wheel",
+    "drop_tower": "drop_tower",
+    "star_flyer": "star_flyer",
+    "carousel": "carousel",
 }
+# The bases of the rides without a track.
+FLATS = ("sky_wheel", "drop_tower", "star_flyer", "carousel")
 # Items that are not a block's item.
 ITEMS = ["track_wrench", "timber_track", "steel_track", "alloy_track", "starsteel_track", "mine_train_car", "timber_car",
          "steel_car", "spinner_car", "inverted_car", "wing_car", "single_rail_car", "mag_car", "builder_cart",
@@ -45,7 +51,7 @@ ITEM_ORDER = ["track_wrench", "track_node", "timber_track", "steel_track", "allo
               "inverted_car", "wing_car", "single_rail_car", "mag_car", "ride_designer", "builder_cart", "control_desk",
               "power_inlet", "ride_generator", "entrance_gate", "exit_gate", "queue_fence", "ride_sign", "track_sensor",
               "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker",
-              "ride_blueprint", "ride_photo"]
+              "carousel", "sky_wheel", "star_flyer", "drop_tower", "ride_blueprint", "ride_photo"]
 
 SIDES = ("north", "south", "west", "east")
 ALL = SIDES + ("up", "down")
@@ -599,6 +605,202 @@ def ride_speaker(powered):
     ], front="ride_speaker_front", side="ride_speaker_side", cone="ride_speaker_cone_on" if powered else "ride_speaker_cone")
 
 
+# ---- The bases of the flat rides ----------------------------------------------------------------------------------
+
+# Swatches of the sheet ``flat_parts``: four small screens, then the colours of the miniatures.
+SCREENS = {"sky_wheel": (0, 0, 8, 4), "drop_tower": (8, 0, 8, 4), "star_flyer": (0, 4, 8, 4), "carousel": (8, 4, 8, 4)}
+RED, CREAM, GOLD, TEAL = (0, 8, 4, 2), (4, 8, 4, 2), (8, 8, 4, 2), (12, 8, 4, 2)
+ORANGE, PURPLE, BLUE, BULBS = (0, 10, 4, 2), (4, 10, 4, 2), (8, 10, 4, 2), (12, 10, 4, 2)
+COPPER_FIN = (14, 12, 2, 4)
+KEYS, MIRROR, GLASS_PANE, CHAIN = (0, 12, 6, 2), (6, 12, 4, 4), (10, 12, 4, 2), (10, 14, 2, 2)
+BUTTON, WHITE = (0, 14, 2, 2), (2, 14, 4, 2)
+LECTERN = (-22.5, (8, 5, 1))
+
+
+def flat_swatch(swatch, wide=None, high=None):
+    u, v, w, h = swatch
+    return ("bits", [u, v, u + min(w, wide or w), v + min(h, high or h)])
+
+
+def flat_bit(frm, to, swatch, rotation=None, shade=True, faces=ALL):
+    """A small part of a miniature in one colour."""
+    size = [abs(b - a) for a, b in zip(frm, to)]
+    return box(frm, to, {name: flat_swatch(swatch, max(0.5, size[2] if name in ("west", "east") else size[0]),
+                                           max(0.5, size[2] if name in ("up", "down") else size[1]))
+                         for name in faces}, rotation, shade)
+
+
+def flat_base(name, miniature, **textures):
+    """The motor housing with its lectern towards the guests, and a small copy of the ride on top."""
+    return park([
+        box((0, 0, 0), (16, 1, 16), {SIDES: cut(DARK_EDGE, 16, 1), ("up", "down"): "body"}),
+        box((0.5, 1, 0.5), (15.5, 4, 15.5), {"north": ("side", [0, 0, 16, 3]), "south": ("side", [0, 4, 16, 7]),
+                                            ("west", "east"): ("side", [0, 8, 16, 11])}),
+        box((0, 4, 0), (16, 5, 16), {SIDES: cut(LIME, 16, 1), "up": "deck", "down": "body"}),
+        # the lectern: a sloped desk with a screen that shows the ride, keys and the start button
+        box((3.5, 5, 1.5), (12.5, 6, 4), {("south", "west", "east"): cut(DARK_EDGE, 9, 1)}),
+        box((3, 5, 0.75), (13, 6.25, 5), {"up": "body", "down": "body", SIDES: cut(STEEL_EDGE, 10, 1)}, LECTERN),
+        box((3.5, 6.25, 1.75), (9.5, 6.5, 4.75), {"up": flat_swatch(SCREENS[name]), SIDES: cut(RUBBER, 6, 0.25)}, LECTERN,
+            shade=False),
+        box((10, 6.25, 3.25), (12.5, 6.75, 4.5), {"up": flat_swatch(KEYS), SIDES: flat_swatch(KEYS, 2.5, 0.5)}, LECTERN),
+        box((10.25, 6.25, 1.25), (12.25, 7, 2.75), {ALL: flat_swatch(BUTTON)}, LECTERN, shade=False),
+        *miniature,
+    ], bits="flat_parts", side="flat_side", deck="flat_deck", **textures)
+
+
+def sky_wheel():
+    """Two rims on a hub between two pairs of slanting legs, and eight cabins in their own colours."""
+    y, z, r = 10.5, 10.5, 4.75
+    hub = (8, y, z)
+    out = []
+    for i, near in enumerate((z - 1.75, z + 1.25)):
+        far = near + 0.5
+        half = r * 0.4142
+        for angle in (0, 45, -45):
+            turn = (angle, hub, "z") if angle else None
+            for low, high in ((r - 0.6, r), (-r, 0.6 - r)):
+                out.append(flat_bit((8 - half, y + low, near), (8 + half, y + high, far), WHITE, turn))
+        for low, high in ((r - 0.6, r), (-r, 0.6 - r)):
+            out.append(flat_bit((8 + low, y - half, near), (8 + high, y + half, far), WHITE))
+        spoke = 0.25
+        for n, (wide, high) in enumerate(((r - 0.5, spoke), (spoke, r - 0.5))):
+            for angle in (0, 45):
+                inset = 0.1 + 0.02 * (2 * n + (angle > 0))
+                out.append(box((8 - wide, y - high, near + inset), (8 + wide, y + high, far - inset),
+                               {ALL: flat_swatch(GOLD, 4, 1)}, (angle, hub, "z") if angle else None))
+        # the legs of this side, outside the rim
+        leg = near - 0.75 if i == 0 else far
+        for angle in (22.5, -22.5):
+            out.append(box((7.4, 4.4, leg + 0.01 * angle / 22.5), (8.6, y + 0.4, leg + 0.75 + 0.01 * angle / 22.5),
+                           {ALL: "steel"}, (angle, hub, "z")))
+    out.append(box((7, y - 1, z - 2.75), (9, y + 1, z + 2.75), {("north", "south"): flat_swatch(BUTTON),
+                                                              ("west", "east", "up", "down"): "steel"}, shade=False))
+    # the cabins hang between the rims, upright
+    colours = (RED, ORANGE, GOLD, TEAL, BLUE, PURPLE, RED, TEAL)
+    across = r - 0.2
+    slant = across * 0.7071
+    places = ((0, across), (slant, slant), (across, 0), (slant, -slant), (0, -across), (-slant, -slant), (-across, 0),
+              (-slant, slant))
+    for colour, (dx, dy) in zip(colours, places):
+        cx, cy = 8 + dx, y + dy - 0.3
+        out += [flat_bit((cx - 0.9, cy - 1, z - 1.2), (cx + 0.9, cy, z + 1.2), colour),
+                flat_bit((cx - 0.75, cy, z - 1.05), (cx + 0.75, cy + 0.6, z + 1.05), GLASS_PANE, faces=SIDES),
+                flat_bit((cx - 0.95, cy + 0.6, z - 1.25), (cx + 0.95, cy + 1, z + 1.25), CREAM)]
+    return flat_base("sky_wheel", out)
+
+
+def drop_tower():
+    """A lattice mast with a beacon, and a carriage with a row of seats on each side."""
+    x, z = 8, 10.25
+    out = [box((x - 2.75, 5, z - 2.75), (x + 2.75, 6, z + 2.75), {SIDES: cut(HAZARD, 5, 1), "up": "body"})]
+    out += [box((x + dx, 6, z + dz), (x + dx + 1, 17, z + dz + 1), {SIDES: "steel"})
+            for dx in (-1.75, 0.75) for dz in (-1.75, 0.75)]
+    out.append(box((x - 1.25, 6, z - 1.25), (x + 1.25, 17, z + 1.25), {SIDES: ("mast", [0, 0, 2.5, 11])}))
+    # the magnet fins that catch the carriage
+    for dx, dz in ((-2.5, -0.25), (2, -0.25), (-0.25, -2.5), (-0.25, 2)):
+        out.append(flat_bit((x + dx, 6, z + dz), (x + dx + 0.5, 8.5, z + dz + 0.5), COPPER_FIN))
+    # the carriage: its collar, a bench, a back and a shoulder bar on each side
+    out.append(box((x - 2.25, 9.5, z - 2.25), (x + 2.25, 12, z + 2.25), {SIDES: ("mast", [12, 0, 16, 2.5]),
+                                                                      ("up", "down"): "body"}))
+    out.append(box((x - 2.5, 12, z - 2.5), (x + 2.5, 12.6, z + 2.5), {SIDES: cut(LAMP_ON, 4, 0.6), ("up", "down"): "body"},
+                   shade=False))
+    for side in range(4):
+        for i in range(3):
+            along = (i - 1) * 1.55
+            for (low, high, a, b, half), colour in (((9, 9.5, 2.25, 4, 0.6), ORANGE), ((9.5, 11.75, 2.25, 2.9, 0.6), RED),
+                                                    ((10.5, 11.25, 2.9, 3.6, 0.35), GOLD)):
+                sign = 1 if side % 2 else -1
+                near, far = sorted((sign * a, sign * b))
+                if side < 2:
+                    f, t = (x + along - half, low, z + near), (x + along + half, high, z + far)
+                else:
+                    f, t = (x + near, low, z + along - half), (x + far, high, z + along + half)
+                out.append(flat_bit(f, t, colour))
+    # the head: pulleys and the beacon
+    out += [box((x - 2, 16.5, z - 2), (x + 2, 17.5, z + 2), {SIDES: cut(HAZARD, 4, 1), ("up", "down"): "body"}),
+            box((x - 0.75, 17.5, z - 0.75), (x + 0.75, 19, z + 0.75), {ALL: cut(STOP_ON, 2, 2)}, shade=False)]
+    return flat_base("drop_tower", out, mast="drop_tower_mast")
+
+
+def star_flyer():
+    """A slim mast with a lit crown, and pairs of chairs that fly out on their chains."""
+    x, z = 8, 9.75
+    out = [box((x - 2, 5, z - 2), (x + 2, 6, z + 2), {SIDES: cut(DARK_EDGE, 4, 1), "up": "body"}),
+           box((x - 1, 6, z - 1), (x + 1, 15, z + 1), {SIDES: ("mast", [4, 0, 6, 9])}),
+           # the head and its arms
+           box((x - 1.75, 12, z - 1.75), (x + 1.75, 13.75, z + 1.75), {SIDES: ("mast", [8, 0, 11.5, 1.75]),
+                                                                    ("up", "down"): "body"}, shade=False),
+           flat_bit((x - 3.25, 13, z - 1.9), (x + 3.25, 13.5, z + 1.9), PURPLE),
+           flat_bit((x - 1.9, 12.98, z - 3.25), (x + 1.9, 13.48, z + 3.25), PURPLE),
+           # the star on top, eight points of two squares
+           box((x - 1.6, 14.75, z - 1.6), (x + 1.6, 15.4, z + 1.6), {ALL: flat_swatch(BULBS, 3, 1)}, shade=False),
+           box((x - 1.6, 14.74, z - 1.6), (x + 1.6, 15.39, z + 1.6), {ALL: flat_swatch(BULBS, 3, 1)}, (45, (x, 15, z), "y"),
+               shade=False),
+           box((x - 0.5, 15.4, z - 0.5), (x + 0.5, 17, z + 0.5), {ALL: cut(LAMP_ON, 1, 1)}, shade=False)]
+    long = 4.75
+    seats = iter((RED, TEAL, GOLD, BLUE, ORANGE, PURPLE, TEAL, RED))
+    for axis, sign in (("z", 1), ("z", -1), ("x", 1), ("x", -1)):
+        for along in (-1.4, 1.4):
+            colour = next(seats)
+            arm = 3 * sign
+            if axis == "z":            # hangs beside the mast along x
+                hook = (x + arm, 13.1, z + along)
+                turn = (45 * sign, hook, "z")
+            else:                      # hangs before and behind it
+                hook = (x + along, 13.1, z + arm)
+                turn = (-45 * sign, hook, "x")
+            hx, hy, hz = hook
+            wide, deep = (0.8, 0.55) if axis == "x" else (0.55, 0.8)
+            for c in (-0.55, 0.55):
+                cx, cz = (hx + c, hz) if axis == "x" else (hx, hz + c)
+                out.append(box((cx - 0.14, hy - long, cz - 0.14), (cx + 0.14, hy, cz + 0.14), {SIDES: flat_swatch(CHAIN)},
+                               turn))
+            out.append(flat_bit((hx - wide, hy - long - 0.6, hz - deep), (hx + wide, hy - long, hz + deep), colour, turn))
+            back = 0.35 * sign
+            if axis == "x":
+                f, t = (hx - wide, hy - long, hz + back - 0.2), (hx + wide, hy - long + 1.1, hz + back + 0.2)
+            else:
+                f, t = (hx + back - 0.2, hy - long, hz - deep), (hx + back + 0.2, hy - long + 1.1, hz + deep)
+            out.append(flat_bit(f, t, colour, turn))
+    return flat_base("star_flyer", out, mast="drop_tower_mast")
+
+
+def round_box(x, z, radius, low, high, faces):
+    """Three boxes that make an eight-sided disc."""
+    a, b = radius, radius * 0.4142
+    c = radius * 0.7071
+    return [box((x - a, low, z - b), (x + a, high, z + b), faces), box((x - b, low, z - a), (x + b, high, z + a), faces),
+            box((x - c, low + 0.01, z - c), (x + c, high - 0.01, z + c), faces)]
+
+
+def carousel():
+    """A round floor, a mirrored middle, mounts on brass poles and a striped canopy."""
+    x, z = 8, 9.75
+    out = round_box(x, z, 5.75, 5, 5.75, {SIDES: flat_swatch(GOLD, 4, 0.75), "up": "floor"})
+    out += [box((x - 1.5, 5.75, z - 1.5), (x + 1.5, 12, z + 1.5), {SIDES: flat_swatch(MIRROR)}),
+            flat_bit((x - 1.75, 5.75, z - 1.75), (x + 1.75, 6.5, z + 1.75), RED),
+            flat_bit((x - 1.75, 11, z - 1.75), (x + 1.75, 12, z + 1.75), GOLD)]
+    places = ((4, 0, BLUE), (-4, 0, RED), (0, 4, TEAL), (0, -4, PURPLE), (2.9, 2.9, ORANGE), (-2.9, -2.9, WHITE),
+              (2.9, -2.9, RED), (-2.9, 2.9, GOLD))
+    for i, (dx, dz, colour) in enumerate(places):
+        px, pz, up = x + dx, z + dz, 7 + 0.9 * (i % 2)
+        out.append(flat_bit((px - 0.2, 5.75, pz - 0.2), (px + 0.2, 12, pz + 0.2), GOLD, faces=SIDES))
+        # a mount looks the way it goes round: a body, a nose and a tail
+        ahead = (0, 1 if dx > 0 else -1) if abs(dx) >= abs(dz) else (-1 if dz > 0 else 1, 0)
+        ax, az = ahead
+        half = (1.1 if ax else 0.5, 1.1 if az else 0.5)
+        out.append(flat_bit((px - half[0], up, pz - half[1]), (px + half[0], up + 0.9, pz + half[1]), colour))
+        for far, low, high, swatch in ((1.2, 0.5, 1.7, CREAM), (-1.2, 0.3, 1.1, GOLD)):
+            cx, cz = px + ax * far, pz + az * far
+            out.append(flat_bit((cx - 0.35, up + low, cz - 0.35), (cx + 0.35, up + high, cz + 0.35), swatch))
+    # the canopy: a rim of bulbs, then smaller and smaller
+    out += round_box(x, z, 6, 12, 13, {SIDES: flat_swatch(BULBS, 4, 1), ("up", "down"): "canopy"})
+    for radius, low in ((5, 13), (3.5, 14), (2, 15)):
+        out += round_box(x, z, radius, low, low + 1, {SIDES: flat_swatch(RED if low % 2 else CREAM, 4, 1), "up": "canopy"})
+    out += [box((x - 0.4, 16, z - 0.4), (x + 0.4, 17.25, z + 0.4), {ALL: cut(LAMP_ON, 1, 1)}, shade=False)]
+    return flat_base("carousel", out, canopy="carousel_canopy", floor="carousel_floor")
+
+
 DYES = ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
         "blue", "brown", "green", "red", "black")
 
@@ -632,6 +834,10 @@ PARK_MODELS = {
     **{"show_light_%s%s" % (dye, "_on" if on else ""): show_light_glass(dye, on) for dye in DYES for on in (False, True)},
     "ride_speaker": ride_speaker(False),
     "ride_speaker_on": ride_speaker(True),
+    "sky_wheel": sky_wheel(),
+    "drop_tower": drop_tower(),
+    "star_flyer": star_flyer(),
+    "carousel": carousel(),
 }
 
 
@@ -718,6 +924,7 @@ BLOCKSTATES = {
     "photo_booth": faced("photo_booth"),
     **{name: effect(name) for name in ("fog_jet", "flame_jet", "confetti_cannon", "ride_speaker")},
     "show_light": light_states(),
+    **{name: faced(name) for name in FLATS},
     **{post: {"variants": {"ride=false": {"model": "%s:block/%s" % (NS, post)},
                            "ride=true": {"model": "%s:block/%s_ride" % (NS, post)}}}
        for post in ("steel_support", "timber_support")},
@@ -747,7 +954,7 @@ LOOT = {
     "steel_support": "steel_support",
     "timber_support": "timber_support",
     **{name: name for name in ("entrance_gate", "exit_gate", "queue_fence", "ride_sign", "track_sensor", "ride_camera",
-                               "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker")},
+                               "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker", *FLATS)},
 }
 
 IRON = "minecraft:iron_ingot"
@@ -820,6 +1027,19 @@ RECIPES = {
                     "R": "minecraft:redstone"}),
     "ride_speaker": (1, "redstone", ["PWP", "PNP", "PRP"],
                      {"P": PLANKS, "W": WOOL, "N": "minecraft:note_block", "R": "minecraft:redstone"}),
+    # the flat rides: the Carousel from the first iron and copper, the Sky Wheel a little later, then the tall ones
+    "carousel": (1, "redstone", ["WGW", "CNC", "IRI"],
+                 {"W": WOOL, "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot", "N": "minecraft:note_block",
+                  "I": IRON, "R": "minecraft:redstone"}),
+    "sky_wheel": (1, "redstone", ["GPG", "PCP", "IRI"],
+                  {"G": "minecraft:glowstone_dust", "P": "minecraft:glass_pane", "C": "minecraft:copper_block", "I": IRON,
+                   "R": "minecraft:redstone_block"}),
+    "star_flyer": (1, "redstone", ["LGL", "CAC", "IRI"],
+                   {"L": "minecraft:lead", "G": "minecraft:glowstone_dust", "A": ALLOY, "C": "minecraft:copper_ingot",
+                    "I": IRON, "R": "minecraft:redstone_block"}),
+    "drop_tower": (1, "redstone", ["PLP", "CAC", "IRI"],
+                   {"P": "minecraft:piston", "L": "minecraft:redstone_lamp", "A": ALLOY, "C": "minecraft:copper_block",
+                    "I": IRON, "R": "minecraft:redstone_block"}),
     "ride_blueprint": (1, "misc", [" P ", "PBP", " P "], {"P": "minecraft:paper", "B": "minecraft:blue_dye"}),
 }
 
@@ -827,7 +1047,7 @@ RECIPES = {
 MINEABLE = {
     "pickaxe": ["track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
                 "steel_support", "entrance_gate", "exit_gate", "queue_fence", "ride_sign", "track_sensor", "ride_camera",
-                "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker"],
+                "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker", *FLATS],
     "axe": ["timber_support"],
 }
 
@@ -839,7 +1059,7 @@ HIGHLIGHT = {
                   "single_rail_car", "mag_car", "queue_fence", "ride_photo"],
     "machines": ["power_inlet", "ride_generator", "control_desk", "ride_designer", "entrance_gate", "exit_gate",
                  "ride_sign", "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon",
-                 "show_light", "ride_speaker"],
+                 "show_light", "ride_speaker", *FLATS],
 }
 
 # Mobs that ride: guests walk to the platform by themselves, passengers have to be brought. None is wider than one

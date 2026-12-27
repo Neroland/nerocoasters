@@ -3,6 +3,8 @@ package za.co.neroland.nerocoasters.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Family.Seat;
@@ -126,6 +128,33 @@ public final class ChaseCamera {
         }
         double view = height + Math.max(-TILT, Math.min(TILT, wanted - height));
         return new Shot(eyes, from, from.plus(at.minus(from).times(clear)), along, up, turn, view);
+    }
+
+    /**
+     * How the camera goes round somebody on a ride without a track.
+     *
+     * @param turn  how far to the right of what the rider looks at it looks, in degrees
+     * @param above how much further down
+     * @param away  blocks from the rider's eyes
+     */
+    record Round(double turn, double above, double away) {
+    }
+
+    /** From where both the rider and the ride are seen: never from inside its middle. */
+    static Round round(FlatKind kind) {
+        return switch (kind) {
+            case SKY_WHEEL -> new Round(35, 8, 7.5);
+            // They sit with their backs to the mast, so it is seen from the front.
+            case DROP_TOWER -> new Round(145, 6, 6);
+            case STAR_FLYER -> new Round(40, 10, 6.5);
+            case CAROUSEL -> new Round(60, 6, 4.8);
+        };
+    }
+
+    /** Where the camera of somebody with these {@code eyes} is that looks towards {@code yaw} and {@code pitch}. */
+    static Vec outside(Vec eyes, double yaw, double pitch, double away) {
+        double down = Math.toRadians(pitch);
+        return eyes.minus(Flat.direction(yaw).times(away * Math.cos(down))).plus(Vec.UP.times(away * Math.sin(down)));
     }
 
     /** How far above the rider's eyes the camera goes round; in and behind the locomotive that is over its roof. */

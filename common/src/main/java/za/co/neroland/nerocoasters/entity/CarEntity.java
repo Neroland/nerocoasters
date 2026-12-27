@@ -24,6 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.flat.FlatPlaces;
 import za.co.neroland.nerocoasters.registry.ModEntities;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
@@ -264,8 +265,10 @@ public class CarEntity extends Entity {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         RideRun run = coupled && level() instanceof ServerLevel server ? RideServer.run(server, ride()) : null;
-        // A mob that cannot get off at a station goes back to where it came from, whatever happened to the ride.
-        if (boarded != null && (run == null || !(passenger instanceof Player) && !run.boarding(this))) {
+        boolean cabin = places instanceof FlatPlaces;
+        // A mob that cannot get off at a station goes back to where it came from, whatever happened to the ride. So does
+        // everybody in a cabin that is up in the air.
+        if (boarded != null && (run == null || (cabin || !(passenger instanceof Player)) && !run.boarding(this))) {
             return boarded;
         }
         if (places == null) {
@@ -277,7 +280,7 @@ public class CarEntity extends Entity {
         if (beside != null) {
             return beside;
         }
-        if (boarded != null && !(passenger instanceof Player)) {
+        if (boarded != null && (cabin || !(passenger instanceof Player))) {
             return boarded;
         }
         Vec middle = places.position(s);

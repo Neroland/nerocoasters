@@ -81,6 +81,11 @@ public final class GalleryLayout {
         return new BlockPos(x - 45, y, z + 80);
     }
 
+    /** The north-west corner of the {@link FlatRow}, south of the rides with moving track. */
+    static BlockPos flats(int x, int y, int z) {
+        return new BlockPos(x - 45, y, z + 102);
+    }
+
     /** The ride that is still to be built, north of the first one. */
     public static RidePlan site(int x, int y, int z) {
         return Presets.of(Presets.IDS.indexOf("loop_and_screw"), new Vec(x + 14.5, y + 1.5, z - 15.5), 90);

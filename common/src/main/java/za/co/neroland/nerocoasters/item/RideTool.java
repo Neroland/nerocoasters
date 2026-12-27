@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import za.co.neroland.nerolandcore.repair.FieldRepairKitItem;
 
+import za.co.neroland.nerocoasters.block.FlatBaseBlock;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.server.BuildRun;
 import za.co.neroland.nerocoasters.server.TrackWork;
@@ -31,7 +32,7 @@ public class RideTool extends Item {
         MEND,
         /** Adds a car to the train of the station it is used on. */
         ADD_CAR,
-        /** Docks at the station it is used on, or at a Ride Designer. */
+        /** Docks at the station it is used on, at a Ride Designer, or at the base of a flat ride. */
         DOCK
     }
 
@@ -48,7 +49,7 @@ public class RideTool extends Item {
                 && item.getBlock() == ModBlocks.TRACK_NODE.get() || FieldRepairKitItem.isKit(stack);
     }
 
-    /** Whether {@code stack} is a Builder Cart, so a Ride Designer leaves the click to it. */
+    /** Whether {@code stack} is a Builder Cart, so a Ride Designer or a flat ride's base leaves the click to it. */
     public static boolean docks(ItemStack stack) {
         return stack.getItem() instanceof RideTool tool && tool.job == Job.DOCK;
     }
@@ -62,7 +63,7 @@ public class RideTool extends Item {
         boolean fits = switch (job) {
             case JOIN -> node;
             case ADD_CAR -> track;
-            case DOCK -> track || state.is(ModBlocks.RIDE_DESIGNER.get());
+            case DOCK -> track || state.is(ModBlocks.RIDE_DESIGNER.get()) || state.getBlock() instanceof FlatBaseBlock;
             case MEND -> true;
         };
         if (!fits) {

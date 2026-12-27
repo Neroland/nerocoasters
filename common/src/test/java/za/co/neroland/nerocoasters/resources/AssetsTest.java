@@ -37,7 +37,7 @@ class AssetsTest {
             List.of("track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
                     "steel_support", "timber_support", "entrance_gate", "exit_gate", "queue_fence", "ride_sign",
                     "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light",
-                    "ride_speaker");
+                    "ride_speaker", "carousel", "sky_wheel", "star_flyer", "drop_tower");
 
     /** What stands up, lies on its back or hangs: anything bolted to a block from any side. */
     private static final List<String> EFFECTS = List.of("fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker");
@@ -51,7 +51,8 @@ class AssetsTest {
             "alloy_track", "starsteel_track", "mine_train_car", "timber_car", "steel_car", "spinner_car", "inverted_car",
             "wing_car", "single_rail_car", "mag_car", "builder_cart", "entrance_gate", "exit_gate",
             "queue_fence", "ride_sign", "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet",
-            "confetti_cannon", "show_light", "ride_speaker", "ride_blueprint", PHOTO);
+            "confetti_cannon", "show_light", "ride_speaker", "carousel", "sky_wheel", "star_flyer", "drop_tower",
+            "ride_blueprint", PHOTO);
 
     private static final Path ASSETS = Resources.assets();
     private static final Path MAIN = ASSETS.getParent().getParent();
@@ -125,9 +126,13 @@ class AssetsTest {
     }
 
     @Test
-    void theDesignerTurnsAndARidesSupportIsNotDrawnAsABlock() {
+    void designersAndBasesTurnAndARidesSupportIsNotDrawnAsABlock() {
         JsonObject designer = Resources.object(ASSETS.resolve("blockstates/ride_designer.json")).getAsJsonObject("variants");
         assertEquals(Set.of("facing=north", "facing=east", "facing=south", "facing=west"), designer.keySet());
+        for (String base : List.of("carousel", "sky_wheel", "star_flyer", "drop_tower")) {
+            assertEquals(designer.keySet(), Resources.object(ASSETS.resolve("blockstates/" + base + ".json"))
+                    .getAsJsonObject("variants").keySet(), base);
+        }
         for (String post : List.of("steel_support", "timber_support")) {
             JsonObject support = Resources.object(ASSETS.resolve("blockstates/" + post + ".json")).getAsJsonObject("variants");
             assertEquals(Set.of("ride=false", "ride=true"), support.keySet());
@@ -261,7 +266,8 @@ class AssetsTest {
         for (String id : List.of("rolling_steel", "rolling_wood", "rolling_mag", "lift_chain", "brake_hiss", "ride_wind",
                 "launch_whoosh", "cable_hum", "booster_wheels", "block_clunk", "track_drops", "track_motor", "gate_open",
                 "camera_flash", "confetti", "fog", "flame", "tune_0", "tune_1", "tune_2", "tune_3", "tune_4", "tune_5",
-                "tune_6", "tune_7")) {
+                "tune_6", "tune_7", "flat_hum", "flat_clank", "flat_drop", "flat_catch", "flat_bars", "organ",
+                "organ_bass")) {
             JsonObject sound = sounds.getAsJsonObject(id);
             assertNotNull(sound, id);
             assertTrue(Resources.lang().has(sound.get("subtitle").getAsString()), id + " has no subtitle");

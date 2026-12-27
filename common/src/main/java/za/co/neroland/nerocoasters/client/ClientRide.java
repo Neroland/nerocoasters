@@ -11,11 +11,14 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 
+import za.co.neroland.nerocoasters.client.mesh.FlatLook;
 import za.co.neroland.nerocoasters.client.mesh.RideLines;
 import za.co.neroland.nerocoasters.client.mesh.RideSigns;
 import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.network.RidePayloads.FlatSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.Run;
 import za.co.neroland.nerocoasters.network.RidePayloads.TrafficSync;
@@ -39,10 +42,10 @@ public final class ClientRide {
 
     /** A track with its look, as the background work hands it over. */
     private record Shape(RideSync sync, @Nullable TrackPath path, @Nullable TrackModel model,
-            @Nullable SupportModel supports, @Nullable RideLines lines) {
+            @Nullable SupportModel supports, @Nullable RideLines lines, @Nullable FlatLook look) {
 
         static Shape none(RideSync sync) {
-            return new Shape(sync, null, null, null, null);
+            return new Shape(sync, null, null, null, null, null);
         }
     }
 
@@ -71,6 +74,8 @@ public final class ClientRide {
     private double driveBefore;
     private double drive;
     private boolean moved;
+    /** The program of a ride without a track; null for a coaster. */
+    private @Nullable ClientFlat flat;
 
     ClientRide(RideSync sync, Vec eye) {
         this.shape = Shape.none(sync);
@@ -91,12 +96,33 @@ public final class ClientRide {
     /** The server sent the ride's track. */
     void take(RideSync next, Vec eye) {
         sync = next;
+        Flat now = next.flat();
+        if (now == null) {
+            flat = null;
+        } else if (flat == null || !flat.is(now, next.gravity())) {
+            flat = new ClientFlat(now, next.gravity());
+        }
         forces = next.livery().family().forces(next.gravity(), next.cars());
         work.ask(new Ask(next, eye));
     }
 
+    /** The server sent how a ride without a track runs. */
+    void take(FlatSync next) {
+        if (flat != null) {
+            flat.take(next.seed(), next.powered(), next.going(), next.state(), next.time(), next.rate());
+        }
+    }
+
     private static Shape build(Ask ask, Shape old) {
         RideSync sync = ask.sync;
+        Set<Cell> broken = new HashSet<>();
+        for (BlockPos pos : sync.broken()) {
+            broken.add(new Cell(pos.getX(), pos.getY(), pos.getZ()));
+        }
+        if (sync.flat() != null) {
+            return new Shape(sync, null, null, SupportModel.build(null, sync.supports(), broken, sync.livery()), null,
+                    FlatLook.of(sync.flat(), sync.livery()));
+        }
         TrackPath path = old.path;
         if (path == null || !sameTrack(sync, old.sync)) {
             TrackPath bare = TrackShape.of(sync.nodes(), sync.closed());
@@ -104,10 +130,6 @@ public final class ClientRide {
         }
         if (path == null) {
             return Shape.none(sync);
-        }
-        Set<Cell> broken = new HashSet<>();
-        for (BlockPos pos : sync.broken()) {
-            broken.add(new Cell(pos.getX(), pos.getY(), pos.getZ()));
         }
         // A missing block of a support leaves the track above it whole.
         List<Cell> torn = new ArrayList<>(TrackCells.of(path, List.of()));
@@ -117,7 +139,7 @@ public final class ClientRide {
                 sync.building() ? TrackMesh.Style.laying(sync.livery()) : TrackMesh.Style.standing(sync.livery()));
         RideLines lines = path == old.path && old.lines != null && sync.supports().equals(old.sync.supports())
                 ? old.lines : RideLines.of(path, new short[0], sync.supports(), Double.NaN);
-        return new Shape(sync, path, model, SupportModel.build(path, sync.supports(), broken, sync.livery()), lines);
+        return new Shape(sync, path, model, SupportModel.build(path, sync.supports(), broken, sync.livery()), lines, null);
     }
 
     static boolean sameTrack(RideSync a, RideSync b) {
@@ -203,6 +225,9 @@ public final class ClientRide {
         }
         moved = true;
         swap();
+        if (flat != null) {
+            flat.tick();
+        }
         chainBefore = chain;
         driveBefore = drive;
         phasesBefore = phases;
@@ -281,6 +306,21 @@ public final class ClientRide {
 
     @Nullable SupportModel supports() {
         return shape.supports;
+    }
+
+    /** What a ride without a track does; null for a coaster. */
+    @Nullable ClientFlat flat() {
+        return flat;
+    }
+
+    /** What the moving parts of a ride without a track look like. */
+    @Nullable FlatLook look() {
+        return shape.look;
+    }
+
+    /** Whether all of its frame stands as it is drawn. */
+    boolean whole() {
+        return !shape.sync.building() && shape.sync.broken().isEmpty();
     }
 
     @Nullable RideLines lines() {

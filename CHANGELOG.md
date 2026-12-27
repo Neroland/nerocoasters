@@ -6,6 +6,23 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-beta.1] - 2026-12-27
+
+### Added
+
+- **Flat rides.** Four rides that need no track, each in three sizes: a Carousel, a Sky Wheel with cabins for four, a Star Flyer
+  with chairs on chains, and a Drop Tower.
+- **One block to start with.** Place the base, pick a size, fill it with Steel Supports, and a Builder Cart puts the ride up.
+- **Part of the park.** Gates, tickets, Ride Signs, the Control Desk, operators, villagers and animals work with them as with a coaster.
+- **Safe without power.** A ride that runs dry slows down and holds everybody in their seats, and a falling carriage is always caught.
+- An organ tune for the Carousel, and sounds for the motors, the drop and the magnets.
+- `/nerocoasters gallery` shows all four, and the Nero Mods Demo world has a Sky Wheel and a Carousel.
+- A wiki page: Flat rides.
+
+### Changed
+
+- The gallery needs more room: about 125 by 120 free blocks.
+
 ## [0.4.0-beta.1] - 2026-12-27
 
 ### Added

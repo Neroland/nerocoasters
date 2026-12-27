@@ -64,6 +64,9 @@ public final class RideRenderer {
     private static final double LAUNCH_RUN = 0.11;
     private static final double CAR_REACH = 3.3;
     private static final double SMALL_CAR = 160;
+    /** Where the cart stands that builds a ride without a track: before its middle, and over the ground. */
+    private static final double FLAT_CART = 3.4;
+    private static final double FLAT_CART_UP = 0.35;
 
     private static final Mesh CART = CartMesh.body();
     private static final Mesh CRANE = CartMesh.crane();
@@ -229,6 +232,7 @@ public final class RideRenderer {
             for (ClientTrain train : ride.trains()) {
                 train(ride, train, level, camera, cone, partial, draws);
             }
+            FlatRenderer.draw(ride, level, camera, cone, partial, ticks, draws, frame.glow);
             cart(ride, level, camera, cone, partial, frame);
         }
         for (ClientPlan plan : ClientRides.plans()) {
@@ -378,23 +382,36 @@ public final class RideRenderer {
             Frame frame) {
         ClientCart cart = ClientRides.cart(ride.id());
         TrackPath path = ride.path();
-        if (cart == null || path == null) {
+        ClientFlat flat = ride.flat();
+        if (cart == null || path == null && flat == null) {
             return;
         }
         double s = cart.distance(partial);
-        Vec at = from(path.position(s), camera);
+        Vec place;
+        Vec up = Vec.UP;
+        Vec along;
+        if (path != null) {
+            place = path.position(s);
+            up = path.up(s);
+            along = path.direction(s);
+        } else if (ride.whole() && !cart.working()) {
+            return;
+        } else {
+            // It builds a frame from the ground in front of it.
+            along = flat.flat().ahead().times(-1);
+            place = flat.flat().middle().minus(along.times(FLAT_CART)).plus(up.times(FLAT_CART_UP));
+        }
+        Vec at = from(place, camera);
         if (!cone.sees(at.x(), at.y(), at.z(), CAR_REACH + 1)) {
             return;
         }
-        float alpha = clearOfTrain(ride, path, s, partial);
+        float alpha = path == null ? 1 : clearOfTrain(ride, path, s, partial);
         if (alpha <= 0) {
             return;
         }
         List<Draw> draws = alpha < 1 ? frame.clear : frame.solid;
-        Vec up = path.up(s);
-        Vec along = path.direction(s);
         Quaternionf turn = RideView.frame(along, up);
-        int[] light = {light(level, path.position(s).plus(up.times(0.5)))};
+        int[] light = {light(level, place.plus(up.times(0.5)))};
         draws.add(new Draw(CART, at, turn, light, alpha));
         boolean lit = cart.lit();
         draws.add(new Draw(lit ? BEACON_LIT : BEACON, at, turn, lit ? BRIGHT : light, alpha));
@@ -541,7 +558,7 @@ public final class RideRenderer {
         return seats;
     }
 
-    private static Vec turned(Quaternionf turn, Vec at) {
+    static Vec turned(Quaternionf turn, Vec at) {
         Vector3f out = turn.transform(new Vector3f((float) at.x(), (float) at.y(), (float) at.z()));
         return new Vec(out.x, out.y, out.z);
     }

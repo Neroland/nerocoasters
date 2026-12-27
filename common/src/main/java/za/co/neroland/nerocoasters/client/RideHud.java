@@ -13,11 +13,12 @@ import za.co.neroland.nerolandcore.client.notify.NeroNotifications;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.client.mesh.SeatColour;
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.flat.FlatPlaces;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.track.TrackPath;
 
 /**
- * The panel of somebody who rides a coaster: speed, G-force, height and airtime, in the corner of Core's notices, which
+ * The panel of somebody who is on a ride: speed, G-force, height and airtime, in the corner of Core's notices, which
  * stack below it. Each loader draws it as one layer of its HUD.
  */
 public final class RideHud {
@@ -39,7 +40,7 @@ public final class RideHud {
 
     private static @Nullable CarEntity car;
     private static RideNumbers numbers = new RideNumbers();
-    /** Whether there is anything to show: the player sits in a car that is on a track. */
+    /** Whether there is anything to show: the player sits in a car on a track, or in the cabin of a ride. */
     private static boolean riding;
     private static volatile int bottom;
     private static NeroNotifications.@Nullable Corner reserved;
@@ -60,6 +61,12 @@ public final class RideHud {
         riding = train != null && path != null;
         if (riding) {
             numbers.tick(path, now.at(), train.speed(), ride.sync().gravity() * RideForces.EARTH);
+        } else if (now != null && now.places() instanceof FlatPlaces cabin) {
+            ClientFlat flat = ride == null ? null : ride.flat();
+            riding = flat != null;
+            if (riding) {
+                numbers.tick(cabin, now.at(), now.seat(minecraft.player), flat.rate(), ride.sync().gravity() * RideForces.EARTH);
+            }
         }
     }
 

@@ -4,8 +4,8 @@
 
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on Neroland Core.
 
-**Current version: 0.4.0-beta.1.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
-build it from your materials. Give it power, take the front seat, and open a park around it.
+**Current version: 0.5.0-beta.1.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
+build it from your materials. Give it power, take the front seat, and open a park around it with a Sky Wheel, a Drop Tower and more.
 
 ![A train of lime cars leaving the station](images/first-ride-train.jpg)
 
@@ -21,13 +21,14 @@ build it from your materials. Give it power, take the front seat, and open a par
 - [Moving track](Moving-Track.md): launches, cable lifts, drop tracks, turntables, transfer tracks and spurs.
 - [Running several trains](Running-Several-Trains.md): blocks, and up to eight trains on one ride.
 - [Control Desk](Control-Desk.md): sending trains, storing them, the emergency stop and redstone.
+- [Flat rides](Flat-Rides.md): the Carousel, the Sky Wheel, the Star Flyer and the Drop Tower.
 - [Park](Park.md): signs, gates, a waiting line and a show around your ride, and villagers who ride along.
 - [Gates and tickets](Gates-and-Tickets.md): letting guests in and out, and selling tickets.
 - [Sensors and effects](Sensors-and-Effects.md): fog, flames, confetti, lights and music as the train passes.
 - [On-ride photos](On-Ride-Photos.md): the Ride Camera and the Photo Booth.
 - [Riding](Riding.md): what you see on a ride, arms up, and settings for sensitive stomachs.
 - [Blueprints and share codes](Blueprints-and-Share-Codes.md): keep a ride, build it again or give it to a friend.
-- [Demo world](Demo-World.md): a small ride of every kind, moving track and a big one with a loop and a small park.
+- [Demo world](Demo-World.md): a small ride of every kind, moving track, a Sky Wheel, a Carousel and a big coaster with a loop and a small park.
 - [Commands](Commands.md): the privacy export and the gallery rides.
 
 ## Requirements

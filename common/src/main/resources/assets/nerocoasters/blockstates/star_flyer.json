@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nerocoasters:block/star_flyer"
+    },
+    "facing=east": {
+      "model": "nerocoasters:block/star_flyer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nerocoasters:block/star_flyer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nerocoasters:block/star_flyer",
+      "y": 270
+    }
+  }
+}

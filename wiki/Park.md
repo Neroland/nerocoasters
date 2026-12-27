@@ -18,6 +18,8 @@ are in for, lights and flames go off as the train passes, and a camera catches t
 | ![Ride Camera](images/ride-camera.png) | Ride Camera | Takes a picture of every rider. See [On-ride photos](On-Ride-Photos.md). |
 | ![Photo Booth](images/photo-booth.png) | Photo Booth | Where riders pick their pictures up. |
 
+There is more to ride than coasters, too: see [Flat rides](Flat-Rides.md).
+
 You don't have to connect anything. Every one of them serves the ride nearest to it, up to 32 blocks away. The Track
 Sensor and the Ride Camera look for the nearest track instead, up to 6 blocks away.
 

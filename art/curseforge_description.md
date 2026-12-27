@@ -8,7 +8,7 @@
 
 Pick parts in the Ride Designer, from hills to loops, and the ride appears in front of you as a ghost. Test it, load the materials, and a Builder Cart lays it block by block. From there it is a real ride: a chain pulls the train up, gravity does the rest, and you feel every hill from your seat.
 
-**This is a beta.** You can plan, build, power, ride, paint and repair eight kinds of coaster today, and open a park around them.
+**This is a beta.** You can plan, build, power, ride, paint and repair eight kinds of coaster today, and open a park around them with a Sky Wheel, a Drop Tower and more.
 
 ![A train of lime cars leaving the station](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_01_train.png)
 
@@ -24,6 +24,7 @@ Pick parts in the Ride Designer, from hills to loops, and the ride appears in fr
 - 🎢 **Track that flows.** Smooth track leans into the turns by itself. Want every curve your own way? Place Track Nodes by hand and join them with the Track Wrench.
 - 💺 **Take the front seat.** Up to eight cars, with four seats in most of them. The lap bars lock, the chain pulls you up, and the view follows the track.
 - 🎛️ **Run the ride.** The Control Desk sends the trains, shows their speed and top force, takes a redstone signal and has a big red stop button.
+- 🎡 **Fill the park.** Put up a Carousel, a Sky Wheel, a Star Flyer with chairs on chains, or a Drop Tower that lets go when nobody expects it. Each comes in three sizes, up to 49 blocks tall.
 - 🎟️ **Open a park.** Turnstiles, queue ropes and signs with ratings and waiting times. Sell tickets for credits, and let villagers and animals ride along.
 - 🎆 **Put on a show.** Track sensors set off fog, flames, confetti, coloured lights and music as the train thunders past.
 - 📸 **Take home the photo.** A camera at the big drop catches every face, and a booth at the exit hands out the picture.
@@ -46,7 +47,7 @@ Pick parts in the Ride Designer, from hills to loops, and the ride appears in fr
 
 Planned for 1.0.0:
 
-- 🎡 **A bigger park.** Flat rides and more to fill the space around your coaster.
+- 🪐 **Coasters on other planets,** your own music along the ride, and more ways to play with other Nero mods.
 
 *Concept art:*
 

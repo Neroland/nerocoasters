@@ -36,7 +36,7 @@ A ride needs Neroland energy to run.
 
 ![A Power Inlet](images/first-ride-power-inlet.png) ![A Power Inlet with power](images/first-ride-power-inlet-lit.png)
 
-The **Power Inlet** feeds the ride whose station is nearest, up to 16 blocks from the station's Track Node. Give it
+The **Power Inlet** feeds the nearest ride, up to 16 blocks from its station's Track Node or a flat ride's base. Give it
 energy from any Neroland energy source or cable. Its lens lights up while it has power.
 
 ![A Ride Generator](images/first-ride-ride-generator.png) ![A Ride Generator burning](images/first-ride-ride-generator-lit.png)
@@ -55,6 +55,8 @@ What a ride uses:
 | A train is on a booster | 90 |
 | A train is on a launch | 240 |
 | A piece of track moves | 40 more |
+
+A [flat ride](Flat-Rides.md#power) uses between 20 and 60 while it moves.
 
 A launch must never run dry under a train. So a ride with a launch first saves up what one whole launch needs, from 2,000 up to
 30,000 energy depending on its length, and shows **No power** until it has that much.

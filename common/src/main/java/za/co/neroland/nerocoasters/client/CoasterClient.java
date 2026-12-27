@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.MenuType;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.client.screen.DesignerScreen;
 import za.co.neroland.nerocoasters.client.screen.DeskScreen;
+import za.co.neroland.nerocoasters.client.screen.FlatRideScreen;
 import za.co.neroland.nerocoasters.client.screen.GeneratorScreen;
 import za.co.neroland.nerocoasters.client.screen.NodeScreen;
 import za.co.neroland.nerocoasters.client.screen.PhotoBoothScreen;
@@ -84,6 +85,7 @@ public final class CoasterClient {
         screens.add(ModMenus.DESK.get(), DeskScreen::new);
         screens.add(ModMenus.GENERATOR.get(), GeneratorScreen::new);
         screens.add(ModMenus.DESIGNER.get(), DesignerScreen::new);
+        screens.add(ModMenus.FLAT.get(), FlatRideScreen::new);
         screens.add(ModMenus.PHOTO_BOOTH.get(), PhotoBoothScreen::new);
     }
 

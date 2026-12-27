@@ -52,11 +52,11 @@ def auto_uv(name, f, t):
 
 
 def turned(point, rotation):
-    """The point after the element's rotation, about x or z."""
+    """The point after the element's rotation, about x, y or z."""
     if not rotation:
         return point
     angle = math.radians(rotation["angle"])
-    a, b = (1, 2) if rotation["axis"] == "x" else (0, 1)
+    a, b = {"x": (1, 2), "y": (2, 0), "z": (0, 1)}[rotation["axis"]]
     out, origin = list(point), rotation["origin"]
     u, v = point[a] - origin[a], point[b] - origin[b]
     out[a] = origin[a] + u * math.cos(angle) - v * math.sin(angle)

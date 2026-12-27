@@ -33,6 +33,8 @@ final class ParkPage {
     private Flat.Push sooner;
     private Flat.Push later;
     private Flat.Push mobs;
+    private Flat.Reading runs;
+    private Flat.Reading operators;
     private final Flat.Push[][] acts = new Flat.Push[LISTS][DeskLayout.ROWS];
     private final Flat.Push[] nexts = new Flat.Push[LISTS];
     private final int[] pages = new int[LISTS];
@@ -72,11 +74,13 @@ final class ParkPage {
                 () -> screen.press(DeskMenu.BUTTON_MOBS));
         screen.readingAt(DeskLayout.PRICE).say(say("price.hover"));
         screen.readingAt(DeskLayout.EVERY).say(say("every.hover"));
-        screen.readingAt(DeskLayout.RUNS).say(say("runs.hover"));
+        runs = screen.readingAt(DeskLayout.RUNS);
         screen.readingAt(DeskLayout.GUESTS).say(say("guests.hover"));
         for (int list = 0; list < LISTS; list++) {
             int which = list;
-            screen.readingAt(DeskLayout.heading(list)).say(say(HEADINGS[list] + ".hover"));
+            Flat.Reading heading = screen.readingAt(DeskLayout.heading(list));
+            heading.say(say(HEADINGS[list] + ".hover"));
+            operators = list == 0 ? heading : operators;
             nexts[list] = screen.own(DeskLayout.next(list), Flat.Kind.PLAIN, Component.literal(">"), say("next.hover"),
                     () -> pages[which]++);
             for (int row = 0; row < DeskLayout.ROWS; row++) {
@@ -151,6 +155,9 @@ final class ParkPage {
         dearer.show(menu.active(DeskMenu.price(1)), false);
         sooner.show(menu.active(DeskMenu.every(-5)), false);
         later.show(menu.active(DeskMenu.every(5)), false);
+        mobs.say(screen.says("mobs.hover"));
+        runs.say(screen.says("runs.hover"));
+        operators.say(screen.says("operators.hover"));
         mobs.show(menu.active(DeskMenu.BUTTON_MOBS), menu.is(DeskMenu.MOBS));
         for (int list = 0; list < LISTS; list++) {
             nexts[list].there(here && people(list).size() > DeskLayout.ROWS);
@@ -186,14 +193,14 @@ final class ParkPage {
         }
         caption(graphics, font, say("price"), DeskLayout.caption(
                 new Box(DeskLayout.CHEAPER.x(), DeskLayout.CHEAPER.y(), DeskLayout.MOBS.w(), 16)));
-        caption(graphics, font, say("every"), DeskLayout.caption(
+        caption(graphics, font, screen.says("every"), DeskLayout.caption(
                 new Box(DeskLayout.SOONER.x(), DeskLayout.SOONER.y(), DeskLayout.MOBS.w(), 16)));
         int price = menu.value(DeskMenu.PRICE);
         value(graphics, font, (menu.value(DeskMenu.MOST_PRICE) == 0 ? say("price.off") : price == 0 ? say("price.free")
                 : say("price.credits", DeskScreen.count(price))).getString(), DeskLayout.PRICE, Flat.Align.MIDDLE);
         value(graphics, font, say("time", menu.value(DeskMenu.EVERY)).getString(), DeskLayout.EVERY, Flat.Align.MIDDLE);
-        total(graphics, font, "runs", menu.both(DeskMenu.RUNS), DeskLayout.RUNS);
-        total(graphics, font, "guests", menu.both(DeskMenu.GUESTS), DeskLayout.GUESTS);
+        total(graphics, font, screen.says("runs"), menu.both(DeskMenu.RUNS), DeskLayout.RUNS);
+        total(graphics, font, say("guests"), menu.both(DeskMenu.GUESTS), DeskLayout.GUESTS);
         for (int list = 0; list < LISTS; list++) {
             caption(graphics, font, say(HEADINGS[list]), DeskLayout.heading(list));
             for (int row = 0; row < DeskLayout.ROWS; row++) {
@@ -223,8 +230,8 @@ final class ParkPage {
         Flat.text(graphics, font, text, at.x() + 4, at.y() + (at.h() - 8) / 2, at.w() - 8, Flat.TEXT, align);
     }
 
-    private static void total(GuiGraphicsExtractor graphics, Font font, String key, int total, Box at) {
-        Flat.caption(graphics, font, say(key), at.x() + 4, at.y() + 3, at.w() - 8, Flat.Align.LEFT);
+    private static void total(GuiGraphicsExtractor graphics, Font font, Component name, int total, Box at) {
+        Flat.caption(graphics, font, name, at.x() + 4, at.y() + 3, at.w() - 8, Flat.Align.LEFT);
         Flat.text(graphics, font, DeskScreen.count(total), at.x() + 4, at.y() + 11, at.w() - 8, Flat.TEXT, Flat.Align.LEFT);
     }
 }

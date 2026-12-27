@@ -4,7 +4,9 @@ import java.util.Locale;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.flat.FlatPlaces;
 import za.co.neroland.nerocoasters.physics.Force;
+import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.track.TrackPath;
 
 /** What the panel of a rider shows: worked out once a tick from the track and the speed. Plain Java. */
@@ -34,7 +36,23 @@ public final class RideNumbers {
                 lowest = Math.min(lowest, path.localOf(i).y());
             }
         }
-        double now = Force.at(path, s, blocksASecond, gravity).seat();
+        read(Force.at(path, s, blocksASecond, gravity).seat(), blocksASecond, path.local(s).y() - lowest);
+    }
+
+    /**
+     * One tick of a ride without a track.
+     *
+     * @param s    seconds into its program
+     * @param rate how much of its own speed it moves with, from 0 to 1
+     */
+    void tick(FlatPlaces places, double s, int seat, double rate, double gravity) {
+        double still = gravity / RideForces.EARTH * places.up(s).y();
+        // Half as fast is a quarter of the push.
+        read(still + (places.press(s, seat, gravity) - still) * rate * rate, places.speed(s, seat) * rate,
+                places.hip(s, seat).y() - places.program().flat().base().y());
+    }
+
+    private void read(double now, double blocksASecond, double up) {
         if (now < FLOATS && blocksASecond > SLOW) {
             floated++;
         }
@@ -42,7 +60,7 @@ public final class RideNumbers {
         begun = true;
         speed += (blocksASecond - speed) * share;
         force += (now - force) * share;
-        height = path.local(s).y() - lowest;
+        height = up;
     }
 
     double speed() {
@@ -53,7 +71,7 @@ public final class RideNumbers {
         return force;
     }
 
-    /** Blocks above the lowest track of the ride. */
+    /** Blocks above the lowest track of the ride, or above the ground of one without a track. */
     double height() {
         return height;
     }

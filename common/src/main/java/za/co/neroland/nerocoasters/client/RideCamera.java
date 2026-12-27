@@ -14,9 +14,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.flat.FlatKind;
+import za.co.neroland.nerocoasters.flat.FlatPlaces;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.SeatPlaces;
-import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
@@ -39,8 +40,8 @@ public final class RideCamera {
 
     /** The roll of this frame's view in degrees; 0 when nobody rides. */
     private static float roll;
-    /** The track the local player was carried along at the end of the last tick, and its heading there. */
-    private static @Nullable TrackPath carried;
+    /** The track or cabin the local player was carried along with at the end of the last tick, and its heading there. */
+    private static @Nullable Object carried;
     private static double carriedHeading;
     /** Whether the local player sat in a car at the end of the last tick. */
     private static boolean seated;
@@ -94,6 +95,9 @@ public final class RideCamera {
         }
         Vec up = places.up(s);
         Vec eye = places.hip(s, seat).plus(up.times(entity.getEyeHeight() - SeatPlaces.HIP_ABOVE_FEET));
+        if (detached && places instanceof FlatPlaces cabin) {
+            return outside(cabin.program().flat().kind(), entity, eye, (float) places.heading(s, seat) + yaw, pitch);
+        }
         if (RideSettings.on(RideSettings.Option.LEVEL_HORIZON)) {
             return view(vec3(eye), RideView.upright((float) places.heading(s, seat) + yaw, places.facing(s, seat), pitch));
         }
@@ -138,6 +142,16 @@ public final class RideCamera {
         }
         Quaternionf turn = RideView.look(frame(shot.along(), shot.up()), (float) shot.yaw(), (float) shot.pitch());
         return view(beforeWalls(rider, from, vec3(shot.at())), turn);
+    }
+
+    /** Upright round a rider without a track, whose look goes round with their cabin. */
+    private static View outside(FlatKind kind, Entity rider, Vec eye, float yaw, float pitch) {
+        boolean mirrored = Minecraft.getInstance().options.getCameraType().isMirrored();
+        ChaseCamera.Round round = ChaseCamera.round(kind);
+        float to = yaw + (float) round.turn() + (mirrored ? 180 : 0);
+        float down = (float) Math.max(-80, Math.min(80, (mirrored ? -pitch : pitch) + round.above()));
+        Vec3 at = beforeWalls(rider, vec3(eye), vec3(ChaseCamera.outside(eye, to, down, round.away())));
+        return view(at, RideView.level(to, down));
     }
 
     /** As far from {@code from} to {@code to} as the blocks of the world let a camera go. */
@@ -201,16 +215,17 @@ public final class RideCamera {
     /** At the end of a client tick: the local player's look goes round with the car, and every rider's body faces it. */
     static void tick(Minecraft minecraft) {
         CarEntity mine = car(minecraft.player);
-        TrackPath under = mine == null ? null : mine.track();
+        Object under = mine == null ? null : under(mine);
         if (under != null) {
             double heading = mine.places().heading(mine.at(), mine.seat(minecraft.player));
-            if (!seated) {
+            boolean other = under instanceof FlatPlaces cabin && carried instanceof FlatPlaces last && !cabin.continues(last);
+            if (!seated || other) {
                 // Whoever sits down looks ahead, wherever they boarded from.
                 minecraft.player.setYRot((float) heading);
                 minecraft.player.setXRot(0);
                 minecraft.player.setYHeadRot((float) heading);
                 seated = true;
-            } else if (under == carried) {
+            } else if (under == carried || under instanceof FlatPlaces && carried instanceof FlatPlaces) {
                 minecraft.player.setYRot(minecraft.player.getYRot()
                         + (float) Mth.wrapDegrees(heading - carriedHeading));
                 minecraft.player.setYHeadRot(minecraft.player.getYRot());
@@ -232,6 +247,11 @@ public final class RideCamera {
             player.yBodyRotO = body(player.yHeadRotO, places.heading(car.at(0), seat));
             player.yBodyRot = body(player.yHeadRot, places.heading(car.at(), seat));
         }
+    }
+
+    /** What carries whoever sits in {@code car} along: its track, or the cabin of a ride without one. */
+    private static @Nullable Object under(CarEntity car) {
+        return car.track() != null ? car.track() : car.places() instanceof FlatPlaces cabin ? cabin : null;
     }
 
     private static float neck(float turn) {

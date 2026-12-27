@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import za.co.neroland.nerocoasters.block.MachineBlock;
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
@@ -28,8 +30,9 @@ import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
  * {@code /nerocoasters gallery}, {@code gallery build} and {@code gallery clear}: a finished ride to try, a small ride of
- * every family, three with moving track and a planned one with a Builder Cart to watch, for operators in creative mode. The first one has
- * a small park beside its station. They belong to nobody, need no power, and are built through free space only. There is one gallery at a time in each dimension.
+ * every family, three with moving track, the four rides without a track and a planned one with a Builder Cart to watch,
+ * for operators in creative mode. The first one has a small park beside its station. They belong to nobody, need no
+ * power, and are built through free space only. There is one gallery at a time in each dimension.
  */
 final class GalleryCommands {
 
@@ -50,9 +53,10 @@ final class GalleryCommands {
             families.put(family, GalleryLayout.family(family, at.getX(), at.getY(), at.getZ()));
         }
         BlockPos row = GalleryLayout.moving(at.getX(), at.getY(), at.getZ());
+        BlockPos flats = GalleryLayout.flats(at.getX(), at.getY(), at.getZ());
         if (!freeBeside(level, Ride.at(nodes.get(0))) || !free(level, nodes)
                 || !families.values().stream().allMatch(small -> free(level, small))
-                || !freeRow(level, row)) {
+                || !freeRow(level, row) || !freeFlats(level, flats)) {
             c.getSource().sendFailure(Component.translatable("nerocoasters.gallery.no_room"));
             return 0;
         }
@@ -66,6 +70,10 @@ final class GalleryCommands {
         }
         level.setBlock(MovingRow.desk(row.getX(), row.getY(), row.getZ()), ModBlocks.CONTROL_DESK.get().defaultBlockState()
                 .setValue(MachineBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        for (FlatKind kind : FlatKind.values()) {
+            FlatRow.build(level, FlatRow.ride(kind, flats.getX(), flats.getY(), flats.getZ()),
+                    (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
+        }
         for (BlockPos pos : GalleryLayout.posts(first)) {
             level.setBlock(pos, ModBlocks.STEEL_SUPPORT.get().defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -118,6 +126,9 @@ final class GalleryCommands {
     private static int clear(ServerLevel level) {
         List<Ride> shows = RideStore.get(level).rides().stream().filter(Ride::show).toList();
         for (Ride ride : shows) {
+            if (ride.flat() != null) {
+                FlatRow.clear(level, ride.flat());
+            }
             if (ride.nodes().isEmpty() || FamilyRow.holds(ride.livery().family(), ride.nodes())) {
                 TrackWork.removeShow(level, ride);
                 continue;
@@ -188,6 +199,18 @@ final class GalleryCommands {
             }
         }
         return free(level, MovingRow.desk(row.getX(), row.getY(), row.getZ()));
+    }
+
+    private static boolean freeFlats(ServerLevel level, BlockPos row) {
+        for (FlatKind kind : FlatKind.values()) {
+            Flat flat = FlatRow.ride(kind, row.getX(), row.getY(), row.getZ());
+            if (!free(level, Ride.pos(flat.base())) || !free(level, FlatRow.desk(flat)) || !free(level, FlatRow.sign(flat))
+                    || !flat.frame().stream().allMatch(cell -> free(level, Ride.pos(cell)))
+                    || !flat.swept().stream().allMatch(cell -> free(level, Ride.pos(cell)))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean free(ServerLevel level, List<TrackNode> nodes) {

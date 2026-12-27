@@ -30,8 +30,8 @@ public class RideSignBlockEntity extends BlockEntity {
     private static final int WAIT_STEP = 10;
 
     /**
-     * What the sign tells of its ride: its name, empty while it has none, its family by number, its ratings, what a
-     * guest pays, about how long until they can leave, and its {@link RideStatus} by number.
+     * What the sign tells of its ride: its name, empty while it has none, what kind of ride it is ({@link #look}), its
+     * ratings, what a guest pays, about how long until they can leave, and its {@link RideStatus} by number.
      */
     public record Shown(String name, int family, float excitement, float intensity, float nausea, int price,
             int waitSeconds, int state) {
@@ -64,6 +64,11 @@ public class RideSignBlockEntity extends BlockEntity {
         }
     }
 
+    /** The kind of a ride as one number: its coaster family, or below zero for a flat ride ({@code -1 - kind}). */
+    private static int look(Ride ride) {
+        return ride.flat() == null ? ride.livery().family().ordinal() : -1 - ride.flat().kind().ordinal();
+    }
+
     private @Nullable Shown read(ServerLevel server) {
         Ride ride = RidePower.rideNear(server, worldPosition, RidePower.PARK_REACH);
         RideRun run = RideServer.run(server, ride);
@@ -71,7 +76,7 @@ public class RideSignBlockEntity extends BlockEntity {
             return null;
         }
         Rating rating = run.rating();
-        return new Shown(ride.name(), ride.livery().family().ordinal(), (float) rating.excitement(),
+        return new Shown(ride.name(), look(ride), (float) rating.excitement(),
                 (float) rating.intensity(), (float) rating.nausea(), Tickets.price(ride), run.wait(WAIT_STEP),
                 run.signStatus().ordinal());
     }

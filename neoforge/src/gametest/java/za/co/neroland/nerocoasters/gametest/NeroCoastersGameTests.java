@@ -43,6 +43,13 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("sensor_camera_and_sign", () -> ParkTests::sensorCameraAndSign);
         FUNCTIONS.register("animals_ride", () -> ParkTests::animalsRide);
         FUNCTIONS.register("effects_follow_their_signal", () -> ParkTests::effectsFollowTheirSignal);
+        FUNCTIONS.register("sky_wheel_goes_round", () -> FlatTests::skyWheel);
+        FUNCTIONS.register("drop_tower_goes_round", () -> FlatTests::dropTower);
+        FUNCTIONS.register("star_flyer_goes_round", () -> FlatTests::starFlyer);
+        FUNCTIONS.register("carousel_goes_round", () -> FlatTests::carousel);
+        FUNCTIONS.register("flat_ride_gives_its_parts_back", () -> FlatTests::partsComeBack);
+        FUNCTIONS.register("power_cut_holds_the_carriage", () -> FlatTests::powerCut);
+        FUNCTIONS.register("wheel_ticket_is_paid_once", () -> FlatTests::wheelTicket);
     }
 
     public NeroCoastersGameTests(IEventBus modEventBus) {

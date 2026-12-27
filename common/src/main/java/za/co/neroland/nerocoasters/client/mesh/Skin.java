@@ -34,7 +34,14 @@ public enum Skin {
     LAMP(128, 128, 32, 32),
     SLEEK(160, 128, 64, 32),
     /** An iron band with rivets down its middle. */
-    BAND(128, 160, 16, 32);
+    BAND(128, 160, 16, 32),
+    MIRROR(144, 16, 48, 48),
+    /** Stretched canvas with a seam at both sides, its folds running down the picture. */
+    CLOTH(192, 64, 64, 64),
+    /** A bright star on a darker plate. */
+    STAR(32, 64, 32, 32),
+    /** Carved and painted boards. */
+    TRIM(0, 96, 64, 32);
 
     public static final int SIZE = 256;
     /** Pixels to a block. */

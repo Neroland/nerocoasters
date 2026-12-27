@@ -30,8 +30,11 @@ public final class SupportModel {
         this.groups = groups;
     }
 
-    /** @param broken blocks of supports that are not there */
-    public static SupportModel build(TrackPath path, List<Support> supports, Set<Cell> broken, Livery livery) {
+    /**
+     * @param path   null for the posts of a ride without a track
+     * @param broken blocks of supports that are not there
+     */
+    public static SupportModel build(@Nullable TrackPath path, List<Support> supports, Set<Cell> broken, Livery livery) {
         List<Group> out = new ArrayList<>();
         TrackLook track = TrackLook.of(livery);
         SupportPost.Look look = SupportPost.Look.of(livery);
@@ -56,7 +59,7 @@ public final class SupportModel {
         /** One light value for each sample; null until it was looked up. The caller keeps it. */
         public int @Nullable [] light;
 
-        private Group(TrackPath path, List<Support> supports, Set<Cell> broken, TrackLook track, SupportPost.Look look) {
+        private Group(@Nullable TrackPath path, List<Support> supports, Set<Cell> broken, TrackLook track, SupportPost.Look look) {
             Vec sum = Vec.ZERO;
             for (Support support : supports) {
                 sum = sum.plus(new Vec(support.x(), (support.bottom() + support.top()) / 2, support.z()));

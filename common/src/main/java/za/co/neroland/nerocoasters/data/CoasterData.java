@@ -91,6 +91,10 @@ public final class CoasterData {
                 row.addProperty("dimension", level.dimension().identifier().toString());
                 row.addProperty("ride", ride.id());
                 row.addProperty("name", ride.name());
+                if (ride.flat() != null) {
+                    row.addProperty("flat_ride", ride.flat().kind().id());
+                    row.addProperty("base", Ride.pos(ride.flat().base()).toShortString());
+                }
                 row.addProperty("track_nodes", ride.nodes().size());
                 List<TrackNode> nodes = ride.nodes().isEmpty() && ride.works().plan() != null
                         ? ride.works().plan().nodes() : ride.nodes();

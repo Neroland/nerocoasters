@@ -120,6 +120,10 @@ public final class BuildRun {
             FlatWork.standsFor(level, pos, player);
         }
         Ride ride = designer ? store.designedAt(pos) : store.at(pos);
+        if (ride == null && designer && !table) {
+            // A base without a ride has no room, and the player has just been told what is in the way.
+            return false;
+        }
         if (ride == null || !designer && ride.flat() == null && ride.nodes().stream().noneMatch(n -> n.section() == Section.STATION)) {
             PlanWork.say(player, designer ? "no_ride" : "no_station");
             return false;
@@ -141,7 +145,7 @@ public final class BuildRun {
         BuildRun build = RideServer.runNow(level, ride).build();
         build.at = 0;
         build.halt = Halt.NONE;
-        PlanWork.say(player, "cart_docked");
+        PlanWork.say(player, ride.flat() == null ? "cart_docked" : "cart_docked.flat");
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
         return true;
     }
@@ -213,7 +217,7 @@ public final class BuildRun {
         }
         Works works = ride.works();
         if (!now && !works.cart()) {
-            PlanWork.say(player, "need_cart");
+            PlanWork.say(player, ride.flat() == null ? "need_cart" : "need_cart.flat");
             return false;
         }
         RidePlan plan = works.plan();

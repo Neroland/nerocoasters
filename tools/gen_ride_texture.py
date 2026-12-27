@@ -5,6 +5,7 @@ the ones of client/mesh/Skin.java. They are close to white, because the mesh giv
 
 Usage: python tools/gen_ride_texture.py [--check]   (needs Pillow)
 """
+import math
 import os
 import random
 import sys
@@ -38,6 +39,10 @@ PARTS = {
     "lamp": (128, 128, 32, 32),
     "sleek": (160, 128, 64, 32),
     "band": (128, 160, 16, 32),
+    "mirror": (144, 16, 48, 48),
+    "cloth": (192, 64, 64, 64),
+    "star": (32, 64, 32, 32),
+    "trim": (0, 96, 64, 32),
 }
 LINK = 8
 BOARD = 8
@@ -218,6 +223,60 @@ def band(x, y, w, h, rnd):
     if y % 8 in (3, 4) and abs(x - 7.5) < 2:
         return grey(255 if y % 8 == 4 else 165)
     return grey(224 + rnd.randint(-6, 6))
+
+
+def mirror(x, y, w, h, rnd):
+    """A mirror with a cut edge and a gleam across it."""
+    edge = min(x, y, w - 1 - x, h - 1 - y)
+    if edge < 3:
+        return grey((150, 255, 196)[edge])
+    gleam = (x + y) % 40
+    return grey(206 + 30 * y / h + (28 if 6 < gleam < 14 else 0) + (18 if 18 < gleam < 21 else 0) - (22 if edge == 3 else 0))
+
+
+def cloth(x, y, w, h, rnd):
+    """Stretched canvas: soft folds down the picture and a seam at both sides."""
+    fold = math.sin(x / w * math.pi * 6) * 9
+    if x in (0, w - 1):
+        return grey(176)
+    if x in (3, w - 4) and y % 4 < 2:
+        return grey(196)
+    return grey(236 + fold + rnd.randint(-3, 3))
+
+
+def star(x, y, w, h, rnd):
+    """A bright star with five points on a darker plate."""
+    dx, dy = x - (w - 1) / 2, y - (h - 1) / 2
+    edge = min(x, y, w - 1 - x, h - 1 - y)
+    if edge == 0:
+        return grey(120)
+    turn = (math.atan2(dx, dy) % (2 * math.pi / 5)) / (2 * math.pi / 5)
+    # The outline of a star: straight from a point to the notch beside it.
+    side = abs(turn - 0.5) * 2 * math.pi / 5
+    far = math.hypot(dx, dy)
+    point, notch, half = 13.5, 5.6, math.pi / 5
+    away = half - side
+    line = point * notch * math.sin(half) / (point * math.sin(away) + notch * math.sin(half - away))
+    if far < line:
+        return grey(255 if (turn < 0.5) == (far < line * 0.98) else 232)
+    return grey(118 + (14 if edge == 1 else 0) + rnd.randint(-3, 3))
+
+
+def trim(x, y, w, h, rnd):
+    """Carved boards: a row of arches with a ball in each, between two bright edges."""
+    if y in (0, h - 1):
+        return grey(150)
+    if y < 4 or y > h - 5:
+        return grey(255 if y in (1, h - 4) else 236)
+    dx, dy = x % 16 - 7.5, y - 7
+    far = math.hypot(dx, dy * 0.62)
+    if 5.2 < far < 7.4 and dy > -4:
+        return grey(255)
+    if math.hypot(dx, y - 12) < 2.6:
+        return grey(255)
+    if math.hypot(min(x % 16, 16 - x % 16), y - 22) < 2.2:
+        return grey(246)
+    return grey(142 + rnd.randint(-4, 4))
 
 
 def draw():

@@ -18,6 +18,8 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.design.PlanCode;
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.TestRun;
@@ -34,7 +36,7 @@ import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
 /**
- * A Control Desk's readings and buttons for the ride with the nearest station. It holds no items. Anybody may read it;
+ * A Control Desk's readings and buttons for the ride with the nearest station or base. It holds no items. Anybody may read it;
  * a button only does something for a player who may run or change the ride, and the server checks that on every press.
  * Nothing here says who the ride belongs to or who is riding; only its owner sees who else may run it.
  */
@@ -95,7 +97,10 @@ public class DeskMenu extends AbstractContainerMenu {
     /** How many trains left and how many guests were on them; both take two values. */
     public static final int RUNS = RUNNABLE + 5;
     public static final int GUESTS = RUNNABLE + 7;
-    public static final int DATA = RUNNABLE + 9;
+    /** For a flat ride the number of its {@link FlatKind} plus one, and its size; 0 for a coaster. */
+    public static final int FLAT = RUNNABLE + 9;
+    public static final int FLAT_SIZE = RUNNABLE + 10;
+    public static final int DATA = RUNNABLE + 11;
 
     public static final int BUTTON_SEND = 0;
     public static final int BUTTON_OPEN = 1;
@@ -220,6 +225,10 @@ public class DeskMenu extends AbstractContainerMenu {
         for (Livery.Coat coat : Livery.Coat.values()) {
             out[PAINT + coat.ordinal()] = ride.livery().paint(coat);
         }
+        if (ride.flat() != null) {
+            flat(out, ride.flat());
+            return out;
+        }
         out[TRAINS] = ride.cars() == 0 ? 0 : ride.trains();
         RideTrack track = run.track();
         if (track != null) {
@@ -230,6 +239,12 @@ public class DeskMenu extends AbstractContainerMenu {
             measured(out, track.test());
         }
         return out;
+    }
+
+    /** What a desk shows of a flat ride in place of trains and track. */
+    static void flat(int[] out, Flat flat) {
+        out[FLAT] = flat.kind().ordinal() + 1;
+        out[FLAT_SIZE] = flat.size();
     }
 
     private static int mostPrice() {
@@ -356,9 +371,25 @@ public class DeskMenu extends AbstractContainerMenu {
         return step < 0 || step >= steps.length ? now : Math.max(least, Math.min(most, now + steps[step]));
     }
 
+    /** Whether the desk runs a flat ride. */
+    public boolean flat() {
+        return is(FLAT);
+    }
+
+    /** The kind of flat ride, when it is one. */
+    public FlatKind kind() {
+        return FlatKind.byNumber(value(FLAT) - 1);
+    }
+
+    /** Whether {@code button} is about cars, trains or track, which a flat ride has not. */
+    static boolean coasterOnly(int button) {
+        return button >= BUTTON_TAKE_CAR && button <= BUTTON_BRING_BACK
+                || button >= BUTTON_PAINT && button < BUTTON_PAINT + Livery.PAINTS;
+    }
+
     /** Whether {@code button} would do something for this viewer now. */
     public boolean active(int button) {
-        if (!is(RIDE) || !is(runs(button) ? RUNNABLE : EDITABLE)) {
+        if (!is(RIDE) || flat() && coasterOnly(button) || !is(runs(button) ? RUNNABLE : EDITABLE)) {
             return false;
         }
         return switch (button) {
@@ -400,7 +431,7 @@ public class DeskMenu extends AbstractContainerMenu {
         ServerLevel level = (ServerLevel) sp.level();
         Ride ride = RidePower.rideNear(level, pos);
         RideRun run = RideServer.run(level, ride);
-        if (run == null) {
+        if (run == null || ride.flat() != null && coasterOnly(id)) {
             return false;
         }
         if (!(runs(id) ? TrackWork.mayRun(sp, ride) : TrackWork.mayEdit(sp, ride))) {

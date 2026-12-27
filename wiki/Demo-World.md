@@ -11,6 +11,8 @@ Neroland Core has a ready-made world that shows every Nero mod you have installe
   turntable. Press Store on the desk there to put a train away. See [Moving track](Moving-Track.md).
 - **The big ride.** South of the path is a steel coaster of about 250 blocks with a chain lift, a drop and a loop. Sit in a car
   and it leaves soon after.
+- **Two flat rides.** In the bend of the big ride stand a Sky Wheel and a Carousel, each with its own desk and sign. See
+  [Flat rides](Flat-Rides.md).
 - **The park.** Beside the station are a waiting line with an entrance and an exit gate, a sign and a Photo Booth. Past them, a
   Track Sensor sets off fog, a flame, confetti, a light and a speaker, and a camera takes your picture. See [Park](Park.md).
 - **The Control Desk,** open to read and to use.

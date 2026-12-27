@@ -3,7 +3,10 @@ package za.co.neroland.nerocoasters.demo;
 import java.util.List;
 
 import za.co.neroland.nerocoasters.command.FamilyRow;
+import za.co.neroland.nerocoasters.command.FlatRow;
 import za.co.neroland.nerocoasters.command.MovingRow;
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
@@ -31,6 +34,12 @@ public final class DemoLayout {
     /** One of the rides with moving track, along the south side. */
     public static List<TrackNode> moving(MovingRow row, int x, int y, int z) {
         return row.ride(x, y + 1, z + MOVING_Z);
+    }
+
+    /** The flat rides, side by side in the bend of the big ride. */
+    public static List<Flat> flats(int x, int y, int z) {
+        return List.of(FlatRow.at(FlatKind.SKY_WHEEL, x + 59, y + 1, z + RIDE_Z + 16),
+                FlatRow.at(FlatKind.CAROUSEL, x + 76, y + 1, z + RIDE_Z + 15));
     }
 
     /** East out of the station and up the lift, round and down into a loop, over a hill and back over the workshop. */

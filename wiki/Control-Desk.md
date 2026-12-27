@@ -2,8 +2,8 @@
 
 ![A Control Desk](images/first-ride-control-desk.png) ![A Control Desk with a redstone signal](images/first-ride-control-desk-powered.png)
 
-The Control Desk runs the ride whose station is nearest, up to 16 blocks from the station's Track Node. It faces the
-player who places it.
+The Control Desk runs the nearest ride, up to 16 blocks from its station's Track Node or, for a
+[flat ride](Flat-Rides.md), from its base. It faces the player who places it.
 
 ## Its screen
 
@@ -31,6 +31,11 @@ run it and server operators.
 | Bring back | Puts a stored train back on the ride. |
 
 A line below shows the ride's blocks, and in which one each train is. See [Running several trains](Running-Several-Trains.md).
+
+## On a flat ride
+
+The desk of a [flat ride](Flat-Rides.md) has no trains to look after. You start it, stop it, open and close it, choose when it
+starts and set up the Park tab, just like a coaster. Its size is changed at its base.
 
 ## The Park tab
 
@@ -76,7 +81,7 @@ a ride that was open opens again by itself after an empty test lap.
 
 ## Redstone
 
-A redstone signal into the desk sends the train of an open ride. The desk lights up while it has a signal. Put a
+A redstone signal into the desk sends the train of an open ride, or starts a flat ride. The desk lights up while it has a signal. Put a
 button or a pressure plate beside it for your riders, or wire it to a clock.
 
 ## Recipe

@@ -2,7 +2,7 @@ package za.co.neroland.nerocoasters.client.screen;
 
 import za.co.neroland.nerocoasters.client.screen.DesignerLayout.Box;
 
-/** Where the tabs of a Control Desk and everything on its second one are, from the panel's corner. Plain Java. */
+/** Where the tabs of a Control Desk, everything on its second one and what only a flat ride has on the first are, from the panel's corner. Plain Java. */
 final class DeskLayout {
 
     static final int WIDTH = 256;
@@ -17,6 +17,10 @@ final class DeskLayout {
 
     /** What the viewer may do here, between the title and the tabs. */
     static final Box RIGHTS = new Box(100, 8, 54, 8);
+
+    /** The picture of a flat ride, and its name beside it. */
+    static final Box PICTURE = new Box(X, 102, 62, 39);
+    static final Box KIND = new Box(X + 68, 112, INNER - 68, 18);
 
     private static final int NAME_Y = 29;
     static final Box NAME = new Box(X, NAME_Y, INNER - 60, 16);

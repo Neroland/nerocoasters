@@ -26,11 +26,13 @@ import za.co.neroland.nerocoasters.track.Vec;
 /** The sounds of the rides near the listener: rolling and wind as loops, everything else one by one. */
 final class RideSounds {
 
-    private static final double HEARD = 56;
+    static final double HEARD = 56;
     /** Below this speed, in blocks a second, a train makes no sound of its own. */
     private static final double SLOWEST = 0.4;
     /** The speed at which rolling and wind are at their loudest. */
     private static final double FAST = 28;
+    /** From this speed on a rider hears the wind. */
+    private static final double WINDY = 4;
     private static final int CHAIN_TICKS = 4;
     private static final int CABLE_TICKS = 14;
     private static final int MOTOR_TICKS = 12;
@@ -62,14 +64,22 @@ final class RideSounds {
             }
             hearTrack(level, ears, ride);
         }
-        if (minecraft.player.getVehicle() instanceof CarEntity car && (wind == null || wind.isStopped())) {
-            ClientRide ride = ClientRides.ride(car.ride());
-            ClientTrain train = ride == null ? null : ride.train(car.train());
-            if (train != null && train.speed() > 4) {
-                wind = new Wind(car);
-                minecraft.getSoundManager().play(wind);
-            }
+        FlatSounds.tick(minecraft, level, ears, ticks);
+        if (minecraft.player.getVehicle() instanceof CarEntity car && (wind == null || wind.isStopped())
+                && speed(car) > WINDY) {
+            wind = new Wind(car);
+            minecraft.getSoundManager().play(wind);
         }
+    }
+
+    /** How fast a car or a cabin goes, in blocks a second; less than nothing when there is none. */
+    private static double speed(CarEntity car) {
+        ClientRide ride = ClientRides.ride(car.ride());
+        if (ride != null && ride.flat() != null) {
+            return FlatSounds.speed(ride.flat());
+        }
+        ClientTrain train = ride == null ? null : ride.train(car.train());
+        return train == null ? -1 : train.speed();
     }
 
     private static void hear(Minecraft minecraft, ClientLevel level, Vec3 ears, ClientRide ride, ClientTrain train) {
@@ -129,7 +139,7 @@ final class RideSounds {
         }
     }
 
-    private static void play(ClientLevel level, Vec at, SoundEvent sound, float volume, float pitch) {
+    static void play(ClientLevel level, Vec at, SoundEvent sound, float volume, float pitch) {
         level.playLocalSound(at.x(), at.y(), at.z(), sound, SoundSource.BLOCKS, volume, pitch, false);
     }
 
@@ -151,7 +161,7 @@ final class RideSounds {
     }
 
     /** A loop that follows something and fades in and out. */
-    private abstract static class Loop extends AbstractTickableSoundInstance {
+    abstract static class Loop extends AbstractTickableSoundInstance {
 
         Loop(SoundEvent sound) {
             super(sound, SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
@@ -225,13 +235,12 @@ final class RideSounds {
         @Override
         public void tick() {
             Minecraft minecraft = Minecraft.getInstance();
-            ClientRide ride = ClientRides.ride(car.ride());
-            ClientTrain train = ride == null ? null : ride.train(car.train());
-            if (minecraft.player == null || train == null) {
+            double speed = speed(car);
+            if (minecraft.player == null || speed < 0) {
                 stop();
                 return;
             }
-            double share = minecraft.player.getVehicle() == car ? Math.min(1, Math.max(0, train.speed() - 4) / FAST) : 0;
+            double share = minecraft.player.getVehicle() == car ? Math.min(1, Math.max(0, speed - WINDY) / FAST) : 0;
             pitch = (float) (0.8 + 0.4 * share);
             ease(share * share * 0.7);
         }

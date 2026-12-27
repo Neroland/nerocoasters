@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nerocoasters:block/carousel"
+    },
+    "facing=east": {
+      "model": "nerocoasters:block/carousel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nerocoasters:block/carousel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nerocoasters:block/carousel",
+      "y": 270
+    }
+  }
+}

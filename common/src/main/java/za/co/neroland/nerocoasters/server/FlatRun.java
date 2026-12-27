@@ -238,6 +238,10 @@ final class FlatRun implements Runner {
     private void reopened() {
         lap = false;
         changed = true;
+        if (!ride.works().reopen()) {
+            // Somebody opened or closed it by hand in the meantime.
+            return;
+        }
         RideStore store = RideStore.get(level);
         store.setWorks(ride, ride.works().withReopen(false));
         store.setOpen(ride, true);
@@ -246,15 +250,37 @@ final class FlatRun implements Runner {
     /** Whether the wheel has a reason to turn: guests, a park that wants it to, or no cabin at the platform. */
     private void turn() {
         boolean always = ride.dispatch() == Dispatch.NON_STOP || ride.dispatch() == Dispatch.TIMER;
-        boolean someone = aboard() > 0;
-        waited = someone ? waited + 1 : 0;
-        boolean wanted = owed > 0 || ride.open() && always || waited >= WAIT_FULL && (ride.open() || going);
+        waited = aboard() > 0 ? waited + 1 : 0;
+        boolean wanted = owed > 0 || ride.open() && (always || waited >= WAIT_FULL) || carrying();
         if (!wanted) {
+            if (!ride.open()) {
+                setDown();
+            }
             wanted = places.stream().noneMatch(cabin -> cabin.open(clock.time));
         }
         if (wanted != going) {
             going = wanted;
             changed = true;
+        }
+    }
+
+    /** Whether somebody sits in a cabin they cannot get out of now. */
+    private boolean carrying() {
+        for (int i = 0; i < cabins.size(); i++) {
+            if (!open(i) && aboard(cabins.get(i)) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A wheel that closed stands still at the platform: whoever came back there gets off. */
+    private void setDown() {
+        for (int i = 0; i < cabins.size(); i++) {
+            if (out[i] && open(i)) {
+                out[i] = false;
+                leave(i);
+            }
         }
     }
 

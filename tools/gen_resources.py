@@ -72,6 +72,10 @@ UNLOCKED_BY = {
     "show_light": NS + ":track_sensor",
     "ride_speaker": NS + ":track_sensor",
     "ride_blueprint": NS + ":ride_designer",
+    "carousel": "minecraft:copper_ingot",
+    "sky_wheel": NS + ":control_desk",
+    "star_flyer": NS + ":control_desk",
+    "drop_tower": NS + ":control_desk",
 }
 
 # Folders this script owns: a file in one of them that it did not write is an orphan.

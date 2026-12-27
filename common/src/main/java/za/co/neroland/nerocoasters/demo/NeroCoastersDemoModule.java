@@ -21,8 +21,10 @@ import za.co.neroland.nerolandcore.demo.DemoRegistry;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.MachineBlock;
 import za.co.neroland.nerocoasters.command.FamilyRow;
+import za.co.neroland.nerocoasters.command.FlatRow;
 import za.co.neroland.nerocoasters.command.MovingRow;
 import za.co.neroland.nerocoasters.command.ParkCorner;
+import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Family;
@@ -32,8 +34,8 @@ import za.co.neroland.nerocoasters.server.TrackWork;
 import za.co.neroland.nerocoasters.track.TrackNode;
 
 // NeroCoasters' exhibit in a Neroland Core Nero Mods Demo world: a small ride of every family north of the path, and
-// south of it a coaster with a loop, its station and machines, a small park, barrels of parts, and three rides with moving track. They
-// are show rides, so they have no owner and nothing about a visitor is stored.
+// south of it a coaster with a loop, its station and machines, a small park, barrels of parts, a Sky Wheel, a Carousel, and
+// three rides with moving track. They are show rides, so they have no owner and nothing about a visitor is stored.
 public final class NeroCoastersDemoModule implements DemoModule {
 
     private static final DemoFootprint FOOTPRINT = DemoFootprint.of(DemoLayout.SIZE_X, DemoLayout.SIZE_Z);
@@ -85,6 +87,7 @@ public final class NeroCoastersDemoModule implements DemoModule {
                     Component.translatable("demo.nerocoasters." + family.id() + ".try")));
         }
         moving(ctx);
+        flats(ctx);
         station(ctx);
         TrackWork.showDesigner(ctx.level(), ride, at(ctx, 23, 1, 28), Direction.NORTH);
         sign(ctx, "designer", 23, 5, 28);
@@ -106,6 +109,15 @@ public final class NeroCoastersDemoModule implements DemoModule {
         }
         ctx.set(MovingRow.desk(o.getX(), o.getY() + 1, o.getZ() + DemoLayout.MOVING_Z),
                 ModBlocks.CONTROL_DESK.get().defaultBlockState().setValue(MachineBlock.FACING, Direction.WEST));
+    }
+
+    // The rides without a track, each with a desk and a sign of its own.
+    private static void flats(DemoBuildContext ctx) {
+        BlockPos o = ctx.origin();
+        for (Flat flat : DemoLayout.flats(o.getX(), o.getY(), o.getZ())) {
+            FlatRow.build(ctx.level(), flat, ctx::set);
+            ctx.guide(Ride.pos(flat.base()).offset(3, 2, -2), stop(flat.kind().id()));
+        }
     }
 
     // The platform beside the station, and the machines that run a ride on it.

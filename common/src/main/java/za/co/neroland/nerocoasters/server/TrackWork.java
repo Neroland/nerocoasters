@@ -866,7 +866,7 @@ public final class TrackWork {
         RideRun run = RideServer.run(level, ride);
         RideTrack track = run == null ? null : run.track();
         if (!ride.closed() || track == null || track.longest() == 0) {
-            say(player, ride.closed() ? "no_station_here" : "no_circuit");
+            say(player, ride.closed() || ride.flat() != null ? "no_station_here" : "no_circuit");
             return false;
         }
         if (family.material() != material(ride) || ride.cars() > 0 && family != ride.livery().family()) {

@@ -63,6 +63,11 @@ public record FlatPlaces(FlatProgram program, int cabin) implements SeatPlaces {
         return flat().middle().plus(outward(s).times(flat().reach())).plus(Vec.UP.times(hub(s)));
     }
 
+    /** How long the chains of a Star Flyer of this size are, from the hips of its guests up to where they are fixed. */
+    public static double chain(int size) {
+        return Flat.CHAIN[size];
+    }
+
     /** How high over the ground the arms of a Star Flyer are. */
     public double hub(double s) {
         return Flat.CHAIR + Flat.CHAIN[flat().size()] + program.height(s);

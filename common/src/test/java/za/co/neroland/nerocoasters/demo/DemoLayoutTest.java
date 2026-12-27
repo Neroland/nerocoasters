@@ -1,21 +1,46 @@
 package za.co.neroland.nerocoasters.demo;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.command.FamilyRow;
 import za.co.neroland.nerocoasters.command.MovingRow;
+import za.co.neroland.nerocoasters.design.Supports;
+import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 class DemoLayoutTest {
+
+    /** The flat ground of the plot. */
+    private record Lawn() implements Supports.Ground {
+
+        @Override
+        public boolean solid(Cell cell) {
+            return cell.y() < 1;
+        }
+
+        @Override
+        public boolean open(Cell cell) {
+            return cell.y() >= 1;
+        }
+
+        @Override
+        public int floor() {
+            return -64;
+        }
+    }
 
     /** Visitors walk along the middle of the plot. */
     private static final double PATH_ENDS = DemoLayout.SIZE_Z / 2.0 + 2;
@@ -61,6 +86,28 @@ class DemoLayoutTest {
                 for (double t = 0; t < big.length(); t += 0.5) {
                     Vec other = big.position(t);
                     assertTrue(at.minus(other).length() > 3.5, () -> row + " is too close to the big ride at " + at);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theFlatRidesStandInTheBendOfTheBigOne() {
+        TrackPath big = path(DemoLayout.ride(0, 0, 0), Family.STEEL, DemoLayout.CARS);
+        Set<Cell> supports = new HashSet<>();
+        Supports.under(big, Family.STEEL, cell -> false, new Lawn()).forEach(post -> supports.addAll(post.cells()));
+        assertFalse(supports.isEmpty());
+        Set<Cell> taken = new HashSet<>();
+        for (Flat flat : DemoLayout.flats(0, 0, 0)) {
+            Set<Cell> cells = new HashSet<>(flat.swept());
+            cells.addAll(flat.frame());
+            for (Cell cell : cells) {
+                assertTrue(taken.add(cell), () -> flat.kind() + " shares " + cell);
+                assertFalse(supports.contains(cell), () -> flat.kind() + " stands in a support at " + cell);
+                assertTrue(cell.z() > PATH_ENDS && cell.z() < DemoLayout.MOVING_Z, () -> flat.kind() + " " + cell);
+                for (double s = 0; s < big.length(); s += 0.5) {
+                    Vec at = big.position(s);
+                    assertTrue(at.minus(cell.middle()).length() > 3, () -> flat.kind() + " is too close to the track at " + at);
                 }
             }
         }

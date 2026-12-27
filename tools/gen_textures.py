@@ -13,6 +13,7 @@ texture is the view of the block from one side, one texel for each model unit, a
 """
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -1726,6 +1727,144 @@ def ride_photo():
         ".kkkkkkkkkkkkkk.",
         "................",
     ], {**ramp("abcd", BU), "e": FI[3], "f": FI[4], "w": WH[3], "q": WH[1]})
+
+
+# ---- The bases of the flat rides ------------------------------------------------------------------------------
+
+@block("flat_parts")
+def flat_parts():
+    """Four little screens and the colours of the miniatures; ``tools/content.py`` lists where each one is."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    for x, y, lines in ((0, 0, ("..####..", ".#.##.#.", ".#.##.#.", "..####..")),       # a wheel
+                        (8, 0, ("...##...", "...##...", ".######.", "...##...")),       # a mast and its carriage
+                        (0, 4, (".######.", "..#..#..", ".#.##.#.", "#..##..#")),       # chairs that fly out
+                        (8, 4, ("...##...", ".######.", "..#..#..", ".######."))):      # a canopy on poles
+        for dy, line in enumerate(lines):
+            for dx, mark in enumerate(line):
+                t.set(x + dx, y + dy, LI[4] if mark == "#" else LI[0])
+
+    def swatch(x, y, ramp, a, b, c):
+        t.rect(x, y, x + 3, y + 1, ramp[b])
+        t.row(y, x, x + 3, ramp[c])
+        t.set(x + 3, y + 1, ramp[a])
+
+    swatch(0, 8, RD, 1, 3, 4)
+    swatch(4, 8, PW, 2, 3, 4)
+    swatch(8, 8, GO, 0, 1, 2)
+    swatch(12, 8, TE, 1, 2, 3)
+    swatch(0, 10, OR, 1, 2, 3)
+    swatch(4, 10, PU, 1, 2, 3)
+    swatch(8, 10, BU, 1, 2, 3)
+    for x in range(12, 16):
+        for y in (10, 11):
+            t.set(x, y, FI[5] if (x + y) % 2 else FI[3])
+    # keys, the mirror, a window, chain, copper and the button
+    t.rect(0, 12, 5, 13, GR[0])
+    for i, colour in enumerate((YE[2], ST[4], TE[3])):
+        t.set(2 * i, 12, colour)
+        t.set(2 * i + 1, 13, (ST[4], LI[3], OR[2])[i])
+    for i in range(4):
+        for j in range(4):
+            t.set(6 + i, 12 + j, TE[4] if i == j or i == j + 1 else BU[3])
+    t.rect(10, 12, 13, 13, TE[4])
+    t.row(13, 10, 13, BU[3])
+    for i in range(4):
+        t.set(10 + i % 2, 14 + i // 2, ST[4] if (i + i // 2) % 2 else ST[1])
+    t.rect(14, 12, 15, 15, CU[2])
+    t.col(14, 12, 15, CU[3])
+    t.row(13, 14, 15, CU[1])
+    t.rect(0, 14, 1, 15, LI[3])
+    t.set(0, 14, LI[5])
+    t.rect(2, 14, 5, 15, WH[2])
+    t.row(14, 2, 5, WH[3])
+    return t.image()
+
+
+@block("flat_side")
+def flat_side():
+    """The motor housing, in strips three high: the front with its name plate, the back with grilles, the sides with the
+    copper windings of the motor in a window."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    for y in (0, 4, 8):
+        t.row(y, 0, 15, GR[4])
+        t.row(y + 2, 0, 15, GR[2])
+        for x in (0, 15):
+            t.set(x, y + 1, ST[2])
+    t.rect(4, 0, 11, 2, GR[1])
+    t.row(1, 5, 10, LI[3])
+    t.set(5, 1, LI[1])
+    t.set(10, 1, LI[1])
+    for x in (2, 13):
+        t.set(x, 1, YE[1])
+    for x in range(2, 14):
+        t.col(x, 4, 6, GR[0] if x % 2 else GR[4])
+    t.rect(3, 8, 12, 10, GR[0])
+    for x in range(4, 12):
+        t.col(x, 8, 10, CU[2] if x % 2 else CU[1])
+        t.set(x, 8, CU[3] if x % 2 else CU[2])
+    t.rect(7, 8, 8, 10, ST[2])
+    t.set(7, 8, ST[4])
+    t.grain(61, 4, GLOW)
+    return t.image()
+
+
+@block("flat_deck")
+def flat_deck():
+    """Anti-slip plate with a yellow line round it."""
+    t = Tex()
+    t.plate(0, 0, 15, 15, GR, 3)
+    for i in range(1, 15):
+        for x, y in ((i, 1), (i, 14), (1, i), (14, i)):
+            t.set(x, y, YE[1] if i % 4 < 2 else GR[1])
+    for y in range(3, 13):
+        for x in range(3, 13):
+            t.set(x, y, GR[4] if (x + 2 * y) % 5 == 0 else GR[2])
+    t.grain(62, 4, GLOW)
+    return t.image()
+
+
+@block("drop_tower_mast")
+def drop_tower_mast():
+    """A lattice (0..2), a slim round mast (4..5), and the lit collars of the carriage (4..8, 0..2) and of the head (8..11)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    for y in range(11):
+        for x in range(3):
+            t.set(x, y, ST[3] if x == (0, 1, 2, 1)[y % 4] else GR[0])
+        t.set(4, y, WH[2] if y % 4 < 2 else PU[2])
+        t.set(5, y, WH[1] if y % 4 < 2 else PU[1])
+    for x in range(8, 12):
+        t.set(x, 0, GO[2])
+        t.set(x, 1, FI[4] if x % 2 else PU[1])
+    t.rect(12, 0, 15, 2, GR[3])
+    t.grain(63, 4, GLOW)
+    return t.image()
+
+
+@block("carousel_canopy")
+def carousel_canopy():
+    """Red and cream stripes from the middle out."""
+    t = Tex()
+    for y in range(16):
+        for x in range(16):
+            slice_ = int((math.atan2(y - 7.5, x - 7.5) + math.pi) / (math.pi / 4) + 0.001) % 2
+            t.set(x, y, RD[3] if slice_ else PW[4])
+    return t.image()
+
+
+@block("carousel_floor")
+def carousel_floor():
+    """Boards in rings, light and dark, with a brass line between them."""
+    t = Tex()
+    for y in range(16):
+        for x in range(16):
+            r = math.hypot(x - 7.5, y - 7.5)
+            ring = PW[2] if (x + y) % 3 else PW[1]
+            t.set(x, y, GO[1] if 3.6 < r < 4.5 else BR[3] if r >= 4.5 else ring)
+    t.grain(65, 5)
+    return t.image()
 
 
 # ---- writing --------------------------------------------------------------------------------------------------

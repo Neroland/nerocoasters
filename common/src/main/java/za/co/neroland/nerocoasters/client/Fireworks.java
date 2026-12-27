@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
+import za.co.neroland.nerocoasters.flat.Flat;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -66,21 +67,34 @@ final class Fireworks {
             }
             show.setValue(tick + 1);
             TrackPath path = ride.path();
-            if (path == null) {
+            ClientFlat flat = ride.flat();
+            if (path == null && flat == null) {
                 continue;
             }
-            int bursts = bursts(path.length());
+            int bursts = path != null ? bursts(path.length()) : FEWEST + 6 * flat.flat().size();
             for (int i = lit(bursts, tick); i < lit(bursts, tick + 1); i++) {
-                burst(minecraft, level, path, i, bursts);
+                double share = level.getRandom().nextDouble();
+                burst(minecraft, level, path != null ? along(path, i, bursts, share) : around(flat.flat(), i, share), i);
             }
         }
     }
 
-    private static void burst(Minecraft minecraft, ClientLevel level, TrackPath path, int number, int bursts) {
-        RandomSource random = level.getRandom();
+    private static Vec along(TrackPath path, int number, int bursts, double share) {
         // Seven steps on each time, so the whole ride is lit at once and not from one end to the other.
         int place = bursts % 7 == 0 ? number : number * 7 % bursts;
-        Vec at = path.position(path.length() * (place + random.nextDouble()) / bursts);
+        return path.position(path.length() * (place + share) / bursts);
+    }
+
+    /** Somewhere round a ride without a track, every third time right over it. */
+    static Vec around(Flat flat, int number, double share) {
+        Vec[] box = flat.box();
+        double top = box[1].y() - box[0].y();
+        Vec out = Flat.direction(number * 137.5).times(number % 3 == 0 ? share * 2 : flat.reach() + 3 + share * 2);
+        return flat.middle().plus(out).plus(Vec.UP.times(number % 3 == 0 ? top : top * (0.35 + 0.55 * share)));
+    }
+
+    private static void burst(Minecraft minecraft, ClientLevel level, Vec at, int number) {
+        RandomSource random = level.getRandom();
         double x = at.x() + random.nextDouble() * 6 - 3;
         double y = at.y() + 4 + random.nextDouble() * 7;
         double z = at.z() + random.nextDouble() * 6 - 3;

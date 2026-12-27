@@ -23,6 +23,11 @@ When the last block is laid, fireworks go up along the ride.
 
 ![Fireworks over a finished ride](images/builder-cart-fireworks.jpg)
 
+## Build a flat ride
+
+A [flat ride](Flat-Rides.md) has no designer. Use the cart on the ride's base, put Steel Supports into the base and press **Build** there. The
+cart sets the frame, and the wheel, seats or canopy appear when it is whole. Repairs work the same way: switch them on at the base.
+
 ## When it waits
 
 | It waits because | What to do |

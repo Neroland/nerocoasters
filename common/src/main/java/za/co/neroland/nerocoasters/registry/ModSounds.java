@@ -44,6 +44,21 @@ public final class ModSounds {
     /** The air past a rider's ears. */
     public static final RegistryEntry<SoundEvent> RIDE_WIND = sound("ride_wind");
 
+    /** The motor of a flat ride, for as long as it turns. */
+    public static final RegistryEntry<SoundEvent> FLAT_HUM = sound("flat_hum");
+    /** One step of the lift of a Drop Tower. */
+    public static final RegistryEntry<SoundEvent> FLAT_CLANK = sound("flat_clank");
+    /** A carriage that is let go. */
+    public static final RegistryEntry<SoundEvent> FLAT_DROP = sound("flat_drop");
+    /** The magnets that catch it. */
+    public static final RegistryEntry<SoundEvent> FLAT_CATCH = sound("flat_catch");
+    /** The bars of the seats, on their way down or up. */
+    public static final RegistryEntry<SoundEvent> FLAT_BARS = sound("flat_bars");
+    /** One note of a Carousel's organ. */
+    public static final RegistryEntry<SoundEvent> ORGAN = sound("organ");
+    /** One low note of it. */
+    public static final RegistryEntry<SoundEvent> ORGAN_BASS = sound("organ_bass");
+
     /** A turnstile that lets somebody through. */
     public static final RegistryEntry<SoundEvent> GATE_OPEN = sound("gate_open");
     /** The shutter of a ride camera. */

@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.block.RideSignBlockEntity;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.menu.Names;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.RideStatus;
@@ -72,13 +73,15 @@ public final class SignRenderer implements BlockEntityRenderer<RideSignBlockEnti
     }
 
     private static SignLayout.Words words(RideSignBlockEntity.Shown shown) {
-        Family family = Family.byNumber(shown.family());
+        String kind = shown.family() < 0
+                ? say("block.nerocoasters." + FlatKind.byNumber(-1 - shown.family()).id())
+                : Names.family(Family.byNumber(shown.family())).getString();
         String name = shown.name().isBlank() ? say("nerocoasters.sign.unnamed") : shown.name();
         String price = shown.price() <= 0 ? say("nerocoasters.sign.free") : say("nerocoasters.sign.price", shown.price());
         int minutes = (shown.waitSeconds() + 59) / 60;
         String wait = shown.waitSeconds() <= 0 ? say("nerocoasters.sign.no_wait") : say("nerocoasters.sign.wait", minutes);
         String why = SignLayout.banner(RideStatus.byNumber(shown.state()));
-        return new SignLayout.Words(name, Names.family(family).getString(),
+        return new SignLayout.Words(name, kind,
                 List.of(say("nerocoasters.sign.excitement"), say("nerocoasters.sign.intensity"), say("nerocoasters.sign.nausea")),
                 List.of(rating(shown.excitement()), rating(shown.intensity()), rating(shown.nausea())), price, wait,
                 why == null ? null : say("nerocoasters.sign." + why), "broken".equals(why));

@@ -55,6 +55,7 @@ final class ForeignMixinFailure {
             "net.minecraft.client.renderer.entity.LivingEntityRenderer",
             "net.minecraft.client.renderer.entity.state.LivingEntityRenderState",
             "net.minecraft.server.players.PlayerList",
+            "net.minecraft.world.entity.Entity",
             "net.minecraft.world.entity.player.Player");
 
     private ForeignMixinFailure() {

@@ -156,4 +156,58 @@ class FlatTest {
             }
         }
     }
+
+    private static FlatClock run(FlatProgram program, double until) {
+        FlatClock clock = new FlatClock();
+        clock.start();
+        while (clock.time < until) {
+            clock.tick(true, program);
+        }
+        return clock;
+    }
+
+    @Test
+    void withoutPowerEverythingComesToRest() {
+        for (Flat flat : all()) {
+            FlatProgram program = new FlatProgram(flat, 1, 5);
+            for (double t = 0; t < program.seconds(); t += 1.7) {
+                FlatClock clock = run(program, t);
+                for (int i = 0; i < 400; i++) {
+                    clock.tick(false, program);
+                }
+                assertEquals(0, clock.rate, flat + " cut at " + t);
+                assertFalse(program.falling(clock.time), flat + " hangs in its fall, cut at " + t);
+            }
+        }
+    }
+
+    @Test
+    void aFallIsAlwaysCaught() {
+        for (int size = 0; size < FlatKind.SIZES; size++) {
+            for (double gravity : new double[] {0.1, 1, 1.6}) {
+                FlatProgram program = new FlatProgram(new Flat(FlatKind.DROP_TOWER, size, BASE, 0), gravity, 9);
+                FlatClock clock = new FlatClock();
+                clock.start();
+                while (!program.falling(clock.time)) {
+                    clock.tick(true, program);
+                }
+                while (program.falling(clock.time)) {
+                    clock.tick(false, program);
+                    assertEquals(1, clock.rate, "nothing holds it up");
+                }
+                assertTrue(program.height(clock.time) < 1.6, "caught at " + program.height(clock.time));
+            }
+        }
+    }
+
+    @Test
+    void aWheelGoesOnAndOn() {
+        FlatProgram program = new FlatProgram(new Flat(FlatKind.SKY_WHEEL, 0, BASE, 0), 1, 0);
+        FlatClock clock = new FlatClock();
+        for (int i = 0; i < 3 * 20 * program.seconds(); i++) {
+            clock.tick(true, program);
+            assertTrue(clock.time >= 0 && clock.time < program.seconds());
+        }
+        assertEquals(1, clock.rate, 1e-9);
+    }
 }

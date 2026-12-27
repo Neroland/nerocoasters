@@ -3,6 +3,8 @@ package za.co.neroland.nerocoasters.client.mesh;
 import java.util.List;
 import java.util.Set;
 
+import org.jetbrains.annotations.Nullable;
+
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Support;
@@ -14,9 +16,11 @@ import za.co.neroland.nerocoasters.track.Vec;
  *
  * @param base what places are measured from, in the world
  * @param slot the light sample at its foot; the one at its head is the next
- * @param hold where it meets the track
+ * @param path null for a post of a ride without a track
+ * @param hold where it meets the track; null without one
  */
-record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, int slot, TrackLook track, Look look, Hold hold) {
+record SupportPost(@Nullable TrackPath path, Support support, Set<Cell> broken, Vec base, int slot, TrackLook track, Look look,
+        @Nullable Hold hold) {
 
     /** Half as thick as a round post, a square one and a wooden one. */
     private static final double ROUND = 0.17;
@@ -80,8 +84,9 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
     record Hold(double s, Vec along, Vec up, Vec right, Vec at) {
     }
 
-    static SupportPost of(TrackPath path, Support support, Set<Cell> broken, Vec base, int slot, TrackLook track, Look look) {
-        return new SupportPost(path, support, broken, base, slot, track, look, held(path, support, base, track));
+    static SupportPost of(@Nullable TrackPath path, Support support, Set<Cell> broken, Vec base, int slot, TrackLook track, Look look) {
+        return new SupportPost(path, support, broken, base, slot, track, look,
+                path == null ? null : held(path, support, base, track));
     }
 
     void build(Mesh near, Mesh far) {
@@ -107,7 +112,7 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
                 trestle(near, far, low, top ? Double.NaN : cells.get(to).y() + 1, from == 0);
             } else {
                 double high = top ? Math.max(low + 0.1, height()) : cells.get(to).y() + 1;
-                post(near, far, low, high, !top || support.reaches());
+                post(near, far, low, high, !top || support.reaches() || hold == null);
                 if (from == 0) {
                     foot(near);
                 }
@@ -121,6 +126,9 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
 
     /** How high the post itself goes. */
     private double height() {
+        if (hold == null) {
+            return Math.max(support.top(), support.bottom() + support.cells().size());
+        }
         return support.reaches() ? armHeight() + base.y() + STRONG : support.top() - FORK;
     }
 
@@ -184,6 +192,9 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
 
     /** What joins the post, which ends at {@code high}, to the track. */
     private void head(Mesh near, Mesh far, double high) {
+        if (hold == null) {
+            return;
+        }
         int light = slot + 1;
         near.slot(light);
         far.slot(light);

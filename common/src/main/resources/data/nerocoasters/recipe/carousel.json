@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WGW",
+    "CNC",
+    "IRI"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "G": "minecraft:gold_ingot",
+    "C": "minecraft:copper_ingot",
+    "N": "minecraft:note_block",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "nerocoasters:carousel",
+    "count": 1
+  }
+}

@@ -56,6 +56,37 @@ public final class Mesh {
         return this;
     }
 
+    /** Everything in {@code other} as well, in its own light samples. */
+    void add(Mesh other) {
+        while ((count + other.count) * FLOATS > floats.length) {
+            floats = Arrays.copyOf(floats, floats.length * 2);
+            ints = Arrays.copyOf(ints, ints.length * 2);
+        }
+        System.arraycopy(other.floats, 0, floats, count * FLOATS, other.count * FLOATS);
+        System.arraycopy(other.ints, 0, ints, count * INTS, other.count * INTS);
+        count += other.count;
+    }
+
+    /** The same, moved. */
+    void add(Mesh other, Vec by) {
+        int from = count * FLOATS;
+        add(other);
+        for (int i = from; i < count * FLOATS; i += FLOATS) {
+            floats[i] += (float) by.x();
+            floats[i + 1] += (float) by.y();
+            floats[i + 2] += (float) by.z();
+        }
+    }
+
+    /** Every vertex from number {@code from} on is lit as if it faced {@code normal}. */
+    void facing(int from, Vec normal) {
+        for (int i = from * FLOATS; i < count * FLOATS; i += FLOATS) {
+            floats[i + 5] = (float) normal.x();
+            floats[i + 6] = (float) normal.y();
+            floats[i + 7] = (float) normal.z();
+        }
+    }
+
     /** How far its furthest vertex is from the place it is measured from. */
     double reach() {
         double most = 0;

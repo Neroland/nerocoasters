@@ -9,6 +9,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.flat.Flat;
+import za.co.neroland.nerocoasters.flat.FlatKind;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
@@ -16,6 +18,7 @@ import za.co.neroland.nerocoasters.ride.Park;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.ride.Traffic;
 import za.co.neroland.nerocoasters.ride.TrainState;
+import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TestTracks;
 
@@ -143,6 +146,30 @@ class DeskMenuTest {
         assertTrue(DeskMenu.BUTTON_EVERY + DeskMenu.EVERY_STEPS.length <= DeskMenu.BUTTON_MOBS);
         assertTrue(DeskMenu.BUTTON_MOBS < DeskMenu.BUTTON_REMOVE);
         assertTrue(DeskMenu.BUTTON_ADD + DeskPeople.MOST <= 256);
+    }
+
+    @Test
+    void aFlatRideHasNoCarsTrainsOrTrack() {
+        for (int button : new int[] {DeskMenu.BUTTON_TAKE_CAR, DeskMenu.BUTTON_FEWER_TRAINS, DeskMenu.BUTTON_MORE_TRAINS,
+                DeskMenu.BUTTON_STORE, DeskMenu.BUTTON_BRING_BACK, DeskMenu.BUTTON_PAINT,
+                DeskMenu.BUTTON_PAINT + Livery.PAINTS - 1}) {
+            assertTrue(DeskMenu.coasterOnly(button));
+        }
+        for (int button : new int[] {DeskMenu.BUTTON_SEND, DeskMenu.BUTTON_OPEN, DeskMenu.BUTTON_STOP,
+                DeskMenu.BUTTON_DISPATCH, DeskMenu.BUTTON_PAINT + Livery.PAINTS, DeskMenu.BUTTON_PRICE,
+                DeskMenu.BUTTON_EVERY, DeskMenu.BUTTON_MOBS, DeskMenu.BUTTON_REMOVE, DeskMenu.BUTTON_ADD}) {
+            assertFalse(DeskMenu.coasterOnly(button));
+        }
+    }
+
+    @Test
+    void theDeskKnowsEveryKindOfFlatRide() {
+        for (FlatKind kind : FlatKind.values()) {
+            int[] out = new int[DeskMenu.DATA];
+            DeskMenu.flat(out, new Flat(kind, 2, new Cell(0, 64, 0), 1));
+            assertEquals(kind, FlatKind.byNumber(out[DeskMenu.FLAT] - 1));
+            assertEquals(2, out[DeskMenu.FLAT_SIZE]);
+        }
     }
 
     @Test

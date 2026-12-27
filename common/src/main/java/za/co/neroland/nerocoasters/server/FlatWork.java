@@ -123,14 +123,17 @@ public final class FlatWork {
             }
         }
         BlockPos base = Ride.pos(flat.base());
-        Set<Long> chunks = new HashSet<>();
+        Set<Long> columns = new HashSet<>();
         for (BlockPos pos : RideStore.at(flat.swept())) {
             if (level.isOutsideBuildHeight(pos)) {
                 return refuse(player, "too_high", pos);
             }
-            if (chunks.add((long) (pos.getX() >> 4) << 32 | (pos.getZ() >> 4) & 0xFFFFFFFFL)) {
-                if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
-                    return refuse(player, "in_the_way", pos);
+            if (columns.add((long) pos.getX() << 32 | pos.getZ() & 0xFFFFFFFFL)) {
+                if (!level.getWorldBorder().isWithinBounds(pos)) {
+                    return refuse(player, "past_border", pos);
+                }
+                if (!level.isLoaded(pos)) {
+                    return refuse(player, "not_loaded", pos);
                 }
                 if (player != null && !ClaimChecks.mayInteract(player, level, pos)) {
                     return refuse(player, "protected", pos);
