@@ -1,0 +1,191 @@
+package za.co.neroland.nerocoasters.ride;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+
+import org.jetbrains.annotations.Nullable;
+
+import za.co.neroland.nerocoasters.physics.RideForces;
+import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TrackNode;
+
+/**
+ * One ride as it is saved: its nodes in the order a train passes them, and how it is run. Its only player data is the
+ * owner's game UUID; nothing here says who rode it. The train is not saved: it waits in the station after a restart.
+ * Server thread only.
+ */
+public final class Ride {
+
+    /** The longest name a player can give. */
+    public static final int NAME_LENGTH = 32;
+
+    private static final Codec<TrackNode> NODE = RecordCodecBuilder.create(i -> i.group(
+            BlockPos.CODEC.fieldOf("at").forGetter(Ride::at),
+            Codec.BOOL.optionalFieldOf("steered", false).forGetter(TrackNode::steered),
+            Codec.FLOAT.optionalFieldOf("yaw", 0F).forGetter(TrackNode::yaw),
+            Codec.FLOAT.optionalFieldOf("pitch", 0F).forGetter(TrackNode::pitch),
+            Codec.BOOL.optionalFieldOf("leaning", false).forGetter(TrackNode::leaning),
+            Codec.FLOAT.optionalFieldOf("lean", 0F).forGetter(TrackNode::lean),
+            Codec.INT.optionalFieldOf("section", 0).forGetter(n -> n.section().ordinal()))
+            .apply(i, (at, steered, yaw, pitch, leaning, lean, section) -> new TrackNode(cell(at).middle(), steered, yaw,
+                    pitch, leaning, lean, Section.byNumber(section))));
+
+    public static final Codec<Ride> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("id").forGetter(Ride::id),
+            UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(r -> Optional.ofNullable(r.owner)),
+            Codec.STRING.optionalFieldOf("name", "").forGetter(Ride::name),
+            NODE.listOf().fieldOf("nodes").forGetter(Ride::nodes),
+            Codec.BOOL.optionalFieldOf("closed", false).forGetter(Ride::closed),
+            BlockPos.CODEC.listOf().optionalFieldOf("broken", List.of()).forGetter(r -> List.copyOf(r.broken)),
+            Codec.BOOL.optionalFieldOf("open", true).forGetter(Ride::open),
+            Codec.INT.optionalFieldOf("cars", 0).forGetter(Ride::cars),
+            Codec.INT.optionalFieldOf("dispatch", Dispatch.WITH_RIDERS.ordinal()).forGetter(r -> r.dispatch.ordinal()),
+            Codec.BOOL.optionalFieldOf("show", false).forGetter(Ride::show))
+            .apply(i, Ride::new));
+
+    private final int id;
+    private @Nullable UUID owner;
+    private String name;
+    private List<TrackNode> nodes;
+    private boolean closed;
+    private final Set<BlockPos> broken = new TreeSet<>();
+    private boolean open;
+    private int cars;
+    private Dispatch dispatch;
+    /** Built by the gallery: it needs no power and belongs to nobody. */
+    private final boolean show;
+
+    public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
+        this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show);
+    }
+
+    private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
+            boolean open, int cars, int dispatch, boolean show) {
+        this.id = id;
+        this.owner = owner.orElse(null);
+        this.name = name;
+        this.nodes = List.copyOf(nodes);
+        this.closed = closed && nodes.size() > 2;
+        this.broken.addAll(broken);
+        this.open = open;
+        this.cars = Math.max(0, Math.min(RideTrack.MOST_CARS, cars));
+        this.dispatch = Dispatch.byNumber(dispatch);
+        this.show = show;
+    }
+
+    /** The block a node stands in. */
+    public static BlockPos at(TrackNode node) {
+        return BlockPos.containing(node.pos().x(), node.pos().y(), node.pos().z());
+    }
+
+    public static Cell cell(BlockPos pos) {
+        return new Cell(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    public static BlockPos pos(Cell cell) {
+        return new BlockPos(cell.x(), cell.y(), cell.z());
+    }
+
+    public int id() {
+        return id;
+    }
+
+    /** Whose ride it is; null when it belongs to nobody (its owner's data was erased, or the gallery built it). */
+    public @Nullable UUID owner() {
+        return owner;
+    }
+
+    void setOwner(@Nullable UUID next) {
+        owner = next;
+    }
+
+    /** The name its owner gave it, or an empty string. */
+    public String name() {
+        return name;
+    }
+
+    void setName(String next) {
+        name = next;
+    }
+
+    public List<TrackNode> nodes() {
+        return nodes;
+    }
+
+    public boolean closed() {
+        return closed;
+    }
+
+    void setTrack(List<TrackNode> next, boolean circuit) {
+        nodes = List.copyOf(next);
+        closed = circuit && next.size() > 2;
+    }
+
+    /** The number of the node at {@code pos}, or -1. */
+    public int indexOf(BlockPos pos) {
+        for (int i = 0; i < nodes.size(); i++) {
+            if (at(nodes.get(i)).equals(pos)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** The blocks of track that are missing; the ride stands still until they are repaired. */
+    public Set<BlockPos> broken() {
+        return broken;
+    }
+
+    /** Whether trains leave the station. */
+    public boolean open() {
+        return open;
+    }
+
+    void setOpen(boolean next) {
+        open = next;
+    }
+
+    /** The cars its train was given; a short station may take fewer. */
+    public int cars() {
+        return cars;
+    }
+
+    void setCars(int next) {
+        cars = Math.max(0, Math.min(RideTrack.MOST_CARS, next));
+    }
+
+    public Dispatch dispatch() {
+        return dispatch;
+    }
+
+    void setDispatch(Dispatch next) {
+        dispatch = next;
+    }
+
+    public boolean show() {
+        return show;
+    }
+
+    /** The train this ride runs, on a world with {@code gravity} of Earth's. */
+    public RideForces forces(double gravity) {
+        return RideForces.steel(gravity, Math.max(1, cars));
+    }
+
+    /** A copy of the nodes with one of them changed. */
+    public List<TrackNode> with(int index, TrackNode node) {
+        List<TrackNode> next = new ArrayList<>(nodes);
+        next.set(index, node);
+        return next;
+    }
+}

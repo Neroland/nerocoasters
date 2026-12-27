@@ -1,0 +1,60 @@
+package za.co.neroland.nerocoasters.registry;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
+//? if >=26.4 {
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//?} else {
+/*import net.minecraft.world.level.block.SoundType;
+*///?}
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+
+import za.co.neroland.nerolandcore.registry.PropertiesCompat;
+import za.co.neroland.nerolandcore.registry.RegistrationProvider;
+import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
+
+import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.block.TrackNodeBlock;
+import za.co.neroland.nerocoasters.block.TrackPieceBlock;
+
+/** NeroCoasters' blocks, registered cross-loader through Neroland Core's {@link RegistrationProvider}. */
+public final class ModBlocks {
+
+    public static final RegistrationProvider<Block> BLOCKS =
+            RegistrationProvider.get(Registries.BLOCK, NeroCoastersCommon.MOD_ID);
+
+    public static final RegistryEntry<Block> TRACK_NODE = BLOCKS.register("track_node",
+            key -> new TrackNodeBlock(track(PropertiesCompat.block(key))));
+
+    /** Has no item: Steel Track is what it is made of. */
+    public static final RegistryEntry<Block> TRACK_PIECE = BLOCKS.register("track_piece",
+            key -> new TrackPieceBlock(track(PropertiesCompat.block(key))));
+
+    private ModBlocks() {
+    }
+
+    private static BlockBehaviour.Properties metal(BlockBehaviour.Properties properties) {
+        // 26.4 made block sounds a registry; before it they are SoundType constants.
+        //? if >=26.4 {
+        return properties.mapColor(MapColor.METAL).sound(BlockSoundSets.METAL);
+        //?} else {
+        /*return properties.mapColor(MapColor.METAL).sound(SoundType.METAL);
+        *///?}
+    }
+
+    private static BlockBehaviour.Properties track(BlockBehaviour.Properties properties) {
+        return metal(properties).strength(1.5F, 6).noCollision().noOcclusion()
+                .pushReaction(PushReaction.IMMOVEABLE);
+    }
+
+    /** The properties of a machine: solid metal. */
+    static BlockBehaviour.Properties machine(BlockBehaviour.Properties properties) {
+        return metal(properties).strength(3, 6).requiresCorrectToolForDrops();
+    }
+
+    /** Forces registration (common init step 3). */
+    public static void init() {
+    }
+}

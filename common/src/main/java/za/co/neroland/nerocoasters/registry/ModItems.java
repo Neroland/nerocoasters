@@ -1,0 +1,45 @@
+package za.co.neroland.nerocoasters.registry;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+
+import za.co.neroland.nerolandcore.registry.PropertiesCompat;
+import za.co.neroland.nerolandcore.registry.RegistrationProvider;
+import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
+
+import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.item.RideBlockItem;
+import za.co.neroland.nerocoasters.item.RideTool;
+
+/** NeroCoasters' items, all in its own creative tab in this order. */
+public final class ModItems {
+
+    public static final RegistrationProvider<Item> ITEMS =
+            RegistrationProvider.get(Registries.ITEM, NeroCoastersCommon.MOD_ID);
+
+    public static final RegistryEntry<Item> TRACK_WRENCH = tool("track_wrench", RideTool.Job.JOIN, 1);
+    public static final RegistryEntry<Item> TRACK_NODE = block("track_node", ModBlocks.TRACK_NODE);
+    public static final RegistryEntry<Item> STEEL_TRACK = tool("steel_track", RideTool.Job.MEND, 64);
+    public static final RegistryEntry<Item> STEEL_CAR = tool("steel_car", RideTool.Job.ADD_CAR, 16);
+
+    private ModItems() {
+    }
+
+    private static RegistryEntry<Item> tool(String id, RideTool.Job job, int stack) {
+        RegistryEntry<Item> entry = ITEMS.register(id, key -> new RideTool(job, PropertiesCompat.item(key).stacksTo(stack)));
+        ModCreativeTab.add(entry::get);
+        return entry;
+    }
+
+    private static RegistryEntry<Item> block(String id, RegistryEntry<Block> block) {
+        RegistryEntry<Item> entry = ITEMS.register(id,
+                key -> new RideBlockItem(block.get(), PropertiesCompat.item(key).useBlockDescriptionPrefix()));
+        ModCreativeTab.add(entry::get);
+        return entry;
+    }
+
+    /** Forces registration (common init step 3, after the blocks). */
+    public static void init() {
+    }
+}

@@ -43,10 +43,16 @@ final class ForeignMixinFailure {
     private static final Pattern INTERMEDIARY = Pattern.compile("(?:^|[.$])class_\\d+");
 
     /**
-     * Every class NeroCoasters' own mixins target, on any loader and Minecraft version (none yet). Add the target here with each
+     * Every class NeroCoasters' own mixins target, on any loader and Minecraft version. Add the target here with each
      * new mixin; {@code ForeignMixinFailureTest} checks the common ones.
      */
-    static final Set<String> OWN_TARGETS = Set.of();
+    static final Set<String> OWN_TARGETS = Set.of(
+            "net.minecraft.client.Camera",
+            "net.minecraft.client.renderer.LevelRenderer",
+            "net.minecraft.client.renderer.entity.LivingEntityRenderer",
+            "net.minecraft.client.renderer.entity.state.LivingEntityRenderState",
+            "net.minecraft.server.players.PlayerList",
+            "net.minecraft.world.entity.player.Player");
 
     private ForeignMixinFailure() {
     }

@@ -64,7 +64,11 @@ public final class CoasterNetwork {
         if (!DECLARED.compareAndSet(false, true)) {
             return;
         }
-        // No payload yet: the ride and train payloads are declared here with the first ride.
+        clientbound(RidePayloads.RideSync.TYPE, RidePayloads.RideSync.STREAM_CODEC, p -> ClientSink.Holder.get().ride(p));
+        clientbound(RidePayloads.TrainSync.TYPE, RidePayloads.TrainSync.STREAM_CODEC,
+                p -> ClientSink.Holder.get().train(p));
+        clientbound(RidePayloads.RideForget.TYPE, RidePayloads.RideForget.STREAM_CODEC,
+                p -> ClientSink.Holder.get().forget(p));
     }
 
     /** Client only: sends to the server. Nothing is sent when the server has no matching channel. Never throws. */

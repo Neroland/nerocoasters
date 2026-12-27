@@ -1,0 +1,29 @@
+package za.co.neroland.nerocoasters.command;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import za.co.neroland.nerocoasters.physics.RideForces;
+import za.co.neroland.nerocoasters.ride.RideTrack;
+
+class GalleryLayoutTest {
+
+    @Test
+    void theRideComesBackToItsStationAndIsGentle() {
+        RideTrack track = RideTrack.of(GalleryLayout.ride(100, 64, -40), true, RideForces.steel(1, GalleryLayout.CARS));
+        assertNotNull(track);
+        assertTrue(track.longest() >= GalleryLayout.CARS, "the train fits the station");
+        assertNotNull(track.test());
+        assertTrue(track.test().finished(), track.test()::toString);
+        assertTrue(track.test().mostSeat() < 4.5, track.test()::toString);
+        assertTrue(track.test().leastSeat() > -1, track.test()::toString);
+    }
+
+    @Test
+    void theRideFollowsThePlayer() {
+        assertEquals(10.0, GalleryLayout.ride(10, 0, 0).get(0).pos().x() - GalleryLayout.ride(0, 0, 0).get(0).pos().x());
+    }
+}

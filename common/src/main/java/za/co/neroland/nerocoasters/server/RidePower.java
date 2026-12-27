@@ -1,0 +1,103 @@
+package za.co.neroland.nerocoasters.server;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+
+import org.jetbrains.annotations.Nullable;
+
+import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStore;
+import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TrackNode;
+
+/** The loaded Power Inlets and which ride each one feeds: the one with the nearest station. Memory only, server thread. */
+public final class RidePower {
+
+    /** How far an inlet or a Control Desk may stand from a station node, in blocks. */
+    public static final int REACH = 16;
+
+    /** A place energy for a ride comes from. */
+    public interface Inlet {
+
+        BlockPos inletPos();
+
+        int stored();
+
+        /** Takes up to {@code amount} and answers how much there was. */
+        int take(int amount);
+    }
+
+    private static final Map<ServerLevel, Set<Inlet>> LOADED = new IdentityHashMap<>();
+
+    private RidePower() {
+    }
+
+    public static void add(ServerLevel level, Inlet inlet) {
+        LOADED.computeIfAbsent(level, l -> new LinkedHashSet<>()).add(inlet);
+    }
+
+    public static void remove(ServerLevel level, Inlet inlet) {
+        Set<Inlet> inlets = LOADED.get(level);
+        if (inlets != null) {
+            inlets.remove(inlet);
+        }
+    }
+
+    static void clear() {
+        LOADED.clear();
+    }
+
+    /** The loaded inlets that feed {@code ride}. */
+    static List<Inlet> feeding(ServerLevel level, Ride ride) {
+        List<Inlet> out = new ArrayList<>();
+        for (Inlet inlet : LOADED.getOrDefault(level, Set.of())) {
+            if (rideNear(level, inlet.inletPos()) == ride) {
+                out.add(inlet);
+            }
+        }
+        return out;
+    }
+
+    static long stored(List<Inlet> inlets) {
+        long sum = 0;
+        for (Inlet inlet : inlets) {
+            sum += inlet.stored();
+        }
+        return sum;
+    }
+
+    static void take(List<Inlet> inlets, int amount) {
+        int left = amount;
+        for (Inlet inlet : inlets) {
+            if (left <= 0) {
+                return;
+            }
+            left -= inlet.take(left);
+        }
+    }
+
+    /** The ride with a station node nearest to {@code pos}, no more than {@link #REACH} blocks off; or null. */
+    public static @Nullable Ride rideNear(ServerLevel level, BlockPos pos) {
+        Ride best = null;
+        double nearest = REACH * REACH + 0.01;
+        for (Ride ride : RideStore.get(level).rides()) {
+            for (TrackNode node : ride.nodes()) {
+                if (node.section() == Section.STATION) {
+                    double d = Ride.at(node).distSqr(pos);
+                    if (d < nearest) {
+                        nearest = d;
+                        best = ride;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+}

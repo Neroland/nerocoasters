@@ -8,6 +8,15 @@ public interface ClientSink {
 
     ClientSink NONE = new ClientSink() { };
 
+    default void ride(RidePayloads.RideSync ride) {
+    }
+
+    default void train(RidePayloads.TrainSync train) {
+    }
+
+    default void forget(RidePayloads.RideForget ride) {
+    }
+
     /** The installed sink. */
     final class Holder {
         private static volatile ClientSink sink = NONE;

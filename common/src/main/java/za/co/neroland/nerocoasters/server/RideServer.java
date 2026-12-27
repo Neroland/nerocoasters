@@ -1,0 +1,78 @@
+package za.co.neroland.nerocoasters.server;
+
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.TreeMap;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+import org.jetbrains.annotations.Nullable;
+
+import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStore;
+
+/** Runs every ride of every dimension, once a server tick. Server thread only. */
+public final class RideServer {
+
+    private static final Map<ServerLevel, Map<Integer, RideRun>> RUNS = new IdentityHashMap<>();
+
+    private RideServer() {
+    }
+
+    public static void tick(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            RideStore store = RideStore.get(level);
+            Map<Integer, RideRun> runs = RUNS.computeIfAbsent(level, l -> new TreeMap<>());
+            for (Iterator<RideRun> i = runs.values().iterator(); i.hasNext();) {
+                RideRun run = i.next();
+                if (!run.current(store)) {
+                    run.end();
+                    i.remove();
+                }
+            }
+            if (level.players().isEmpty() && runs.isEmpty()) {
+                continue;
+            }
+            for (Ride ride : store.rides()) {
+                runs.computeIfAbsent(ride.id(), id -> new RideRun(level, ride)).tick();
+            }
+        }
+    }
+
+    /** The running side of {@code ride}; null before its first tick. */
+    public static @Nullable RideRun run(ServerLevel level, @Nullable Ride ride) {
+        Map<Integer, RideRun> runs = ride == null ? null : RUNS.get(level);
+        RideRun run = runs == null ? null : runs.get(ride.id());
+        return run != null && run.ride() == ride ? run : null;
+    }
+
+    public static @Nullable RideRun run(ServerLevel level, int id) {
+        return run(level, RideStore.get(level).ride(id));
+    }
+
+    static void changed(ServerLevel level, Ride ride) {
+        RideRun run = run(level, ride);
+        if (run != null) {
+            run.changed();
+        }
+    }
+
+    static void brokenChanged(ServerLevel level, Ride ride) {
+        RideRun run = run(level, ride);
+        if (run != null) {
+            run.brokenChanged();
+        }
+    }
+
+    /** Riders are set down while the world is still there. */
+    public static void stop() {
+        for (Map<Integer, RideRun> runs : RUNS.values()) {
+            runs.values().forEach(RideRun::end);
+        }
+        RUNS.clear();
+        RidePower.clear();
+        TrackWork.clear();
+    }
+}

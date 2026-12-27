@@ -9,7 +9,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +23,7 @@ import za.co.neroland.nerocoasters.NeroCoastersCommon;
  * the vanilla {@code CREATIVE_MODE_TAB} registry. Every Nero mod owns its tab; nothing is added to Core's
  * "Neroland" tab, which lists Core's own items only.
  *
- * <p>The icon is vanilla's rail until the first track piece exists; the game hides the tab while it is empty.
+ * <p>The icon is a piece of steel track until the first track piece exists; the game hides the tab while it is empty.
  */
 public final class ModCreativeTab {
 
@@ -39,7 +38,7 @@ public final class ModCreativeTab {
     public static final RegistryEntry<CreativeModeTab> NEROCOASTERS = TABS.register("nerocoasters",
             key -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                     .title(Component.translatable("itemGroup.nerocoasters"))
-                    .icon(() -> new ItemStack(Items.RAIL))
+                    .icon(() -> new ItemStack(ModItems.STEEL_TRACK.get()))
                     .displayItems((params, output) -> CONTENTS.forEach(s -> {
                         ItemLike item = resolve(s);
                         if (item != null) {

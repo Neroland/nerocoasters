@@ -1,0 +1,78 @@
+package za.co.neroland.nerocoasters.data;
+
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+import za.co.neroland.nerolandcore.data.PlayerDataErasure;
+import za.co.neroland.nerolandcore.data.PlayerDataExport;
+
+import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStore;
+import za.co.neroland.nerocoasters.server.TrackWork;
+
+/**
+ * NeroCoasters' player data, on Neroland Core's erasure and export (common init step 4). The mod keeps one thing about a
+ * player: which rides they own. Erasing them leaves the rides standing without an owner or a name, and refreshes the
+ * recovery copy of every store it changed. Who rode a ride is never kept. Nothing here logs a player.
+ */
+public final class CoasterData {
+
+    private static final AtomicBoolean REGISTERED = new AtomicBoolean();
+
+    private CoasterData() {
+    }
+
+    /** Registers the eraser and the exporter once. */
+    public static void init() {
+        if (REGISTERED.compareAndSet(false, true)) {
+            PlayerDataErasure.register(CoasterData::erase);
+            PlayerDataExport.register(NeroCoastersCommon.MOD_ID, CoasterData::export);
+        }
+    }
+
+    static void erase(MinecraftServer server, UUID player) {
+        if (server == null || player == null) {
+            return;
+        }
+        TrackWork.forget(player);
+        for (ServerLevel level : server.getAllLevels()) {
+            RideStore store = RideStore.get(level);
+            if (store.erase(player) > 0) {
+                store.backupNow(level);
+            }
+        }
+    }
+
+    /** The rides {@code player} owns, or null when there are none. */
+    public static JsonElement export(MinecraftServer server, UUID player) {
+        if (server == null || player == null) {
+            return null;
+        }
+        JsonArray rides = new JsonArray();
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Ride ride : RideStore.get(level).ownedBy(player)) {
+                JsonObject row = new JsonObject();
+                row.addProperty("dimension", level.dimension().identifier().toString());
+                row.addProperty("ride", ride.id());
+                row.addProperty("name", ride.name());
+                row.addProperty("track_nodes", ride.nodes().size());
+                row.addProperty("first_node", Ride.at(ride.nodes().get(0)).toShortString());
+                rides.add(row);
+            }
+        }
+        if (rides.isEmpty()) {
+            return null;
+        }
+        JsonObject out = new JsonObject();
+        out.add("rides_you_own", rides);
+        return out;
+    }
+}

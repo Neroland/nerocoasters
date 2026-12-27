@@ -1,7 +1,13 @@
 package za.co.neroland.nerocoasters.forge;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 import za.co.neroland.nerolandcore.registry.RegistrationProvider;
 
@@ -29,17 +35,37 @@ public final class NeroCoastersForge {
         /*RegistrationProvider.attach(context.getModEventBus());
         *///?}
         //? if >=1.21.6 {
-        net.minecraftforge.event.server.ServerStartedEvent.BUS.addListener(
-                event -> NeroCoastersCommon.onServerStarted(event.getServer()));
-        net.minecraftforge.event.server.ServerStoppingEvent.BUS.addListener(
-                event -> NeroCoastersCommon.onServerStopping(event.getServer()));
+        // From 1.21.6 Forge has no single global bus: each event class owns its BUS.
+        RegisterCommandsEvent.BUS.addListener(event -> NeroCoastersCommon.registerCommands(event.getDispatcher()));
+        ServerStartedEvent.BUS.addListener(event -> NeroCoastersCommon.onServerStarted(event.getServer()));
+        ServerStoppingEvent.BUS.addListener(event -> NeroCoastersCommon.onServerStopping(event.getServer()));
         //?} else {
-        /*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.event.server.ServerStartedEvent event) ->
-                        NeroCoastersCommon.onServerStarted(event.getServer()));
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.event.server.ServerStoppingEvent event) ->
-                        NeroCoastersCommon.onServerStopping(event.getServer()));
+        /*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
+                NeroCoastersCommon.registerCommands(event.getDispatcher()));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) ->
+                NeroCoastersCommon.onServerStarted(event.getServer()));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) ->
+                NeroCoastersCommon.onServerStopping(event.getServer()));
         *///?}
+        // Separate blocks rather than nested ones: Stonecutter does not open a branch that holds a nested condition.
+        //? if >=1.21.9 {
+        TickEvent.ServerTickEvent.Post.BUS.addListener(event -> NeroCoastersCommon.onServerTick(event.server()));
+        //?} else if >=1.21.6 {
+        /*TickEvent.ServerTickEvent.Post.BUS.addListener(event -> NeroCoastersCommon.onServerTick(event.getServer()));
+        *///?} else if >=1.20.4 {
+        /*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent.Post event) ->
+                NeroCoastersCommon.onServerTick(event.getServer()));
+        *///?} else {
+        /*// Before 1.20.4 (Forge 49.0) the server tick is one event with a phase.
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) {
+                NeroCoastersCommon.onServerTick(event.getServer());
+            }
+        });
+        *///?}
+        // Client-only wiring; never loaded on a dedicated server.
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ForgeClientSetup.init(context);
+        }
     }
 }

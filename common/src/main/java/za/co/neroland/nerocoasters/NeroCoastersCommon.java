@@ -1,13 +1,23 @@
 package za.co.neroland.nerocoasters;
 
+import com.mojang.brigadier.CommandDispatcher;
+
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import za.co.neroland.nerocoasters.command.CoasterCommands;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
+import za.co.neroland.nerocoasters.data.CoasterData;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.platform.Services;
+import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModCreativeTab;
+import za.co.neroland.nerocoasters.registry.ModEntities;
+import za.co.neroland.nerocoasters.registry.ModItems;
+import za.co.neroland.nerocoasters.registry.ModMenus;
+import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.telemetry.NeroCoastersTelemetry;
 
 /**
@@ -40,12 +50,17 @@ public final class NeroCoastersCommon {
         //    the placeholder stays inert (see NeroCoastersTelemetry's PLACEHOLDER_DSN guard).
         NeroCoastersTelemetry.init();
 
-        // 3. Content registries, in dependency order: data components, blocks, block entities, entities, items and
-        //    menus come here with the first ride; the creative tab stays last.
+        // 3. Content registries, in dependency order: blocks, block entities, entities, items and
+        //    menus; the creative tab stays last.
+        ModBlocks.init();
+        ModEntities.init();
+        ModItems.init();
+        ModMenus.init();
         ModCreativeTab.init();
 
-        // 4. Player data (reserved): every store that names a player registers its eraser and exporter with Neroland
-        //    Core here. There is none yet.
+        // 4. Player data: every store that names a player registers its eraser and exporter with Neroland Core here.
+        //    The ride store is the only one; it names a ride's owner.
+        CoasterData.init();
         // 5. Integrations through Neroland Core's APIs (reserved).
         // 6. Network payloads on NeroCoasters' own channel, nerocoasters:main. Each loader registers the declared
         //    payloads right after this init returns.
@@ -53,13 +68,23 @@ public final class NeroCoastersCommon {
         // 7. The NeroLink module (reserved): it goes last and swallows its own failures.
     }
 
+    /** Each loader calls this when the server's commands are built. */
+    public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        CoasterCommands.register(dispatcher);
+    }
+
     /** Each loader calls this once the server has started. */
     public static void onServerStarted(MinecraftServer server) {
-        // Reserved: ride networks load here.
+        // Nothing to do: each dimension's rides load with their first tick.
+    }
+
+    /** Each loader calls this at the end of every server tick. */
+    public static void onServerTick(MinecraftServer server) {
+        RideServer.tick(server);
     }
 
     /** Each loader calls this when the server is stopping. */
     public static void onServerStopping(MinecraftServer server) {
-        // Reserved: ride networks are saved and dropped here.
+        RideServer.stop();
     }
 }

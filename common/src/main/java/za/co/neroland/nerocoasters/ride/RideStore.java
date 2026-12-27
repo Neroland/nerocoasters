@@ -1,0 +1,213 @@
+package za.co.neroland.nerocoasters.ride;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import org.jetbrains.annotations.Nullable;
+
+import za.co.neroland.nerolandcore.data.SavedDataCompat;
+import za.co.neroland.nerolandcore.data.SavedDataRecovery;
+
+import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.TrackCells;
+import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerocoasters.track.TrackShape;
+
+/**
+ * Every ride of one dimension (schema {@value #SCHEMA}), and which ride each block of track belongs to. The only player
+ * data in it is each ride's owner, as a game UUID; {@link #erase} takes it out through {@code data/CoasterData}. Read
+ * through Neroland Core's {@link SavedDataRecovery}, so a corrupt file never becomes a repeating crash. Server thread only.
+ */
+public final class RideStore extends SavedData {
+
+    public static final int SCHEMA = 1;
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(NeroCoastersCommon.MOD_ID, "rides");
+    private static final String NAME = ID.toString();
+
+    public static final Codec<RideStore> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.optionalFieldOf("schema", SCHEMA).forGetter(s -> SCHEMA),
+            Codec.INT.optionalFieldOf("next_id", 1).forGetter(s -> s.nextId),
+            Ride.CODEC.listOf().optionalFieldOf("rides", List.of()).forGetter(s -> List.copyOf(s.rides.values())))
+            .apply(i, RideStore::new));
+
+    private int nextId = 1;
+    private final Map<Integer, Ride> rides = new TreeMap<>();
+    /** Every node's and every piece's block, broken pieces included. Worked out from the nodes, never saved. */
+    private final Map<BlockPos, Integer> blocks = new HashMap<>();
+    private final Map<Integer, Set<BlockPos>> pieces = new HashMap<>();
+
+    public RideStore() {
+    }
+
+    private RideStore(int schema, int nextId, List<Ride> saved) {
+        this.nextId = Math.max(1, nextId);
+        for (Ride ride : saved) {
+            if (!ride.nodes().isEmpty()) {
+                this.nextId = Math.max(this.nextId, ride.id() + 1);
+                rides.put(ride.id(), ride);
+                index(ride);
+            }
+        }
+    }
+
+    public static RideStore get(ServerLevel level) {
+        return SavedDataRecovery.get(level, type(), RideStore::new, NAME);
+    }
+
+    /** Refreshes the recovery copy, so what was erased is gone from it too. */
+    public void backupNow(ServerLevel level) {
+        SavedDataRecovery.backupNow(level, type(), this, NAME);
+    }
+
+    /** The saved-data type (held in a nested class so plain-JVM tests never build it). */
+    public static SavedDataType<RideStore> type() {
+        return Types.TYPE;
+    }
+
+    private static final class Types {
+        static final SavedDataType<RideStore> TYPE = SavedDataCompat.type(ID, RideStore::new, CODEC);
+    }
+
+    public Collection<Ride> rides() {
+        return Collections.unmodifiableCollection(rides.values());
+    }
+
+    public @Nullable Ride ride(int id) {
+        return rides.get(id);
+    }
+
+    /** The ride whose node or track is at {@code pos}. */
+    public @Nullable Ride at(BlockPos pos) {
+        Integer id = blocks.get(pos);
+        return id == null ? null : rides.get(id);
+    }
+
+    /** The blocks of track between a ride's nodes, broken ones included. */
+    public Set<BlockPos> pieces(Ride ride) {
+        return Collections.unmodifiableSet(pieces.getOrDefault(ride.id(), Set.of()));
+    }
+
+    /** The blocks of track {@code nodes} would need. */
+    public static Set<BlockPos> piecesOf(List<TrackNode> nodes, boolean closed) {
+        Set<BlockPos> out = new java.util.LinkedHashSet<>();
+        for (Cell cell : TrackCells.of(TrackShape.of(nodes, closed), nodes)) {
+            out.add(Ride.pos(cell));
+        }
+        return out;
+    }
+
+    public Ride add(@Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
+        Ride ride = new Ride(nextId++, owner, nodes, closed, show);
+        rides.put(ride.id(), ride);
+        index(ride);
+        setDirty();
+        return ride;
+    }
+
+    public void remove(Ride ride) {
+        unindex(ride);
+        rides.remove(ride.id());
+        setDirty();
+    }
+
+    /** Gives a ride other nodes. What is broken stays broken where the new track still runs. */
+    public void setTrack(Ride ride, List<TrackNode> nodes, boolean closed) {
+        unindex(ride);
+        ride.setTrack(nodes, closed);
+        index(ride);
+        ride.broken().retainAll(pieces.get(ride.id()));
+        setDirty();
+    }
+
+    public void setBroken(Ride ride, BlockPos pos, boolean broken) {
+        if (broken ? pieces(ride).contains(pos) && ride.broken().add(pos.immutable()) : ride.broken().remove(pos)) {
+            setDirty();
+        }
+    }
+
+    public void setName(Ride ride, String name) {
+        ride.setName(name);
+        setDirty();
+    }
+
+    public void setOpen(Ride ride, boolean open) {
+        ride.setOpen(open);
+        setDirty();
+    }
+
+    public void setCars(Ride ride, int cars) {
+        ride.setCars(cars);
+        setDirty();
+    }
+
+    public void setDispatch(Ride ride, Dispatch dispatch) {
+        ride.setDispatch(dispatch);
+        setDirty();
+    }
+
+    /** Takes {@code player} off every ride they own; the rides stay, and anybody may change them. How many there were. */
+    public int erase(UUID player) {
+        int changed = 0;
+        for (Ride ride : rides.values()) {
+            if (player.equals(ride.owner())) {
+                ride.setOwner(null);
+                ride.setName("");
+                changed++;
+            }
+        }
+        if (changed > 0) {
+            setDirty();
+        }
+        return changed;
+    }
+
+    public List<Ride> ownedBy(UUID player) {
+        List<Ride> out = new ArrayList<>();
+        for (Ride ride : rides.values()) {
+            if (player.equals(ride.owner())) {
+                out.add(ride);
+            }
+        }
+        return out;
+    }
+
+    private void index(Ride ride) {
+        Set<BlockPos> track = piecesOf(ride.nodes(), ride.closed());
+        pieces.put(ride.id(), track);
+        for (BlockPos pos : track) {
+            blocks.putIfAbsent(pos, ride.id());
+        }
+        for (TrackNode node : ride.nodes()) {
+            blocks.put(Ride.at(node), ride.id());
+        }
+    }
+
+    private void unindex(Ride ride) {
+        Set<BlockPos> own = new HashSet<>(pieces.getOrDefault(ride.id(), Set.of()));
+        for (TrackNode node : ride.nodes()) {
+            own.add(Ride.at(node));
+        }
+        for (BlockPos pos : own) {
+            blocks.remove(pos, ride.id());
+        }
+        pieces.remove(ride.id());
+    }
+}

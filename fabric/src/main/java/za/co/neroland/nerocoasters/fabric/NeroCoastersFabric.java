@@ -1,7 +1,9 @@
 package za.co.neroland.nerocoasters.fabric;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 
@@ -16,7 +18,10 @@ public final class NeroCoastersFabric implements ModInitializer {
         NeroCoastersCommon.LOGGER.info("[NeroCoasters] Fabric bootstrap");
         NeroCoastersCommon.init();
         FabricCoasterNetwork.registerCommon();
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                NeroCoastersCommon.registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(NeroCoastersCommon::onServerStarted);
+        ServerTickEvents.END_SERVER_TICK.register(NeroCoastersCommon::onServerTick);
         ServerLifecycleEvents.SERVER_STOPPING.register(NeroCoastersCommon::onServerStopping);
     }
 }
