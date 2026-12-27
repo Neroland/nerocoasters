@@ -180,13 +180,23 @@ final class BuiltRide {
         return (PowerInletBlockEntity) level.getBlockEntity(inlet);
     }
 
+    /** The player takes a seat in the front car. */
+    void board() {
+        frontCar().interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        check(player.getVehicle() instanceof CarEntity, "the car takes no rider");
+    }
+
     /** Where the front car is, seen from the gallery origin. */
     Vec3 front() {
+        return frontCar().position().subtract(Vec3.atLowerCornerOf(origin));
+    }
+
+    private CarEntity frontCar() {
         AABB field = new AABB(origin).inflate(90, 40, 60);
         List<CarEntity> cars = level.getEntitiesOfClass(CarEntity.class, field,
                 car -> car.ride() == ride().id() && car.index() == 0);
         check(cars.size() == 1, "there should be one front car, not " + cars.size());
-        return cars.get(0).position().subtract(Vec3.atLowerCornerOf(origin));
+        return cars.get(0);
     }
 
     private void give(Item item, int stacks) {

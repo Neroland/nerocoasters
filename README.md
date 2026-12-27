@@ -16,7 +16,10 @@ track in the world, let a cart build it from your materials, power it, and ride 
 - **Power:** the Power Inlet feeds a ride with Neroland energy and the Ride Generator makes it from furnace fuel.
 - **The Control Desk:** send the train, stop it in an emergency, or let a redstone signal send it.
 - **Repairs:** a broken block of track closes the ride until it is mended with Steel Track.
-- `/nerocoasters gallery` builds a finished show ride for operators in creative mode.
+- `/nerocoasters gallery` builds a finished show ride for operators in creative mode, and the Nero Mods Demo
+  world (Minecraft 26.3 and newer) has a ride with a loop to try.
+
+![A train leaving the station](art/gallery/nerocoasters_gallery_01_train.png)
 
 ## Planned for 1.0.0
 
@@ -33,7 +36,7 @@ track in the world, let a cart build it from your materials, power it, and ride 
 ## Requirements
 
 - Minecraft 1.20 to 26.4.1 on NeoForge (1.20.2 and later), Forge (all but 1.20.5) or Fabric with Fabric API.
-- **Neroland Core** 1.38.1 or later. No other mod is required.
+- **Neroland Core** 1.39.0 or later. No other mod is required.
 
 ## Privacy
 

@@ -16,10 +16,10 @@ public final class ModEntities {
     public static final RegistrationProvider<EntityType<?>> ENTITIES =
             RegistrationProvider.get(Registries.ENTITY_TYPE, NeroCoastersCommon.MOD_ID);
 
+    /** Not marked as never saved: Minecraft lets nobody ride such a type. A car refuses to be saved by itself. */
     public static final RegistryEntry<EntityType<CarEntity>> CAR = ENTITIES.register("car",
             key -> EntityType.Builder.<CarEntity>of(CarEntity::new, MobCategory.MISC)
                     .sized(1.7F, 1.4F)
-                    .noSave()
                     .noSummon()
                     .clientTrackingRange(10)
                     .updateInterval(10)

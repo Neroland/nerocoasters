@@ -2,7 +2,7 @@
 
 ## The train
 
-![A Steel Car](images/first-ride-steel-car.png)
+![A train beside its station](images/first-ride-train.jpg)
 
 - Use a **Steel Car** on a station's Track Node to put a car on the ride. The track must be a closed circuit first.
 - Every further car makes the train longer. A train can have up to 8 cars, and no more than fit in the station.
@@ -35,6 +35,8 @@ energy from any Neroland energy source or cable. Its lens lights up while it has
 
 The **Ride Generator** burns furnace fuel and gives the energy to the blocks beside it. Put it right next to the
 inlet and you need nothing else.
+
+![The generator's screen](images/first-ride-generator-screen.jpg)
 
 What a ride uses:
 

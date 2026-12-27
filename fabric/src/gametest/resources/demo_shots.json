@@ -1,0 +1,11 @@
+{
+  "modId": "nerocoasters",
+  "shots": [
+    { "slug": "plot", "camera": [-8, 26, 52], "target": [44, 6, 18] },
+    { "slug": "entrance", "camera": [-7, 2, 20.5], "target": [30, 5, 20.5] },
+    { "slug": "station", "camera": [17, 3, 23], "target": [26, 1.5, 31] },
+    { "slug": "loop", "camera": [40, 5, 20], "target": [53, 8, 7] },
+    { "slug": "workshop", "camera": [30, 2, 17], "target": [35, 2, 23] },
+    { "slug": "desk_screen", "camera": [20.5, 1, 26], "target": [20.5, 1.4, 28.5], "open": [20, 1, 28] }
+  ]
+}

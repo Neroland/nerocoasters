@@ -3,7 +3,7 @@
 This page takes you from an iron mine to sitting in your own coaster. You need iron, sticks, redstone, a little
 copper, some wool and a furnace.
 
-![A Steel Car](images/first-ride-steel-car.png)
+![A finished first ride](images/first-ride-overview.jpg)
 
 ## 1. Craft the parts
 
@@ -52,6 +52,8 @@ Use a Track Node with an empty hand to open its settings. Each node decides what
 1. On the first node of your straight, level stretch pick **Station**.
 2. On the node at the foot of the hill pick **Chain Lift**. The lift pulls the train up to the next node.
 
+![The settings of a Track Node](images/first-ride-node-screen.jpg)
+
 A station and a lift have to be straight. See [Track and nodes](Track-and-Nodes.md) for everything else a node can do.
 
 ## 5. Power it
@@ -70,7 +72,9 @@ Any other source of Neroland energy can feed the inlet too. See [Trains and powe
 3. Use the car to sit in it. A car seats four. Soon after the first rider sits down the bars lock and the train
    leaves.
 
-The bars stay down until the train is back in the station.
+![The view from the front seat at the top of the lift](images/first-ride-front-seat.jpg)
+
+You look along the track when you sit down, and you can look around freely during the ride. The bars stay down until the train is back in the station.
 
 ## If the ride does not start
 
@@ -83,4 +87,5 @@ The ride tells you what it is missing:
 | It needs a car | Use a Steel Car on the station's node. |
 | The train would stop half way | Make the lift higher, or the hills after it lower. |
 | The track is broken | Use Steel Track near the gap to repair it. |
+| Closed | Open the ride on the Control Desk. |
 | No power | Fuel the generator, or bring energy to the Power Inlet. |

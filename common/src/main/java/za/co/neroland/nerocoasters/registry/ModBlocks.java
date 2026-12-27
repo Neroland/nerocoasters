@@ -36,7 +36,7 @@ public final class ModBlocks {
             key -> new TrackPieceBlock(track(PropertiesCompat.block(key))));
 
     public static final RegistryEntry<Block> CONTROL_DESK = BLOCKS.register("control_desk",
-            key -> new ControlDeskBlock(machine(PropertiesCompat.block(key))));
+            key -> new ControlDeskBlock(machine(PropertiesCompat.block(key)).noOcclusion()));
 
     public static final RegistryEntry<Block> POWER_INLET = BLOCKS.register("power_inlet",
             key -> new PowerInletBlock(machine(PropertiesCompat.block(key))

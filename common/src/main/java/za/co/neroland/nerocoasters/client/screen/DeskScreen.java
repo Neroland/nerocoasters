@@ -93,7 +93,7 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         dispatch.setMessage(Component.translatable("nerocoasters.dispatch."
                 + Dispatch.byNumber(menu.value(DeskMenu.DISPATCH)).id()));
         takeCar.show(menu.active(DeskMenu.BUTTON_TAKE_CAR), false);
-        power.say(menu.is(DeskMenu.FREE_POWER) ? Component.translatable("nerocoasters.desk.power.free")
+        power.say(menu.is(DeskMenu.FREE_POWER) ? Component.translatable("nerocoasters.desk.power.free.hover")
                 : Component.translatable("nerocoasters.desk.power.hover", menu.value(DeskMenu.INLETS), RidePower.REACH));
     }
 
@@ -185,7 +185,8 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
         String[] values = {
             length == 0 ? none : Component.translatable("nerocoasters.desk.blocks", length).getString(),
             tested ? Component.translatable("nerocoasters.desk.time", menu.value(DeskMenu.SECONDS)).getString() : none,
-            tested ? speed(menu.value(DeskMenu.TOP_SPEED)) : none,
+            tested ? Component.translatable("nerocoasters.desk.a_second.short", tenth(menu.value(DeskMenu.TOP_SPEED)))
+                    .getString() : none,
             tested ? String.format(Locale.ROOT, "%.1f G", menu.value(DeskMenu.HARDEST) / 100.0) : none
         };
         for (int i = 0; i < FACTS.length; i++) {
@@ -196,8 +197,11 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     }
 
     private static String speed(int tenths) {
-        return Component.translatable("nerocoasters.desk.a_second", String.format(Locale.ROOT, "%.1f", tenths / 10.0))
-                .getString();
+        return Component.translatable("nerocoasters.desk.a_second", tenth(tenths)).getString();
+    }
+
+    private static String tenth(int tenths) {
+        return String.format(Locale.ROOT, "%.1f", tenths / 10.0);
     }
 
     static String count(int number) {

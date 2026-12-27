@@ -63,7 +63,10 @@ final class RideTests {
         }
     }
 
-    /** Built, powered by the generator and sent from the desk, the train goes round and stops in the station. */
+    /**
+     * Built, powered by the generator and sent from the desk, the train goes round and stops in the station; then it
+     * goes round once more with a rider, who cannot get off on the way.
+     */
     static void trainComesBack(GameTestHelper helper) {
         BuiltRide built = new BuiltRide(helper);
         Follower follower = new Follower(built);
@@ -73,9 +76,13 @@ final class RideTests {
             built.press(DeskMenu.BUTTON_SEND);
             built.check(built.state() == TrainState.RUNNING, "the desk did not send the train");
         }).then(follower::back).now(() -> {
+            built.board();
             // A redstone signal beside the desk sends it again, once.
             built.level.setBlockAndUpdate(built.desk.north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
             built.check(built.state() == TrainState.RUNNING, "a redstone signal should send the train");
+        }).then(() -> built.front().y > 9).now(() -> {
+            built.check(built.run().riders() == 1, "the rider is not on the train");
+            built.check(built.player.getVehicle() != null, "the rider fell off");
         }).start();
     }
 

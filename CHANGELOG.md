@@ -22,11 +22,19 @@ All notable changes to NeroCoasters are documented here. The format follows
 - **Three ways to send a train:** with riders, by hand or non-stop.
 - **Power Inlet and Ride Generator.** A ride runs on Neroland energy from an inlet within 16 blocks of its station.
   The generator burns furnace fuel. Without power the lift, the brakes and the station hold the train.
-- **Control Desk.** Sends the train, has an emergency stop, and sends the train on a redstone signal.
+- **Control Desk.** Sends the train, opens and closes the ride, takes a car off, has an emergency stop, and sends the
+  train on a redstone signal. It shows the train's speed and what the test lap measured: length, time, top speed and
+  hardest force.
 - **Repairs.** A broken block of track closes the ride until it is mended with Steel Track.
 - `/nerocoasters gallery` and `gallery clear`: a finished show ride for operators in creative mode.
+- **An exhibit in the Nero Mods Demo world** (Minecraft 26.3 and newer): a steel coaster with a lift hill and a loop,
+  its machines and signs that explain them.
 - `/nerocoasters privacy export`: everything the mod keeps about you.
 - Recipes for every item, with recipe book unlocks, and wiki pages for the first ride.
+
+### Changed
+
+- Requires Neroland Core 1.39.0.
 
 ### Privacy
 

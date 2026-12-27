@@ -5,19 +5,28 @@
 The Control Desk runs the ride whose station is nearest, up to 16 blocks from the station's Track Node. It faces the
 player who places it.
 
-## What it does
+## Its screen
 
-- **Send** the train out of the station. This is how a ride set to "By hand" starts.
-- **Emergency stop.** The big red button holds the train where it is: on a lift, on brakes or in the station. The
-  status shows "Emergency stop" until the stop is lifted.
-- **Choose how the train leaves:** by hand, with riders or non-stop. See
-  [Trains and power](Trains-and-Power.md#when-the-train-leaves).
-- **Show the ride's status,** so you can see what a ride is waiting for.
+Use the desk to open it. Everyone can read it; the buttons work for the ride's owner and server operators.
+
+![The Control Desk's screen](images/first-ride-desk-screen.jpg)
+
+| Button | What it does |
+|--------|--------------|
+| Send | Sends the train out of the station. This is how a ride set to "By hand" starts. On a closed ride it still works, for a test run. |
+| Emergency stop | Stops the train where it is, also with riders aboard, who can then get off. Press it again and the train carries on. |
+| Open / Close | A closed ride sends no train by itself or by redstone. |
+| When the train leaves | By hand, with riders or non-stop. See [Trains and power](Trains-and-Power.md#when-the-train-leaves). |
+| Take a car off | Takes the last car off the train and gives it to you. Not while riders are out on the ride. |
+
+The readings show the ride's status, its cars and riders, the train's speed and the energy stored. Below them is what
+the test lap measured: the length of the track, the time for a lap, the top speed and the hardest force in G. Riders
+feel 1 G standing still; much over 5 G is a rough ride.
 
 ## Redstone
 
-A redstone signal into the desk sends the train, just like the send button. The desk's screen lights up while it has
-a signal. Put a button or a pressure plate beside it for your riders, or wire it to a clock.
+A redstone signal into the desk sends the train of an open ride. The desk lights up while it has a signal. Put a
+button or a pressure plate beside it for your riders, or wire it to a clock.
 
 ## Recipe
 

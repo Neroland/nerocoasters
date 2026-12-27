@@ -2,6 +2,8 @@ package za.co.neroland.nerocoasters.command;
 
 import java.util.List;
 
+import net.minecraft.core.BlockPos;
+
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -33,6 +35,11 @@ public final class GalleryLayout {
                 node(from, -46, 4, 13, Section.TRACK),
                 node(from, -36, 1, 2, Section.BRAKE),
                 node(from, -14, 0, 0, Section.TRACK));
+    }
+
+    /** Where the ride's machines stand, beside the station that starts at {@code first}. */
+    static List<BlockPos> machines(BlockPos first) {
+        return List.of(first.offset(6, -1, -3), first.offset(9, -1, -3), first.offset(10, -1, -3));
     }
 
     private static TrackNode node(Vec from, int x, int y, int z, Section section) {

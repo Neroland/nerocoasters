@@ -36,6 +36,8 @@ public final class RideCamera {
     /** The track the local player was carried along at the end of the last tick, and its heading there. */
     private static @Nullable TrackPath carried;
     private static double carriedHeading;
+    /** Whether the local player sat in a car at the end of the last tick. */
+    private static boolean seated;
 
     /** Where a rider sees from, and how. */
     public record View(Vec3 eye, Quaternionf turn, RideView.Angles angles) {
@@ -115,13 +117,20 @@ public final class RideCamera {
         TrackPath under = mine == null ? null : mine.track();
         if (under != null) {
             double heading = under.heading(mine.at());
-            if (under == carried) {
+            if (!seated) {
+                // Whoever sits down looks ahead, wherever they boarded from.
+                minecraft.player.setYRot((float) heading);
+                minecraft.player.setXRot(0);
+                minecraft.player.setYHeadRot((float) heading);
+                seated = true;
+            } else if (under == carried) {
                 minecraft.player.setYRot(minecraft.player.getYRot() + (float) (heading - carriedHeading));
                 minecraft.player.setYHeadRot(minecraft.player.getYRot());
             }
             carriedHeading = heading;
         }
         carried = under;
+        seated &= mine != null;
         if (minecraft.level == null) {
             return;
         }

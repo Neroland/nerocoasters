@@ -6,10 +6,15 @@ import com.mojang.brigadier.context.CommandContext;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
+import za.co.neroland.nerocoasters.block.MachineBlock;
+import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.server.TrackWork;
@@ -38,6 +43,12 @@ final class GalleryCommands {
             return 0;
         }
         TrackWork.buildShow(level, nodes, GalleryLayout.CARS);
+        List<BlockPos> spots = GalleryLayout.machines(Ride.at(nodes.get(0)));
+        for (int i = 0; i < spots.size(); i++) {
+            // They face the player, who stands north of the station.
+            level.setBlock(spots.get(i), machine(i).defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH),
+                    Block.UPDATE_ALL);
+        }
         c.getSource().sendSuccess(() -> Component.translatable("nerocoasters.gallery.built"), false);
         return 1;
     }
@@ -56,11 +67,33 @@ final class GalleryCommands {
 
     private static int clear(ServerLevel level) {
         List<Ride> shows = RideStore.get(level).rides().stream().filter(Ride::show).toList();
-        shows.forEach(ride -> TrackWork.removeShow(level, ride));
+        for (Ride ride : shows) {
+            List<BlockPos> spots = GalleryLayout.machines(Ride.at(ride.nodes().get(0)));
+            for (int i = 0; i < spots.size(); i++) {
+                if (level.getBlockState(spots.get(i)).is(machine(i))) {
+                    level.setBlock(spots.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+            TrackWork.removeShow(level, ride);
+        }
         return shows.size();
     }
 
+    /** The machine for each of {@link GalleryLayout#machines}. */
+    private static Block machine(int index) {
+        return switch (index) {
+            case 0 -> ModBlocks.CONTROL_DESK.get();
+            case 1 -> ModBlocks.POWER_INLET.get();
+            default -> ModBlocks.RIDE_GENERATOR.get();
+        };
+    }
+
     private static boolean free(ServerLevel level, List<TrackNode> nodes) {
+        for (BlockPos pos : GalleryLayout.machines(Ride.at(nodes.get(0)))) {
+            if (!free(level, pos)) {
+                return false;
+            }
+        }
         for (TrackNode node : nodes) {
             if (!free(level, Ride.at(node))) {
                 return false;

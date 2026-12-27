@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nerocoasters_clientgametest",
+  "version": "1.0.0",
+  "name": "NeroCoasters client game tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "za.co.neroland.nerocoasters.gametest.FirstRideClientGameTest",
+      "za.co.neroland.nerocoasters.gallery.GalleryCaptureClientGameTest",
+      "za.co.neroland.nerocoasters.gallery.DemoWorldClientGameTest"
+    ]
+  },
+  "depends": {
+    "nerocoasters": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

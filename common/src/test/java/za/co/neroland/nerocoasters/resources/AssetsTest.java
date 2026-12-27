@@ -86,8 +86,10 @@ class AssetsTest {
         for (Path png : files(ASSETS.resolve("textures"), ".png")) {
             BufferedImage image = ImageIO.read(png.toFile());
             assertNotNull(image, png + " does not decode");
-            assertEquals(16, image.getWidth(), png.toString());
-            assertEquals(16, image.getHeight(), png.toString());
+            // textures/entity holds the sheet that the track and the trains are drawn with.
+            int size = png.getParent().endsWith("entity") ? 256 : 16;
+            assertEquals(size, image.getWidth(), png.toString());
+            assertEquals(size, image.getHeight(), png.toString());
         }
     }
 
@@ -103,7 +105,7 @@ class AssetsTest {
         Path root = ASSETS.resolve("textures");
         for (Path png : files(root, ".png")) {
             String name = root.relativize(png).toString().replace('\\', '/').replace(".png", "");
-            assertTrue(used.contains(NS + ":" + name), name + " is used by no model");
+            assertTrue(name.equals("entity/ride") || used.contains(NS + ":" + name), name + " is used by no model");
         }
     }
 

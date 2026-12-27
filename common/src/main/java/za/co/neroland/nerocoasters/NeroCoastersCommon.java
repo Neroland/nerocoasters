@@ -69,6 +69,9 @@ public final class NeroCoastersCommon {
         // 6. Network payloads on NeroCoasters' own channel, nerocoasters:main. Each loader registers the declared
         //    payloads right after this init returns.
         CoasterNetwork.init();
+        // 6b. The exhibit in Core's Nero Mods Demo world (26.3 and newer); built only when a player creates that world.
+        //? if >=26.3
+        za.co.neroland.nerocoasters.demo.NeroCoastersDemoModule.register();
         // 7. The NeroLink module (reserved): it goes last and swallows its own failures.
     }
 

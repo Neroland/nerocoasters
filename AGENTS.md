@@ -6,12 +6,12 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Ne
 stations and the park around them. It never duplicates a sibling: item transport by rail is NeroLogistics' Freight Trains,
 and energy, the Field Repair Kit, batteries and the HUD notification stack are Core's.
 
-**Status: 0.0.2-alpha.1** (`mod_version`; Core pin 1.38.1): the first ride. Track Nodes joined with the Track Wrench
+**Status: 0.0.2-alpha.1** (`mod_version`; Core pin 1.39.0): the first ride. Track Nodes joined with the Track Wrench
 carry smooth steel track (one Steel Track a block); a node's settings make a stretch a station, chain lift or brakes and
 steer it by heading, pitch and lean. Steel Cars form a train that players ride. A ride runs on Neroland energy from a
 Power Inlet (the Ride Generator burns furnace fuel) and is run from a Control Desk. A broken block of track closes the
-ride until it is mended. `/nerocoasters gallery` builds a show ride; `/nerocoasters privacy export` shows a player's own
-rows. Telemetry still has the placeholder DSN, so nothing is sent.
+ride until it is mended. `/nerocoasters gallery` builds a show ride, `demo/NeroCoastersDemoModule` is the exhibit in Core's Nero
+Mods Demo world (`>=26.3` only) and `/nerocoasters privacy export` shows a player's own rows. Telemetry still has the placeholder DSN, so nothing is sent.
 
 The rules of the ride code:
 
@@ -22,6 +22,8 @@ The rules of the ride code:
   the same shape and the same motion. Keep them that way.
 - **The ride store names only a ride's owner** (`ride/RideStore`, through Core's `SavedDataRecovery`): a UUID and the
   ride's name, erased and exported by `data/CoasterData`. Never who rode, and no player in a packet or a log line.
+- **Never put `noSave()` on the car's entity type.** Minecraft refuses to let anyone ride such a type. The car keeps
+  itself out of the save instead (`shouldBeSaved`).
 - **Assets and data are generated.** Edit `tools/content.py`, then run `tools/gen_textures.py` and
   `tools/gen_resources.py` (both have `--check`); never edit their output by hand. `resources/AssetsTest` lists every
   block and item id and fails on a missing file.
@@ -36,7 +38,7 @@ The rules of the ride code:
 | `common/src/test/java/` | Plain-JVM JUnit 5 tests, run in every NeoForge cell |
 | `fabric/`, `forge/`, `neoforge/` | One branch per loader: entry points, platform and network implementations, manifest templates |
 | `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (the logo and its animation; `--gif`), `content.py` (every id, element model, recipe and tag, as data), `gen_textures.py` (paints the 16x16 textures; Pillow, `--check`), `gen_resources.py` (writes the JSON; stdlib, `--check`), `preview_models.py` (draws the models into `wiki/images/`; Pillow and numpy), the Gradle MCP server |
-| `art/` | Logo outputs and the website / CurseForge descriptions |
+| `art/` | Logo outputs, the website / CurseForge descriptions, and the captured `gallery/` and `demo/` pictures |
 | `wiki/` | Player-facing wiki pages, published to the public GitHub wiki |
 
 Common packages so far:
@@ -48,20 +50,23 @@ Common packages so far:
 | `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them), `RidePayloads` (clientbound: a ride's track, where its train is, forget a ride; no player in any of them), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
 | `config` | `NeroCoastersConfig` (Core `ConfigSchema`, file `config/nerocoasters.properties`; only `telemetryEnabled` so far) |
 | `telemetry` | `NeroCoastersTelemetry` (opt-out Sentry, placeholder DSN), `SentryLogAppender`, `ForeignMixinFailure` |
-| `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse; every button checked against the owner, reach and 12 actions a second) |
-| `registry` | `ModBlocks`, `ModItems`, `ModEntities`, `ModMenus`, `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`), all through Core's `RegistrationProvider` |
+| `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse), `DeskMenu` (a Control Desk's readings as data slots and its buttons), `GeneratorMenu` (fuel slot and energy), `ClickLimit` (12 actions a second), `Halves` (an int as two data slots). Every button is checked again on the server: who may edit, reach, rate |
+| `registry` | `ModBlocks`, `ModItems`, `ModBlockEntities`, `ModEntities`, `ModSounds`, `ModMenus`, `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`), all through Core's `RegistrationProvider` |
 | `track` | Pure Java: `TrackNode`, `Section` (track, station, lift, brakes), `TrackShape` and `TrackPath` (the smooth curve through the nodes, sampled), `TrackChain` (reversing and splitting a row of nodes), `TrackCells` and `Cell` (the blocks a track passes through), `Vec` |
 | `physics` | Pure Java: `RideForces` (gravity, rolling resistance, drag, the train's length), `TrainMotion` (one step of the train), `TestRun` (a lap that tells whether the train gets round and how the track should lean), `Force` |
 | `ride` | `Ride` (owner, name, nodes, sections, cars, dispatch, broken blocks), `RideStore` (the one `SavedData`), `RideTrack` (a ride's worked-out track; at most 8 cars), `TrainState`, `RideStatus`, `Dispatch`, `CarPlaces` (four seats a car) |
 | `server` | `TrackWork` (the wrench, materials, repairs, cars, who may edit), `RideRun` (one ride's running side: boarding, sending, power use, emergency stop, sync), `RidePower` (the inlet and desk that serve a station within 16 blocks), `RideServer` (the tick and the server's start and stop) |
-| `block` | `TrackNodeBlock` (`linked`, `waterlogged`), `TrackPieceBlock` (invisible: the ride draws the track), and the facing machines `power_inlet` (`lit`), `ride_generator` (`lit`) and `control_desk` (`powered`) |
+| `block` | `TrackNodeBlock` (`linked`, `waterlogged`), `TrackPieceBlock` (invisible: the ride draws the track), and the facing machines `power_inlet` (`lit`), `ride_generator` (`lit`) and `control_desk` (`powered`); `PowerInletBlockEntity`, `RideGeneratorBlockEntity` with `Burner` (furnace fuel) and the shared `PoweredMachine` |
 | `item` | `RideTool` (Track Wrench, Steel Track, Steel Car), `RideBlockItem`, `Tooltips` |
 | `entity` | `CarEntity` (a car riders sit in; placed along the track by the ride, never moved by itself) |
 | `data` | `CoasterData` (Core `PlayerDataErasure` eraser and `PlayerDataExport` section over the ride store, `backupNow` after erasing) |
 | `command` | `CoasterCommands` (`/nerocoasters privacy export` for everyone), `GalleryCommands` and the pure `GalleryLayout` (`gallery`, `gallery clear`: operators in creative) |
+| `demo` | `DemoLayout` (pure: the exhibit's nodes and places; `DemoLayoutTest` checks the lap and its forces) and `NeroCoastersDemoModule` |
 | `compat` | Small stand-ins for vanilla helpers that older Minecraft lines lack |
-| `client` | Client only: `CoasterClient` (screens, the car renderer, the client tick that carries each train on between syncs) |
-| `mixin` | `PlayerMixin` (the lap bar: no sneaking out of a moving train), `PlayerListMixin` (a rider who leaves the server gets off at the station first) |
+| `client` | Client only: `CoasterClient` (the sink, screens, the client tick), `ClientRides` and `ClientRide` (the rides sent, each train carried on between syncs), `RideRenderer` (track and trains), `RideCamera` (the rider's view follows the car; whoever sits down looks ahead), `RideView`, `RideSounds` |
+| `client.mesh` | Pure geometry: `TrackMesh` / `TrackModel` (rails, spine and ties by section), `CarMesh`, `Mesh`, `Skin` (texture places), `ViewCone` (culling) |
+| `client.screen` | `PanelScreen` (the flat base) with `NodeScreen`, `DeskScreen`, `GeneratorScreen`; `Flat` and `TextFit` helpers |
+| `mixin` | `PlayerMixin` (the lap bar: no sneaking out of a moving train), `PlayerListMixin` (a rider who leaves the server gets off at the station first); `mixin.client`: `CameraMixin` and `GameRendererMixin` (the rider's view), `LevelRendererMixin` (draws the rides), `LivingEntityRendererMixin` and `LivingEntityRenderStateMixin` (riders lean and turn over with their car) |
 
 ## Build
 
@@ -91,6 +96,12 @@ the cells explicitly, 26.x first, then 1.21.11 down to 1.20:
 All 60 cells must build and `:fabric:26.4.1:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
 analyzer with `tools/ecj.prefs` (the same settings VS Code uses) and fails only on errors. Any unit tests in
 `common/src/test/java` run as part of every NeoForge cell build.
+
+Server GameTests (a built ride, boarding, two laps, repairs) live in `neoforge/src/gametest` and run with
+`./gradlew :neoforge:26.4.1:runGameTestServer`. The client game tests live in `fabric/src/gametest`:
+`:fabric:26.4.1:runClientGameTest` rides a full lap, `captureGallery` writes `art/gallery/` from `gallery_shots.json` and
+`captureDemo` photographs the exhibit from `demo_shots.json`. All of them are dev-only and opt-in. After a change to
+track, trains, a machine, the gallery or the exhibit, run the captures and look at the pictures.
 
 Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-CORE.md](USING-CORE.md).
 

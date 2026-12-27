@@ -7,7 +7,7 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on Nero
 **Current version: 0.0.2-alpha.1.** The first ride: free-form steel track, a train you can sit in, stations, chain
 lifts and brakes, power, and a Control Desk.
 
-![A Control Desk](images/first-ride-control-desk.png)
+![A train of lime cars leaving the station](images/first-ride-train.jpg)
 
 ## Pages
 
@@ -15,12 +15,13 @@ lifts and brakes, power, and a Control Desk.
 - [Track and nodes](Track-and-Nodes.md): laying track, node settings, loops, breaking and repairing.
 - [Trains and power](Trains-and-Power.md): cars, how a train leaves, the Power Inlet and the Ride Generator.
 - [Control Desk](Control-Desk.md): sending the train, the emergency stop and redstone.
+- [Demo world](Demo-World.md): a ride with a loop, ready to try.
 - [Commands](Commands.md): the privacy export and the gallery ride.
 
 ## Requirements
 
 - Minecraft 1.20 to 26.4.1 on NeoForge (1.20.2 and later), Forge (all but 1.20.5) or Fabric with Fabric API.
-- Neroland Core 1.38.1 or later.
+- Neroland Core 1.39.0 or later.
 
 ## Configuration
 

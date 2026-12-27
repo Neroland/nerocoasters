@@ -45,9 +45,14 @@ A node normally lets the track find its own way through. Turn steering on to set
 - **Lean** tilts the track to the side. Left alone, the ride leans into every curve by itself so riders are pressed
   into their seats and not to the side.
 
+![The settings of a Track Node](images/first-ride-node-screen.jpg)
+
 Each value moves in steps of 1, 5 or 15 degrees.
 
-A loop is five steered nodes in a circle with a pitch of 0, 90, 180, 270 and 360 degrees.
+A loop is five steered nodes in a circle with a pitch of 0, 90, 180, 270 and 360 degrees. Set each node a little to the
+side of the one before it, so the track passes beside itself at the bottom.
+
+![A loop in the demo world](images/demo-loop.jpg)
 
 ### Reverse
 
