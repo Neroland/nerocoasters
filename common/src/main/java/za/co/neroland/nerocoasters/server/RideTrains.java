@@ -251,12 +251,19 @@ final class RideTrains {
                 continue;
             }
             int riders = crew.riders();
-            boolean goes = ride.open() && (ride.dispatch() == Dispatch.NON_STOP
-                    || ride.dispatch() == Dispatch.WITH_RIDERS && riders > 0);
+            boolean full = riders >= crew.cars.size() * ride.livery().family().seats().size();
+            Dispatch when = ride.dispatch();
+            boolean goes = ride.open() && (when == Dispatch.NON_STOP || when == Dispatch.TIMER
+                    || when == Dispatch.WITH_RIDERS && riders > 0 || when == Dispatch.WHEN_FULL && full && riders > 0);
             // It makes room for the trains that wait behind it.
             boolean pressed = stuck && train.number() != lap && traffic.pressed(train);
             crew.waited = goes || pressed ? crew.waited + 1 : 0;
-            boolean full = riders >= crew.cars.size() * ride.livery().family().seats().size();
+            if (when == Dispatch.TIMER && goes && !pressed) {
+                if (crew.waited >= ride.park().every() * 20) {
+                    traffic.send(train);
+                }
+                continue;
+            }
             if (crew.waited >= WAIT || crew.waited >= WAIT_FULL && (full || pressed && riders == 0)) {
                 traffic.send(train);
             }

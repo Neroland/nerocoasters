@@ -22,8 +22,8 @@ import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
- * One ride as it is saved: its nodes in the order a train passes them, and how it is run. Its only player data is the
- * owner's game UUID; nothing here says who rode it. The train is not saved: it waits in the station after a restart.
+ * One ride as it is saved: its nodes in the order a train passes them, and how it is run. Its only player data are the
+ * game UUIDs of its owner and its operators; nothing here says who rode it. The train is not saved: it waits in the station after a restart.
  * Server thread only.
  */
 public final class Ride {
@@ -65,7 +65,8 @@ public final class Ride {
             BlockPos.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(r -> List.copyOf(r.owed)),
             LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(Ride::livery),
             Codec.INT.optionalFieldOf("trains", 1).forGetter(Ride::trains),
-            Codec.INT.optionalFieldOf("away", 0).forGetter(Ride::away))
+            Codec.INT.optionalFieldOf("away", 0).forGetter(Ride::away),
+            Park.CODEC.optionalFieldOf("park", Park.NEW).forGetter(Ride::park))
             .apply(i, Ride::new));
 
     private final int id;
@@ -84,15 +85,16 @@ public final class Ride {
     private Livery livery;
     private int trains;
     private int away;
+    private Park park;
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
         this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
-                Works.NONE, List.of(), Livery.PLAIN, 1, 0);
+                Works.NONE, List.of(), Livery.PLAIN, 1, 0, Park.NEW);
     }
 
     private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
             boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed,
-            Livery livery, int trains, int away) {
+            Livery livery, int trains, int away, Park park) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
@@ -108,6 +110,7 @@ public final class Ride {
         this.livery = livery;
         this.trains = limited(trains);
         this.away = away;
+        this.park = park;
     }
 
     /** The block a node stands in. */
@@ -207,6 +210,15 @@ public final class Ride {
 
     void setAway(int next) {
         away = next;
+    }
+
+    /** How it is run for its guests. */
+    public Park park() {
+        return park;
+    }
+
+    void setPark(Park next) {
+        park = next;
     }
 
     /** The cars each of its trains was given; a short station may take fewer. */

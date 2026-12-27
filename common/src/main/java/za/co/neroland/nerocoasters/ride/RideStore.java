@@ -263,13 +263,27 @@ public final class RideStore extends SavedData {
         setDirty();
     }
 
-    /** Takes {@code player} off every ride they own; the rides stay, and anybody may change them. How many there were. */
+    public void setPark(Ride ride, Park park) {
+        ride.setPark(park);
+        setDirty();
+    }
+
+    /**
+     * Takes {@code player} off every ride they own or operate; the rides stay, and anybody may change one without an
+     * owner. How many there were.
+     */
     public int erase(UUID player) {
         int changed = 0;
         for (Ride ride : rides.values()) {
+            boolean operates = ride.park().operators().contains(player);
+            if (operates) {
+                ride.setPark(ride.park().withOperator(player, false));
+            }
             if (player.equals(ride.owner())) {
                 ride.setOwner(null);
                 ride.setName("");
+                changed++;
+            } else if (operates) {
                 changed++;
             }
         }
@@ -287,6 +301,10 @@ public final class RideStore extends SavedData {
             }
         }
         return out;
+    }
+
+    public List<Ride> operatedBy(UUID player) {
+        return rides.values().stream().filter(ride -> ride.park().operators().contains(player)).toList();
     }
 
     private void index(Ride ride) {

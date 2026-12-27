@@ -12,6 +12,8 @@ import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
 import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.RideGeneratorBlockEntity;
+import za.co.neroland.nerocoasters.block.RideSignBlockEntity;
+import za.co.neroland.nerocoasters.block.TrackEyeBlockEntity;
 
 /** NeroCoasters' block entity types. */
 public final class ModBlockEntities {
@@ -42,6 +44,23 @@ public final class ModBlockEntities {
             key -> new BlockEntityType<>(RideDesignerBlockEntity::new, Set.of(ModBlocks.RIDE_DESIGNER.get())));
             //?} else {
             /*key -> BlockEntityType.Builder.of(RideDesignerBlockEntity::new, ModBlocks.RIDE_DESIGNER.get()).build(null));
+            *///?}
+
+    /** Shared by the Track Sensor and the Ride Camera: both look for trains. */
+    public static final RegistryEntry<BlockEntityType<TrackEyeBlockEntity>> TRACK_EYE =
+            BLOCK_ENTITIES.register("track_eye",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(TrackEyeBlockEntity::new, Set.of(ModBlocks.TRACK_SENSOR.get(), ModBlocks.RIDE_CAMERA.get())));
+            //?} else {
+            /*key -> BlockEntityType.Builder.of(TrackEyeBlockEntity::new, ModBlocks.TRACK_SENSOR.get(), ModBlocks.RIDE_CAMERA.get()).build(null));
+            *///?}
+
+    public static final RegistryEntry<BlockEntityType<RideSignBlockEntity>> RIDE_SIGN =
+            BLOCK_ENTITIES.register("ride_sign",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(RideSignBlockEntity::new, Set.of(ModBlocks.RIDE_SIGN.get())));
+            //?} else {
+            /*key -> BlockEntityType.Builder.of(RideSignBlockEntity::new, ModBlocks.RIDE_SIGN.get()).build(null));
             *///?}
 
     private ModBlockEntities() {

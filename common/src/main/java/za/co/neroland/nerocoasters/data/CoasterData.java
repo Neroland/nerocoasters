@@ -21,8 +21,8 @@ import za.co.neroland.nerocoasters.server.TrackWork;
 import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
- * NeroCoasters' player data, on Neroland Core's erasure and export (common init step 4). The mod keeps one thing about a
- * player: which rides they own. Erasing them leaves the rides standing without an owner or a name, and refreshes the
+ * NeroCoasters' player data, on Neroland Core's erasure and export (common init step 4). The mod keeps two things about
+ * a player: which rides they own and which they operate. Erasing them leaves the rides standing without them, and refreshes the
  * recovery copy of every store it changed. Who rode a ride is never kept. Nothing here logs a player.
  */
 public final class CoasterData {
@@ -74,11 +74,21 @@ public final class CoasterData {
                 rides.add(row);
             }
         }
-        if (rides.isEmpty()) {
+        JsonArray operated = new JsonArray();
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Ride ride : RideStore.get(level).operatedBy(player)) {
+                JsonObject row = new JsonObject();
+                row.addProperty("dimension", level.dimension().identifier().toString());
+                row.addProperty("ride", ride.id());
+                operated.add(row);
+            }
+        }
+        if (rides.isEmpty() && operated.isEmpty()) {
             return null;
         }
         JsonObject out = new JsonObject();
         out.add("rides_you_own", rides);
+        out.add("rides_you_operate", operated);
         return out;
     }
 }

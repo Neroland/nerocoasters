@@ -8,7 +8,11 @@ public enum Dispatch {
     /** A short while after the first rider sits down. */
     WITH_RIDERS("with_riders"),
     /** Round and round, with or without riders. */
-    NON_STOP("non_stop");
+    NON_STOP("non_stop"),
+    /** Every so many seconds, with or without riders. */
+    TIMER("timer"),
+    /** Once every seat is taken. */
+    WHEN_FULL("when_full");
 
     private static final Dispatch[] ALL = values();
 

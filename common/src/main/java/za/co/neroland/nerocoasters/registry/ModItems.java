@@ -1,5 +1,7 @@
 package za.co.neroland.nerocoasters.registry;
 
+import java.util.function.Function;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -9,7 +11,9 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider;
 import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.item.BlueprintItem;
 import za.co.neroland.nerocoasters.item.CarItem;
+import za.co.neroland.nerocoasters.item.PhotoItem;
 import za.co.neroland.nerocoasters.item.RideBlockItem;
 import za.co.neroland.nerocoasters.item.RideTool;
 import za.co.neroland.nerocoasters.ride.Family;
@@ -42,6 +46,22 @@ public final class ModItems {
     public static final RegistryEntry<Item> CONTROL_DESK = block("control_desk", ModBlocks.CONTROL_DESK);
     public static final RegistryEntry<Item> POWER_INLET = block("power_inlet", ModBlocks.POWER_INLET);
     public static final RegistryEntry<Item> RIDE_GENERATOR = block("ride_generator", ModBlocks.RIDE_GENERATOR);
+
+    public static final RegistryEntry<Item> ENTRANCE_GATE = block("entrance_gate", ModBlocks.ENTRANCE_GATE);
+    public static final RegistryEntry<Item> EXIT_GATE = block("exit_gate", ModBlocks.EXIT_GATE);
+    public static final RegistryEntry<Item> QUEUE_FENCE = block("queue_fence", ModBlocks.QUEUE_FENCE);
+    public static final RegistryEntry<Item> RIDE_SIGN = block("ride_sign", ModBlocks.RIDE_SIGN);
+    public static final RegistryEntry<Item> TRACK_SENSOR = block("track_sensor", ModBlocks.TRACK_SENSOR);
+    public static final RegistryEntry<Item> RIDE_CAMERA = block("ride_camera", ModBlocks.RIDE_CAMERA);
+    public static final RegistryEntry<Item> PHOTO_BOOTH = block("photo_booth", ModBlocks.PHOTO_BOOTH);
+    public static final RegistryEntry<Item> FOG_JET = block("fog_jet", ModBlocks.FOG_JET);
+    public static final RegistryEntry<Item> FLAME_JET = block("flame_jet", ModBlocks.FLAME_JET);
+    public static final RegistryEntry<Item> CONFETTI_CANNON = block("confetti_cannon", ModBlocks.CONFETTI_CANNON);
+    public static final RegistryEntry<Item> SHOW_LIGHT = block("show_light", ModBlocks.SHOW_LIGHT);
+    public static final RegistryEntry<Item> RIDE_SPEAKER = block("ride_speaker", ModBlocks.RIDE_SPEAKER);
+    public static final RegistryEntry<Item> RIDE_BLUEPRINT = plain("ride_blueprint", BlueprintItem::new, 16, true);
+    /** Only ever comes out of a Photo Booth. */
+    public static final RegistryEntry<Item> RIDE_PHOTO = plain("ride_photo", PhotoItem::new, 1, false);
 
     private ModItems() {
     }
@@ -91,6 +111,14 @@ public final class ModItems {
     private static RegistryEntry<Item> tool(String id, RideTool.Job job, int stack) {
         RegistryEntry<Item> entry = ITEMS.register(id, key -> new RideTool(job, PropertiesCompat.item(key).stacksTo(stack)));
         ModCreativeTab.add(entry::get);
+        return entry;
+    }
+
+    private static RegistryEntry<Item> plain(String id, Function<Item.Properties, Item> make, int stack, boolean tab) {
+        RegistryEntry<Item> entry = ITEMS.register(id, key -> make.apply(PropertiesCompat.item(key).stacksTo(stack)));
+        if (tab) {
+            ModCreativeTab.add(entry::get);
+        }
         return entry;
     }
 

@@ -92,7 +92,12 @@ public final class TrackWork {
         PICKED.remove(player);
     }
 
-    /** Whether {@code player} may change {@code ride}: its owner, an operator, or anybody when it belongs to nobody. */
+    /** Whether {@code player} may run it: who may change it, and its operators. */
+    public static boolean mayRun(ServerPlayer player, Ride ride) {
+        return mayEdit(player, ride) || ride.park().operators().contains(player.getUUID());
+    }
+
+    /** Whether {@code player} may change {@code ride}: its owner, an operator of the server, or anybody when it belongs to nobody. */
     public static boolean mayEdit(ServerPlayer player, Ride ride) {
         return ride.owner() == null || ride.owner().equals(player.getUUID())
                 || player.level().getServer().getPlayerList().isOp(player.nameAndId());

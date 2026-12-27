@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.mojang.serialization.JsonOps;
 
@@ -30,6 +31,24 @@ class RideStoreTest {
         assertEquals(2, loaded.trains());
         assertEquals(1, loaded.away());
         assertEquals(store.swept(ride), again.swept(loaded));
+    }
+
+    @Test
+    void howARideIsRunIsSavedAndForgetsAnOperator() {
+        RideStore store = new RideStore();
+        Ride ride = store.add(null, TestTracks.familyRide(), true, false);
+        UUID operator = new UUID(1, 2);
+        store.setPark(ride, Park.NEW.withOperator(operator, true).withPrice(5).withEvery(90).withMobs(true).withRun(3));
+        store.setDispatch(ride, Dispatch.TIMER);
+        RideStore again = RideStore.CODEC.parse(JsonOps.INSTANCE,
+                RideStore.CODEC.encodeStart(JsonOps.INSTANCE, store).result().orElseThrow()).result().orElseThrow();
+        Ride loaded = again.ride(ride.id());
+        assertEquals(ride.park(), loaded.park());
+        assertEquals(Dispatch.TIMER, loaded.dispatch());
+        assertEquals(1, again.operatedBy(operator).size());
+        assertEquals(1, again.erase(operator));
+        assertEquals(new Park(List.of(), 5, 90, true, 1, 3), loaded.park());
+        assertEquals(0, again.erase(operator));
     }
 
     @Test

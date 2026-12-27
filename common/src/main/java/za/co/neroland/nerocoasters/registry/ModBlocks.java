@@ -18,12 +18,21 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.ControlDeskBlock;
+import za.co.neroland.nerocoasters.block.EffectBlock;
+import za.co.neroland.nerocoasters.block.PhotoBoothBlock;
 import za.co.neroland.nerocoasters.block.PowerInletBlock;
+import za.co.neroland.nerocoasters.block.QueueFenceBlock;
+import za.co.neroland.nerocoasters.block.RideCameraBlock;
 import za.co.neroland.nerocoasters.block.RideDesignerBlock;
+import za.co.neroland.nerocoasters.block.RideGateBlock;
 import za.co.neroland.nerocoasters.block.RideGeneratorBlock;
+import za.co.neroland.nerocoasters.block.RideSignBlock;
+import za.co.neroland.nerocoasters.block.RideSpeakerBlock;
+import za.co.neroland.nerocoasters.block.ShowLightBlock;
 import za.co.neroland.nerocoasters.block.SupportBlock;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
 import za.co.neroland.nerocoasters.block.TrackPieceBlock;
+import za.co.neroland.nerocoasters.block.TrackSensorBlock;
 import za.co.neroland.nerocoasters.ride.Material;
 
 /** NeroCoasters' blocks, registered cross-loader through Neroland Core's {@link RegistrationProvider}. */
@@ -59,6 +68,40 @@ public final class ModBlocks {
             key -> new RideGeneratorBlock(machine(PropertiesCompat.block(key))
                     .lightLevel(s -> s.getValue(RideGeneratorBlock.LIT) ? 13 : 0)));
 
+    /** Lets guests in, and takes their fare. */
+    public static final RegistryEntry<Block> ENTRANCE_GATE = BLOCKS.register("entrance_gate",
+            key -> new RideGateBlock(machine(PropertiesCompat.block(key)).noOcclusion(), true));
+
+    /** Lets everybody out and nobody in. */
+    public static final RegistryEntry<Block> EXIT_GATE = BLOCKS.register("exit_gate",
+            key -> new RideGateBlock(machine(PropertiesCompat.block(key)).noOcclusion(), false));
+
+    public static final RegistryEntry<Block> QUEUE_FENCE = BLOCKS.register("queue_fence",
+            key -> new QueueFenceBlock(metal(PropertiesCompat.block(key)).strength(1.5F, 6).noOcclusion()));
+
+    public static final RegistryEntry<Block> RIDE_SIGN = BLOCKS.register("ride_sign",
+            key -> new RideSignBlock(machine(PropertiesCompat.block(key)).noOcclusion().lightLevel(s -> 5)));
+
+    public static final RegistryEntry<Block> TRACK_SENSOR = BLOCKS.register("track_sensor",
+            key -> new TrackSensorBlock(machine(PropertiesCompat.block(key)).noOcclusion()));
+
+    public static final RegistryEntry<Block> RIDE_CAMERA = BLOCKS.register("ride_camera",
+            key -> new RideCameraBlock(machine(PropertiesCompat.block(key)).noOcclusion()));
+
+    public static final RegistryEntry<Block> PHOTO_BOOTH = BLOCKS.register("photo_booth",
+            key -> new PhotoBoothBlock(machine(PropertiesCompat.block(key)).noOcclusion().lightLevel(s -> 7)));
+
+    public static final RegistryEntry<Block> FOG_JET = effect("fog_jet", EffectBlock.Kind.FOG);
+    public static final RegistryEntry<Block> FLAME_JET = effect("flame_jet", EffectBlock.Kind.FLAME);
+    public static final RegistryEntry<Block> CONFETTI_CANNON = effect("confetti_cannon", EffectBlock.Kind.CONFETTI);
+
+    public static final RegistryEntry<Block> SHOW_LIGHT = BLOCKS.register("show_light",
+            key -> new ShowLightBlock(machine(PropertiesCompat.block(key)).noOcclusion()
+                    .lightLevel(s -> s.getValue(EffectBlock.POWERED) ? 12 : 0)));
+
+    public static final RegistryEntry<Block> RIDE_SPEAKER = BLOCKS.register("ride_speaker",
+            key -> new RideSpeakerBlock(machine(PropertiesCompat.block(key)).noOcclusion()));
+
     private ModBlocks() {
     }
 
@@ -70,6 +113,11 @@ public final class ModBlocks {
     /** Whether {@code state} is a post of any kind. */
     public static boolean isSupport(BlockState state) {
         return state.is(STEEL_SUPPORT.get()) || state.is(TIMBER_SUPPORT.get());
+    }
+
+    private static RegistryEntry<Block> effect(String id, EffectBlock.Kind kind) {
+        return BLOCKS.register(id, key -> new EffectBlock(machine(PropertiesCompat.block(key)).noOcclusion()
+                .lightLevel(s -> kind == EffectBlock.Kind.FLAME && s.getValue(EffectBlock.POWERED) ? 14 : 0), kind));
     }
 
     private static BlockBehaviour.Properties wood(BlockBehaviour.Properties properties) {
