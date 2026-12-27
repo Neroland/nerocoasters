@@ -53,7 +53,7 @@ NeroCoasters needs only Neroland Core. These links with other Nero mods are plan
 - **[NeroEconomy](https://www.curseforge.com/minecraft/mc-mods/neroeconomy)**: sell tickets for credits.
 - **[NeroNotes](https://www.curseforge.com/minecraft/mc-mods/neronotes)**: play music along the ride.
 
-*Concept art:*
+*Fireworks when a ride is finished, and the Ride Designer:*
 
 ![Fireworks along a coaster that has just been finished](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_17_fireworks.png)
 
