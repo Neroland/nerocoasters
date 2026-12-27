@@ -46,12 +46,46 @@ public final class Supports {
 
     /** The supports for {@code path}; {@code taken} are blocks they must keep out of (track, nodes, other rides). */
     public static List<Support> under(TrackPath path, Predicate<Cell> taken, Ground ground) {
-        List<Support> out = new ArrayList<>();
-        Set<Cell> used = new HashSet<>();
-        Set<Cell> trains = trains(path);
-        double s = path.closed() ? 0 : 1;
-        double end = path.length() - (path.closed() ? APART / 2 : 0);
-        while (s <= end) {
+        Placer placer = new Placer(path, trains(path), taken, ground);
+        placer.place(Integer.MAX_VALUE);
+        return placer.supports();
+    }
+
+    /** Places the supports of one track a few at a time, because looking at the land takes the server thread. */
+    public static final class Placer {
+
+        private final TrackPath path;
+        private final Set<Cell> trains;
+        private final Predicate<Cell> taken;
+        private final Ground ground;
+        private final List<Support> out = new ArrayList<>();
+        private final Set<Cell> used = new HashSet<>();
+        private final double end;
+        private double s;
+
+        /** {@code trains} is what {@link Supports#trains} found for {@code path}, on any thread. */
+        public Placer(TrackPath path, Set<Cell> trains, Predicate<Cell> taken, Ground ground) {
+            this.path = path;
+            this.trains = trains;
+            this.taken = taken;
+            this.ground = ground;
+            this.s = path.closed() ? 0 : 1;
+            this.end = path.length() - (path.closed() ? APART / 2 : 0);
+        }
+
+        /** Looks for the next {@code count} places. Whether that was all of the track. */
+        public boolean place(int count) {
+            for (int i = 0; i < count && s <= end; i++) {
+                next();
+            }
+            return s > end;
+        }
+
+        public List<Support> supports() {
+            return List.copyOf(out);
+        }
+
+        private void next() {
             double at = s;
             double stood = Double.NaN;
             for (double off = 0; off <= SHIFT && Double.isNaN(stood); off++) {
@@ -64,7 +98,6 @@ public final class Supports {
             double from = Double.isNaN(stood) ? s : Math.max(s - SHIFT / 2, stood);
             s = from + (path.bend(from).length() > BENT ? APART_IN_BENDS : APART);
         }
-        return out;
     }
 
     /** Puts a support under {@code s} when one can stand there. */
@@ -99,7 +132,7 @@ public final class Supports {
     }
 
     /** The blocks trains sweep through. */
-    private static Set<Cell> trains(TrackPath path) {
+    public static Set<Cell> trains(TrackPath path) {
         Set<Cell> out = new HashSet<>();
         for (int i = 0; i < path.size(); i += 2) {
             Vec at = path.origin().plus(path.localOf(i));

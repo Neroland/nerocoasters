@@ -58,7 +58,8 @@ public final class Ride {
             Codec.INT.optionalFieldOf("cars", 0).forGetter(Ride::cars),
             Codec.INT.optionalFieldOf("dispatch", Dispatch.WITH_RIDERS.ordinal()).forGetter(r -> r.dispatch.ordinal()),
             Codec.BOOL.optionalFieldOf("show", false).forGetter(Ride::show),
-            Works.CODEC.optionalFieldOf("works", Works.NONE).forGetter(Ride::works))
+            Works.CODEC.optionalFieldOf("works", Works.NONE).forGetter(Ride::works),
+            BlockPos.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(r -> List.copyOf(r.owed)))
             .apply(i, Ride::new));
 
     private final int id;
@@ -67,6 +68,7 @@ public final class Ride {
     private List<TrackNode> nodes;
     private boolean closed;
     private final Set<BlockPos> broken = new TreeSet<>();
+    private final Set<BlockPos> owed = new TreeSet<>();
     private boolean open;
     private int cars;
     private Dispatch dispatch;
@@ -76,11 +78,11 @@ public final class Ride {
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
         this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
-                Works.NONE);
+                Works.NONE, List.of());
     }
 
     private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
-            boolean open, int cars, int dispatch, boolean show, Works works) {
+            boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
@@ -92,6 +94,7 @@ public final class Ride {
         this.dispatch = Dispatch.byNumber(dispatch);
         this.show = show;
         this.works = works;
+        this.owed.addAll(owed);
     }
 
     /** The block a node stands in. */
@@ -155,6 +158,11 @@ public final class Ride {
     /** The blocks of track that are missing; the ride stands still until they are repaired. */
     public Set<BlockPos> broken() {
         return broken;
+    }
+
+    /** The missing blocks that take material in a free build too: they were laid once and somebody broke them. */
+    public Set<BlockPos> owed() {
+        return owed;
     }
 
     /** Whether trains leave the station. */

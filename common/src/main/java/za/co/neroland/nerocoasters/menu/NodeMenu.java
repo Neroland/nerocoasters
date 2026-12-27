@@ -84,7 +84,10 @@ public class NodeMenu extends AbstractContainerMenu {
     }
 
     public static void open(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        TrackWork.rideOf(level, pos);
+        if (TrackWork.rideOf(level, pos) == null) {
+            TrackWork.say(player, "stray");
+            return;
+        }
         MenuOpener.open(player, new SimpleMenuProvider((id, inventory, viewer) -> new NodeMenu(id, pos.immutable(),
                 view(level, pos.immutable(), player)), Component.translatable("nerocoasters.node.title")));
     }

@@ -26,6 +26,7 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("power_cut_holds_the_train", () -> RideTests::powerCutHoldsTheTrain);
         FUNCTIONS.register("cart_builds_and_repairs", () -> DesignerTests::cartBuildsAndRepairs);
         FUNCTIONS.register("build_stops_and_goes_on", () -> DesignerTests::buildStopsAndGoesOn);
+        FUNCTIONS.register("broken_blocks_of_a_free_build_cost", () -> DesignerTests::brokenBlocksOfAFreeBuildCost);
         FUNCTIONS.register("plans_change_a_built_ride", () -> DesignerTests::plansChangeABuiltRide);
     }
 

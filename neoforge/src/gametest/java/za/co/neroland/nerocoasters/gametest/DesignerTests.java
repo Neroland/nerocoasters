@@ -239,6 +239,35 @@ final class DesignerTests {
                 .now(() -> table.whole(table.ride())).start();
     }
 
+    /** A free build lays everything but the block somebody took out of it: that one waits for material. */
+    static void brokenBlocksOfAFreeBuildCost(GameTestHelper helper) {
+        Table table = new Table(helper);
+        BuiltRide built = table.built;
+        BlockPos[] gap = new BlockPos[1];
+        int[] left = new int[1];
+        table.steps().now(() -> {
+            built.player.setGameMode(GameType.CREATIVE);
+            table.plan();
+        }).then(table::worked).now(() -> {
+            table.dock();
+            built.check(table.press(DesignerData.BUTTON_BUILD), "the build did not start");
+            left[0] = table.broken() - 12;
+        }).then(() -> table.broken() <= left[0]).now(() -> {
+            RideStore store = RideStore.get(built.level);
+            gap[0] = store.pieces(table.ride()).stream().filter(pos -> !table.ride().broken().contains(pos)).findFirst()
+                    .orElseThrow();
+            built.player.setGameMode(GameType.SURVIVAL);
+            built.check(built.player.gameMode.destroyBlock(gap[0]), "the track did not break");
+            built.check(table.ride().owed().equals(Set.of(gap[0])), "it should cost now");
+        }).then(() -> table.run().build().halt() == BuildRun.Halt.MISSING).now(() -> {
+            built.check(table.ride().broken().equals(Set.of(gap[0])), "the rest should be built");
+            table.stock(0, 1, 0);
+        }).then(() -> !table.ride().works().building()).now(() -> {
+            table.whole(table.ride());
+            built.check(((Container) built.level.getBlockEntity(table.designer)).isEmpty(), "it should take the track");
+        }).start();
+    }
+
     /** A change to a ride that stands is a plan first; undo, redo and undo after the build all work. */
     static void plansChangeABuiltRide(GameTestHelper helper) {
         Table table = new Table(helper);

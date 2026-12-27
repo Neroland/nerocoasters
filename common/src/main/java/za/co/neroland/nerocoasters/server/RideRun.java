@@ -2,7 +2,6 @@ package za.co.neroland.nerocoasters.server;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -21,6 +20,7 @@ import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TrainMotion;
 import za.co.neroland.nerocoasters.ride.Dispatch;
+import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.RideStore;
@@ -70,6 +70,9 @@ public final class RideRun {
     private boolean lap;
     /** Whether blocks were laid or broke since the viewers were told. */
     private boolean untold;
+    /** What the viewers know: the missing blocks, and whether they are being built. */
+    private final Set<BlockPos> told = new HashSet<>();
+    private boolean toldBuilding;
     private boolean moved = true;
     private final PlanWork plan;
     private final BuildRun build;
@@ -234,6 +237,8 @@ public final class RideRun {
 
     void tick() {
         clock++;
+        // Every tick: a client that saw another world in between has forgotten the ride and needs all of it again.
+        viewers.removeIf(player -> player.isRemoved() || player.level() != level);
         if (clock % LOOK_EVERY == 0) {
             look();
         }
@@ -242,9 +247,8 @@ public final class RideRun {
         build.tick();
         boolean building = BuildRun.building(ride);
         // A build tells every half second how far it is; anything else is told at once.
-        if (untold && (!building || clock % SYNC_EVERY == 0)) {
-            untold = false;
-            sendTrack(viewers);
+        if (untold && settled() && (!building || clock % SYNC_EVERY == 0)) {
+            tell();
         }
         if (viewers.isEmpty()) {
             rest();
@@ -438,8 +442,9 @@ public final class RideRun {
         state = TrainState.NONE;
         lap = false;
         moved = true;
+        untold = false;
         look();
-        sendTrack(viewers);
+        tellAll();
         sendTrain(viewers);
     }
 
@@ -550,13 +555,11 @@ public final class RideRun {
                 CoasterNetwork.send(player, new RidePayloads.RideForget(ride.id()));
             }
         }
-        for (Iterator<ServerPlayer> i = viewers.iterator(); i.hasNext();) {
-            ServerPlayer player = i.next();
-            if (player.isRemoved() || player.level() != level) {
-                i.remove();
-            }
-        }
         if (!fresh.isEmpty()) {
+            if (untold && settled()) {
+                // First the others, so all of them know the same.
+                tell();
+            }
             viewers.addAll(fresh);
             sendTrack(fresh);
             sendTrain(fresh);
@@ -570,6 +573,38 @@ public final class RideRun {
         double dx = Math.max(0, Math.max(low.x() - at.x, at.x - high.x()));
         double dz = Math.max(0, Math.max(low.z() - at.z, at.z - high.z()));
         return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** Whether the track is worked out. Until then the viewers have the old one, and get all of the new one after it. */
+    private boolean settled() {
+        return !stale && planning == null;
+    }
+
+    /** Tells the viewers which blocks were laid or broke since the last time. */
+    private void tell() {
+        untold = false;
+        if (toldBuilding != ride.works().building()) {
+            tellAll();
+            return;
+        }
+        Missing.Change change = Missing.between(told, ride.broken());
+        if (change.nothing()) {
+            return;
+        }
+        change.laid().forEach(told::remove);
+        told.addAll(change.broken());
+        RidePayloads.RideChange payload = new RidePayloads.RideChange(ride.id(), change);
+        for (ServerPlayer player : viewers) {
+            CoasterNetwork.send(player, payload);
+        }
+    }
+
+    /** Sends the viewers all of the ride. */
+    private void tellAll() {
+        told.clear();
+        told.addAll(ride.broken());
+        toldBuilding = ride.works().building();
+        sendTrack(viewers);
     }
 
     private void sendTrack(Iterable<ServerPlayer> to) {

@@ -207,7 +207,7 @@ public final class RideRenderer {
             track(ride, level, camera, cone, partial, draws);
             supports(ride, level, camera, cone, draws);
             train(ride, level, camera, cone, partial, draws);
-            cart(ride, level, camera, cone, partial, draws);
+            cart(ride, level, camera, cone, partial, frame);
         }
         for (ClientPlan plan : ClientRides.plans()) {
             ghost(plan, camera, cone, partial, frame.clear);
@@ -261,7 +261,7 @@ public final class RideRenderer {
     }
 
     private static void cart(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, float partial,
-            List<Draw> draws) {
+            Frame frame) {
         ClientCart cart = ClientRides.cart(ride.id());
         TrackPath path = ride.path();
         if (cart == null || path == null) {
@@ -272,19 +272,38 @@ public final class RideRenderer {
         if (!cone.sees(at.x(), at.y(), at.z(), CAR_REACH + 1)) {
             return;
         }
+        float alpha = clearOfTrain(ride, path, s, partial);
+        if (alpha <= 0) {
+            return;
+        }
+        List<Draw> draws = alpha < 1 ? frame.clear : frame.solid;
         Vec up = path.up(s);
         Vec along = path.direction(s);
         Quaternionf turn = RideView.frame(along, up);
         int[] light = {light(level, path.position(s).plus(up.times(0.5)))};
-        draws.add(new Draw(CART, at, turn, light, 1));
+        draws.add(new Draw(CART, at, turn, light, alpha));
         boolean lit = cart.lit();
-        draws.add(new Draw(lit ? BEACON_LIT : BEACON, at, turn, lit ? BRIGHT : light, 1));
+        draws.add(new Draw(lit ? BEACON_LIT : BEACON, at, turn, lit ? BRIGHT : light, alpha));
         Vec pivot = at.plus(up.times(CartMesh.CRANE_UP)).plus(along.times(CartMesh.CRANE_AHEAD));
         Quaternionf crane = new Quaternionf(turn).rotateY((float) Math.toRadians(cart.crane(partial)));
-        draws.add(new Draw(CRANE, pivot, crane, light, 1));
+        draws.add(new Draw(CRANE, pivot, crane, light, alpha));
         if (cart.loaded()) {
-            draws.add(new Draw(LOAD, pivot, crane, light, 1));
+            draws.add(new Draw(LOAD, pivot, crane, light, alpha));
         }
+    }
+
+    /** How solid the cart is drawn: it fades out while a train stands where it drives, so the two never mix. */
+    private static float clearOfTrain(ClientRide ride, TrackPath path, double s, float partial) {
+        double clear = 1;
+        for (int car = 0; car < ride.cars(); car++) {
+            double off = Math.abs(s - ride.car(car, partial));
+            if (path.closed()) {
+                off %= path.length();
+                off = Math.min(off, path.length() - off);
+            }
+            clear = Math.min(clear, off / CarMesh.COUPLER_END - 0.5);
+        }
+        return (float) Math.max(0, clear);
     }
 
     private static void ghost(ClientPlan plan, Vec3 camera, ViewCone cone, float partial, List<Draw> draws) {

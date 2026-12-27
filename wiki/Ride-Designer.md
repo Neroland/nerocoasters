@@ -5,7 +5,7 @@
 The Ride Designer is a drafting table for roller coasters. You put a ride together from ready-made parts, see it in the
 world as a ghost, test it, and only then have the [Builder Cart](Builder-Cart.md) build it from your materials.
 
-![A planned ride as a ghost](images/ride-designer-ghost.png)
+![A planned ride as a ghost](images/ride-designer-ghost.jpg)
 
 ## Open it
 
@@ -20,7 +20,7 @@ A new ride starts with a station in front of the designer.
 Everything you change is only a plan. The ride that stands stays as it is, and can be ridden, until you press **Build**.
 The plan is shown in the world as a see-through ghost, and small on the designer's table.
 
-![The Ride Designer's screen](images/ride-designer-screen.png)
+![The Ride Designer's screen](images/ride-designer-screen.jpg)
 
 ## Ready-made rides
 
@@ -66,7 +66,7 @@ A node of a plan does not have to be in the middle of a block, but two nodes can
 The screen shows the ride's excitement, intensity and nausea from 0 to 10, its length, height, top speed, time and
 strongest forces, and the most important problem with the node it is near.
 
-![A test run on a plan](images/ride-designer-test.png)
+![A test run on a plan](images/ride-designer-test.jpg)
 
 ### Problems
 
@@ -84,6 +84,7 @@ strongest forces, and the most important problem with the node it is near.
 | The track leaves the world | Bring it down, or up. |
 | Protected land | Somebody else's claim is in the way. Move the track. |
 | The train is longer than the station | Use fewer cars. |
+| Some of the ground isn't loaded | A warning. Go closer, and the plan is checked there. |
 
 A warning never stops you. A blocked place, a crossing, a ride that is too long, the edge of the world and protected land
 do: the plan cannot be built until they are put right.

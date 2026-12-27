@@ -155,7 +155,7 @@ public final class RideStore extends SavedData {
         unindex(ride);
         ride.setTrack(nodes, closed);
         index(ride);
-        ride.broken().removeIf(pos -> !belongs(ride, pos));
+        prune(ride);
         setDirty();
     }
 
@@ -168,15 +168,42 @@ public final class RideStore extends SavedData {
         ride.setWorks(works);
         if (moved) {
             index(ride);
-            ride.broken().removeIf(pos -> !belongs(ride, pos));
+            prune(ride);
         }
         setDirty();
     }
 
     public void setBroken(Ride ride, BlockPos pos, boolean broken) {
         if (broken ? belongs(ride, pos) && ride.broken().add(pos.immutable()) : ride.broken().remove(pos)) {
+            if (!broken) {
+                ride.owed().remove(pos);
+            }
             setDirty();
         }
+    }
+
+    /** Drops the missing blocks that are not the ride's any more. */
+    private void prune(Ride ride) {
+        ride.broken().removeIf(pos -> !belongs(ride, pos));
+        ride.owed().retainAll(ride.broken());
+    }
+
+    /**
+     * Somebody broke the block at {@code pos}. In a free build it takes material from now on, or breaking it again and
+     * again would give material away.
+     */
+    public void breakOff(Ride ride, BlockPos pos) {
+        boolean stood = !ride.broken().contains(pos);
+        setBroken(ride, pos, true);
+        if (stood && ride.works().building() && ride.works().free() && ride.broken().contains(pos)) {
+            ride.owed().add(pos.immutable());
+        }
+    }
+
+    /** A build starts: what is missing now is part of it, whoever broke it. */
+    public void clearOwed(Ride ride) {
+        ride.owed().clear();
+        setDirty();
     }
 
     public void setName(Ride ride, String name) {

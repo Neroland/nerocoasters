@@ -24,7 +24,9 @@ public enum Problem {
     /** Land the builder may not build on. */
     PROTECTED("protected", 10),
     /** The train is longer than the station. */
-    STATION_TOO_SHORT("station_too_short", 7);
+    STATION_TOO_SHORT("station_too_short", 7),
+    /** Part of the land is not loaded, so nobody knows yet what is there: a warning. */
+    NOT_LOADED("not_loaded", 4);
 
     private static final Problem[] ALL = values();
 

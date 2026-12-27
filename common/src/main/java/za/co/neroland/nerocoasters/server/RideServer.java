@@ -88,5 +88,6 @@ public final class RideServer {
         RUNS.clear();
         RidePower.clear();
         TrackWork.clear();
+        PlanWork.clear();
     }
 }

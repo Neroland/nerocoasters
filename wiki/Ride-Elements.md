@@ -4,7 +4,7 @@ These are the cards of the [Ride Designer](Ride-Designer.md). Each one goes on t
 what it measures depends on the part. When in doubt, press **Fit**: it picks the size that suits the speed the train
 arrives with.
 
-![The cards of the Ride Designer](images/ride-elements-cards.png)
+![The cards of the Ride Designer](images/ride-elements-cards.jpg)
 
 ## Start, lift and finish
 
@@ -31,7 +31,7 @@ arrives with.
 
 All of these turn riders upside down. They need speed, so place them after a drop.
 
-![A loop and a corkscrew](images/ride-elements-inversions.png)
+![A loop and a corkscrew](images/ride-elements-inversions.jpg)
 
 | Card | What it does | Size | Tips |
 |------|--------------|------|------|

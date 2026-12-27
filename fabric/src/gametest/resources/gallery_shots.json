@@ -26,7 +26,7 @@
     {"slug": "ride_designer_finish", "camera": [6.5, -60.0, -10.0], "yaw": 180.0, "pitch": 20.0, "open": [6, -60, -12],
      "invoke": [["button", 9]], "screenTicks": 2},
     {"slug": "fireworks", "camera": [10.0, -52.0, 0.0], "yaw": 150.0, "pitch": 0.0, "settleTicks": 40},
-    {"slug": "builder_cart_repair", "camera": [7.0, -57.0, -9.0], "yaw": 118.0, "pitch": 8.0, "settleTicks": 30,
-     "commands": ["wait 100", "fill -4 -59 -16 -1 -59 -16 air", "wait 20"]}
+    {"slug": "builder_cart_repair", "camera": [-4.0, -55.0, -8.0], "yaw": 130.0, "pitch": 4.0, "settleTicks": 30,
+     "commands": ["wait 100", "fill -19 -60 -17 -14 -45 -15 air", "wait 40"]}
   ]
 }

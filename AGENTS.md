@@ -29,9 +29,11 @@ The rules of the ride code:
   plans (64 deep, session memory). The ride that stands changes only when a build starts. `design.PlanReport` (path,
   materials, test run, ratings, problems) is worked out away from the server thread.
 - **One block at a time.** Building and mending are the same work: starting a build puts the plan's missing blocks into
-  the ride's broken blocks and the cart lays them, supports of a spot before its track. Each block is checked against
-  land claims (Core `ClaimChecks`), taken from stock as it is laid, and never makes the server load a chunk; the cart
-  waits instead and keeps its place in the save.
+  the ride's broken blocks and the cart lays them, supports of a spot before its track. Land
+  claims (Core `ClaimChecks`) are asked for every block still to be laid when a player starts or resumes a build; Auto
+  Repair does not ask, because it only puts back what stood there. A block is taken from stock as it is laid, and never
+  makes the server load a chunk; the cart waits instead and keeps its place in the save. A free (creative) build takes no
+  stock, but for blocks somebody broke after they were laid (`Ride.owed`), or breaking them would give material away.
 - **Nodes of a designed ride are repaired, not cut.** Breaking a node cuts the track only on a ride without a designer.
 - **Enum orders are saved and sent.** `Part`, `Problem` and `CartState` are append only.
 - **`ride.Works` holds no player**: plan, supports, build state and the cart, all world data. Undo steps, the ghost and
@@ -62,7 +64,7 @@ Common packages so far:
 |---------|------------------|
 | (root) | `NeroCoastersCommon`: `MOD_ID`, `LOGGER`, the numbered `init()` and the server lifecycle hooks |
 | `platform` | `PlatformInfo` (loader facts), `NetworkPlatform` (per-loader payload send) and `Services` (resolved once during init) |
-| `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them), `RidePayloads` (clientbound: a ride's track, supports and broken blocks, where its train is, forget a ride, a designer's plan and its test, the Builder Cart, a finished ride; no player in any of them), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
+| `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them), `RidePayloads` (clientbound: a ride's track, supports and broken blocks, then only the blocks laid or broken since, where its train is, forget a ride, a designer's plan and its test, the Builder Cart, a finished ride; no player in any of them), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
 | `config` | `NeroCoastersConfig` (Core `ConfigSchema`, file `config/nerocoasters.properties`; `telemetryEnabled`, and the server key `builderBlocksPerSecond`, 1 to 40) |
 | `telemetry` | `NeroCoastersTelemetry` (opt-out Sentry, placeholder DSN), `SentryLogAppender`, `ForeignMixinFailure` |
 | `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse), `DeskMenu` (a Control Desk's readings as data slots and its buttons), `GeneratorMenu` (fuel slot and energy), `ClickLimit` (12 actions a second), `DesignerData` (the designer screen's slot and button numbers), `Halves` (an int as two data slots). Every button is checked again on the server: who may edit, reach, rate |
@@ -70,7 +72,7 @@ Common packages so far:
 | `design` | Pure Java: `Part` (the cards), `Elements` (a part and a size to nodes, and the size that fits a speed), `RidePlan`, `Presets` (the ready-made rides), `Supports` (where they stand), `PlanReport` and `Problem` (what a test found) |
 | `track` | Pure Java: `TrackNode`, `Section` (track, station, lift, brakes), `TrackShape` and `TrackPath` (the smooth curve through the nodes, sampled), `TrackChain` (reversing and splitting a row of nodes), `TrackCells` and `Cell` (the blocks a track passes through), `Support` (a support block and the track it carries), `Vec` |
 | `physics` | Pure Java: `RideForces` (gravity, rolling resistance, drag, the train's length), `TrainMotion` (one step of the train), `TestRun` (a lap that tells whether the train gets round and how the track should lean), `Force`, `Rating` (excitement, intensity, nausea) |
-| `ride` | `Ride` (owner, name, nodes, sections, cars, dispatch, broken blocks), `RideStore` (the one `SavedData`), `RideTrack` (a ride's worked-out track; at most 8 cars), `TrainState`, `RideStatus`, `Dispatch`, `CarPlaces` (four seats a car), `Works` and `CartState` (what a designer adds to a ride: plan, supports, build and cart) |
+| `ride` | `Ride` (owner, name, nodes, sections, cars, dispatch, broken blocks), `RideStore` (the one `SavedData`), `RideTrack` (a ride's worked-out track; at most 8 cars), `TrainState`, `RideStatus`, `Dispatch`, `CarPlaces` (four seats a car), `Missing` (what changed about the broken blocks), `Works` and `CartState` (what a designer adds to a ride: plan, supports, build and cart) |
 | `server` | `TrackWork` (the wrench, materials, repairs, cars, who may edit), `RideRun` (one ride's running side: boarding, sending, power use, emergency stop, sync), `RidePower` (the inlet and desk that serve a station within 16 blocks), `RideServer` (the tick and the server's start and stop) |
 | `block` | `TrackNodeBlock` (`linked`, `waterlogged`), `TrackPieceBlock` (invisible: the ride draws the track), and the facing machines `power_inlet` (`lit`), `ride_generator` (`lit`), `control_desk` (`powered`) and `ride_designer`; `steel_support` (`ride`: true when a ride owns and draws it; `waterlogged`); `PowerInletBlockEntity`, `RideGeneratorBlockEntity` with `Burner` (furnace fuel) and the shared `PoweredMachine` |
 | `item` | `RideTool` (Track Wrench, Steel Track, Steel Car), `RideBlockItem`, `Tooltips` |

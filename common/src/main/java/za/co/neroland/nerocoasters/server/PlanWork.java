@@ -4,11 +4,14 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -35,6 +38,7 @@ import za.co.neroland.nerocoasters.design.Supports;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
+import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.BuildOrder;
 import za.co.neroland.nerocoasters.ride.BuildOrder.Step;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -64,9 +68,20 @@ public final class PlanWork {
     /** How long the sums stay wanted after somebody read them, in ticks. */
     private static final int LINGER = 40;
     private static final int COUNT_EVERY = 10;
+    /** Places for a support looked at in one tick; each looks down to the ground at up to nine spots. */
+    private static final int POSTS_A_TICK = 4;
+    /** Ticks between two looks whether land that was not loaded is there now. */
+    private static final int LOOK_AGAIN = 40;
 
-    /** What the background worked out. */
-    private record Sums(@Nullable PlanReport report, BuildOrder order) {
+    /** The players a plan is being drawn for: one at a time each. Only while it is drawn. */
+    private static final Set<UUID> DRAWING = new HashSet<>();
+
+    /**
+     * What the background worked out.
+     *
+     * @param trains the blocks trains sweep through; null when the plan gets no supports
+     */
+    private record Sums(@Nullable PlanReport report, BuildOrder order, @Nullable Set<Cell> trains) {
     }
 
     /**
@@ -115,6 +130,11 @@ public final class PlanWork {
     private int looked;
     private final List<BlockPos> blocked = new ArrayList<>();
     private final List<Found> found = new ArrayList<>();
+    private Supports.@Nullable Placer placer;
+    /** One block of every chunk that was not loaded when the plan was looked at, by chunk. */
+    private final Map<Long, BlockPos> unseen = new HashMap<>();
+    /** Sums to look at the land with again, once more of it is loaded. */
+    private @Nullable Sums unsure;
     private @Nullable Known known;
     private long wanted = Long.MIN_VALUE / 2;
     /** Whose land rights the blocks are checked with: whoever changed the plan last. */
@@ -195,17 +215,27 @@ public final class PlanWork {
 
     /**
      * Draws a plan that takes a while in the background and hands it to {@code then} on the server thread. Nothing
-     * happens when it does not work out.
+     * happens when it does not work out, or while another is drawn for the same player.
      */
     public static void draw(ServerLevel level, ServerPlayer player, Supplier<@Nullable RidePlan> drawing,
             Consumer<@Nullable RidePlan> then) {
+        UUID id = player.getUUID();
+        if (!DRAWING.add(id)) {
+            say(player, "working");
+            return;
+        }
         CompletableFuture.supplyAsync(drawing, Util.backgroundExecutor()).whenCompleteAsync((plan, failed) -> {
+            DRAWING.remove(id);
             if (failed != null) {
                 NeroCoastersTelemetry.captureHandledException(failed, "designer", "draw");
             } else if (!player.isRemoved() && player.level() == level) {
                 then.accept(plan);
             }
         }, level.getServer());
+    }
+
+    static void clear() {
+        DRAWING.clear();
     }
 
     /** Where a new station starts for the designer at {@code pos}, and which way it runs: across, in front of it. */
@@ -310,6 +340,10 @@ public final class PlanWork {
             BuildRun.release(level, ride);
             BlockPos designer = ride.works().designer();
             RideStore.get(level).remove(ride);
+            if (!ride.show()) {
+                // Of a ride that was built once: its cars outlived its track.
+                TrackWork.giveBack(player, ModItems.STEEL_CAR.get(), ride.cars());
+            }
             if (designer != null && level.isLoaded(designer)) {
                 look(level, designer);
             }
@@ -385,10 +419,7 @@ public final class PlanWork {
             Sums next = working.isCompletedExceptionally() ? null : working.join();
             working = null;
             if (!stale && next != null) {
-                sums = next;
-                looked = 0;
-                blocked.clear();
-                found.clear();
+                begin(next);
             }
         }
         boolean needed = shown() && run.watched() || level.getGameTime() - wanted < LINGER;
@@ -396,6 +427,7 @@ public final class PlanWork {
             RidePlan plan = current();
             stale = false;
             sums = null;
+            unsure = null;
             subject = plan;
             if (plan.nodes().isEmpty()) {
                 known = null;
@@ -405,10 +437,24 @@ public final class PlanWork {
         }
         if (sums != null && !stale) {
             look(sums);
+        } else if (unsure != null && !stale && needed && level.getGameTime() % LOOK_AGAIN == 0
+                && unseen.values().stream().anyMatch(level::isLoaded)) {
+            begin(unsure);
         } else if (recount && needed && known != null && level.getGameTime() % COUNT_EVERY == 0) {
             known = count(RideStore.get(level), known.plan(), known.report(), known.order(), known.supports(),
                     known.problems());
         }
+    }
+
+    /** Starts to look at the land with what the background found. */
+    private void begin(Sums next) {
+        sums = next;
+        unsure = null;
+        looked = 0;
+        placer = null;
+        blocked.clear();
+        found.clear();
+        unseen.clear();
     }
 
     private static Sums work(RidePlan plan) {
@@ -419,7 +465,9 @@ public final class PlanWork {
             // The blocks of the plan are known without it; the screen shows no numbers.
             NeroCoastersTelemetry.captureHandledException(e, "designer", "report");
         }
-        return new Sums(report, BuildOrder.of(plan.nodes(), plan.closed(), List.of()));
+        TrackPath path = report == null ? null : report.path();
+        return new Sums(report, BuildOrder.of(plan.nodes(), plan.closed(), List.of()),
+                plan.supports() && path != null ? Supports.trains(path) : null);
     }
 
     /** Looks at the next blocks of the plan, and finishes the report after the last. */
@@ -446,8 +494,15 @@ public final class PlanWork {
         if (planned && looked < steps.size()) {
             return;
         }
-        List<Support> supports = planned ? supports(store, plan, on) : ride.works().supports();
+        if (planned && !supported(store, on)) {
+            return;
+        }
+        List<Support> supports = !planned ? ride.works().supports() : placer == null ? List.of() : placer.supports();
         List<Found> problems = new ArrayList<>(found);
+        if (!unseen.isEmpty()) {
+            problems.add(new Found(Problem.NOT_LOADED, 0, 0));
+            unsure = on;
+        }
         if (on.report != null) {
             problems.addAll(on.report.problems());
         } else if (on.order.length() > TrackWork.LONGEST_RIDE) {
@@ -456,12 +511,20 @@ public final class PlanWork {
         problems.sort(Comparator.comparingInt((Found f) -> -f.problem().weight()));
         known = count(store, plan, on.report, on.order, supports, problems);
         sums = null;
+        placer = null;
         if (planned) {
             sync(run.viewers());
         }
     }
 
-    /** What is wrong with putting track to {@code pos}. A block that is not loaded is looked at when it is its turn. */
+    /** Remembers that nobody could see what is at {@code pos}. */
+    private void unseen(BlockPos pos) {
+        if (level.isInWorldBounds(pos)) {
+            unseen.putIfAbsent((long) (pos.getX() >> 4) << 32 | (pos.getZ() >> 4) & 0xFFFFFFFFL, pos);
+        }
+    }
+
+    /** What is wrong with putting track to {@code pos}. A block that is not loaded is looked at again when it is. */
     private Problem problem(RideStore store, BlockPos pos) {
         if (!level.isInWorldBounds(pos)) {
             return Problem.OUT_OF_WORLD;
@@ -477,6 +540,7 @@ public final class PlanWork {
             return Problem.PROTECTED;
         }
         if (!level.isLoaded(pos)) {
+            unseen(pos);
             return Problem.NONE;
         }
         // Loose track is taken into the ride.
@@ -484,32 +548,43 @@ public final class PlanWork {
                 : Problem.BLOCKED;
     }
 
-    private List<Support> supports(RideStore store, RidePlan plan, Sums on) {
-        TrackPath path = on.report == null ? null : on.report.path();
-        if (!plan.supports() || path == null) {
-            return List.of();
+    /** Places the next few supports. Whether all of them have their place. */
+    private boolean supported(RideStore store, Sums on) {
+        if (on.trains == null || on.report == null) {
+            return true;
         }
-        Set<Cell> track = new HashSet<>();
-        on.order.steps().forEach(step -> track.add(step.cell()));
         try {
-            return List.copyOf(Supports.under(path, cell -> {
-                Ride there = store.at(Ride.pos(cell));
-                return track.contains(cell) || there != null && there != ride;
-            }, new Ground(level, store, ride, planner)));
+            if (placer == null) {
+                Set<Cell> track = new HashSet<>();
+                on.order.steps().forEach(step -> track.add(step.cell()));
+                placer = new Supports.Placer(on.report.path(), on.trains, cell -> {
+                    Ride there = store.at(Ride.pos(cell));
+                    return track.contains(cell) || there != null && there != ride;
+                }, new Ground(level, store, ride, planner, this::unseen));
+            }
+            return placer.place(POSTS_A_TICK);
         } catch (RuntimeException e) {
             NeroCoastersTelemetry.captureHandledException(e, "designer", "supports");
-            return List.of();
+            placer = null;
+            return true;
         }
     }
 
-    /** The land as it is without {@code ride}, for a planner who may not build everywhere; null may. */
-    record Ground(ServerLevel level, RideStore store, Ride ride, @Nullable ServerPlayer planner)
-            implements Supports.Ground {
+    /**
+     * The land as it is without {@code ride}, for a planner who may not build everywhere; null may. {@code unseen} hears
+     * of the blocks that are not loaded.
+     */
+    record Ground(ServerLevel level, RideStore store, Ride ride, @Nullable ServerPlayer planner,
+            Consumer<BlockPos> unseen) implements Supports.Ground {
 
         @Override
         public boolean solid(Cell cell) {
             BlockPos pos = Ride.pos(cell);
-            return level.isLoaded(pos) && store.at(pos) == null
+            if (!level.isLoaded(pos)) {
+                unseen.accept(pos);
+                return false;
+            }
+            return store.at(pos) == null
                     && level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
         }
 

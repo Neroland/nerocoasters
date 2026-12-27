@@ -35,7 +35,7 @@ All recipes show up in the recipe book once you hold an iron ingot or a Steel Tr
 3. Walk around it. If something is in the way, clear it, or take the designer to a better place and start again.
 4. Press **Test** and watch the ghost train go round.
 
-![A planned ride as a ghost](images/ride-designer-ghost.png)
+![A planned ride as a ghost](images/ride-designer-ghost.jpg)
 
 You can change the plan as much as you like; it costs nothing. The [Ride Designer](Ride-Designer.md) page explains
 everything on its screen.
@@ -52,7 +52,7 @@ everything on its screen.
 If something runs out, the cart waits and tells you what it needs. Fireworks go up when the ride is finished. More about it:
 [Builder Cart](Builder-Cart.md).
 
-![A Builder Cart laying track](images/builder-cart-building.png)
+![A Builder Cart laying track](images/builder-cart-building.jpg)
 
 ## 4. Power it
 

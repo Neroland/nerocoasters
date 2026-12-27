@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.Support;
@@ -53,10 +54,7 @@ public final class RidePayloads {
         public static final StreamCodec<FriendlyByteBuf, RideSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.id);
             writeTrack(b, p.closed, p.nodes, p.lean, p.supports);
-            b.writeVarInt(p.broken.size());
-            for (BlockPos pos : p.broken) {
-                b.writeBlockPos(pos);
-            }
+            writeBlocks(b, p.broken);
             b.writeBoolean(p.building);
             b.writeByte(p.cars);
             b.writeFloat(p.gravity);
@@ -66,15 +64,33 @@ public final class RidePayloads {
             List<TrackNode> nodes = readNodes(b);
             short[] lean = readShorts(b);
             List<Support> supports = readSupports(b);
-            List<BlockPos> broken = new ArrayList<>();
-            for (int left = b.readVarInt(); left > 0; left--) {
-                broken.add(b.readBlockPos());
-            }
+            List<BlockPos> broken = readBlocks(b);
             return new RideSync(id, closed, nodes, lean, supports, broken, b.readBoolean(), b.readByte(), b.readFloat());
         });
 
+        /** The same ride after some blocks were laid or broke. */
+        public RideSync after(Missing.Change change) {
+            return new RideSync(id, closed, nodes, lean, supports, Missing.after(broken, change), building, cars, gravity);
+        }
+
         @Override
         public Type<RideSync> type() {
+            return TYPE;
+        }
+    }
+
+    /** The blocks of a ride that were laid or broke since the client was last told. Its shape is the same. */
+    public record RideChange(int id, Missing.Change change) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<RideChange> TYPE = payloadType("ride_change");
+        public static final StreamCodec<FriendlyByteBuf, RideChange> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            writeBlocks(b, p.change.laid());
+            writeBlocks(b, p.change.broken());
+        }, b -> new RideChange(b.readVarInt(), new Missing.Change(readBlocks(b), readBlocks(b))));
+
+        @Override
+        public Type<RideChange> type() {
             return TYPE;
         }
     }
@@ -98,10 +114,7 @@ public final class RidePayloads {
             writeTrack(b, p.closed, p.nodes, p.lean, p.supports);
             writeShorts(b, p.seat);
             b.writeDouble(p.stalledAt);
-            b.writeVarInt(p.blocked.size());
-            for (BlockPos pos : p.blocked) {
-                b.writeBlockPos(pos);
-            }
+            writeBlocks(b, p.blocked);
             b.writeByte(p.cars);
             b.writeFloat(p.gravity);
         }, b -> {
@@ -112,10 +125,7 @@ public final class RidePayloads {
             List<Support> supports = readSupports(b);
             short[] seat = readShorts(b);
             double stalledAt = b.readDouble();
-            List<BlockPos> blocked = new ArrayList<>();
-            for (int left = b.readVarInt(); left > 0; left--) {
-                blocked.add(b.readBlockPos());
-            }
+            List<BlockPos> blocked = readBlocks(b);
             return new PlanSync(id, closed, nodes, lean, supports, seat, stalledAt, blocked, b.readByte(), b.readFloat());
         });
 
@@ -174,6 +184,21 @@ public final class RidePayloads {
         public Type<RideFinished> type() {
             return TYPE;
         }
+    }
+
+    private static void writeBlocks(FriendlyByteBuf b, List<BlockPos> blocks) {
+        b.writeVarInt(blocks.size());
+        for (BlockPos pos : blocks) {
+            b.writeBlockPos(pos);
+        }
+    }
+
+    private static List<BlockPos> readBlocks(FriendlyByteBuf b) {
+        List<BlockPos> blocks = new ArrayList<>();
+        for (int left = b.readVarInt(); left > 0; left--) {
+            blocks.add(b.readBlockPos());
+        }
+        return blocks;
     }
 
     private static void writeTrack(FriendlyByteBuf b, boolean closed, List<TrackNode> nodes, short[] lean,

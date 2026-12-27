@@ -67,6 +67,15 @@ class BuildOrderTest {
     }
 
     @Test
+    void aBlockThatHasToWaitIsLeftOut() {
+        BuildOrder order = BuildOrder.of(ROUND, true, List.of());
+        Cell first = order.steps().get(0).cell();
+        assertEquals(order.steps().get(0), order.next(0, cell -> true));
+        assertEquals(order.steps().get(1), order.next(0, cell -> !cell.equals(first)));
+        assertEquals(null, order.next(1, first::equals));
+    }
+
+    @Test
     void aSingleNodeIsOneStep() {
         assertEquals(1, BuildOrder.of(List.of(ROUND.get(0)), false, List.of()).steps().size());
     }

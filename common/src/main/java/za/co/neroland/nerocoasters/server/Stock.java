@@ -100,9 +100,15 @@ final class Stock {
                 for (int slot = 0; slot < own.getContainerSize() && left > 0; slot++) {
                     ItemStack stack = own.getItem(slot);
                     if (pass == 0 ? stack.is(kind.item()) : stack.isEmpty()) {
-                        int put = Math.min(left, most - stack.getCount());
+                        int put = Math.min(left, (stack.isEmpty() ? most : stack.getMaxStackSize()) - stack.getCount());
                         if (put > 0) {
-                            own.setItem(slot, new ItemStack(kind.item(), stack.getCount() + put));
+                            if (stack.isEmpty()) {
+                                own.setItem(slot, new ItemStack(kind.item(), put));
+                            } else {
+                                // The stack stays what it is, its name included.
+                                stack.grow(put);
+                                own.setChanged();
+                            }
                             left -= put;
                         }
                     }

@@ -5,6 +5,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+
+import org.jspecify.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
@@ -28,6 +31,16 @@ public record BuildOrder(List<Step> steps, double start, double length, boolean 
     }
 
     private record Post(double at, List<Cell> cells) {
+    }
+
+    /** The first step from number {@code from} on whose block is {@code wanted}; null when there is none. */
+    public @Nullable Step next(int from, Predicate<Cell> wanted) {
+        for (int i = from; i < steps.size(); i++) {
+            if (wanted.test(steps.get(i).cell())) {
+                return steps.get(i);
+            }
+        }
+        return null;
     }
 
     public static BuildOrder of(List<TrackNode> nodes, boolean closed, List<Support> supports) {

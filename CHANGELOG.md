@@ -30,6 +30,8 @@ All notable changes to NeroCoasters are documented here. The format follows
 - Broken Track Nodes and supports can be mended by hand with the matching item, and Neroland Core's Field Repair Kit
   mends any part of a ride.
 - A server setting for the Builder Cart's pace: `builderBlocksPerSecond` (default 4, from 1 to 40).
+- `/nerocoasters gallery` shows a designer with a planned ride, and `/nerocoasters gallery build` sets its Builder Cart to
+  work. The Nero Mods Demo world has a Ride Designer to try.
 - Recipes for the Ride Designer, the Builder Cart and Steel Supports, and wiki pages for the designer, the cart and
   every part.
 
@@ -38,6 +40,10 @@ All notable changes to NeroCoasters are documented here. The format follows
 - On a ride with a Ride Designer, breaking a Track Node is a repair and no longer cuts the track. Rides without a designer
   work as before.
 - A broken support closes the ride, as broken track does.
+
+### Fixed
+
+- A ride's Steel Cars drop when its last Track Node is broken. They used to be lost.
 
 ### Privacy
 

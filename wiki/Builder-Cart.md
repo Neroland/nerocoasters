@@ -5,7 +5,7 @@
 The Builder Cart builds what you planned in the [Ride Designer](Ride-Designer.md), one block at a time, and keeps the ride
 in repair.
 
-![A Builder Cart laying track](images/builder-cart-building.png)
+![A Builder Cart laying track](images/builder-cart-building.jpg)
 
 ## Build a ride
 
@@ -21,7 +21,7 @@ The cart lays 4 blocks a second. Servers can change that with `builderBlocksPerS
 
 When the last block is laid, fireworks go up along the ride.
 
-![Fireworks over a finished ride](images/builder-cart-fireworks.png)
+![Fireworks over a finished ride](images/builder-cart-fireworks.jpg)
 
 ## When it waits
 
@@ -39,6 +39,9 @@ It carries on by itself as soon as it can, also after the server restarts.
 
 In creative mode building costs nothing, and **Finish now** lays every block that is loaded at once.
 
+A block that somebody breaks while the cart is still building costs material again. The cart lays the rest first and then
+waits for it.
+
 ## Repairs
 
 A missing block of track, a Track Node or a support closes the ride at once. Riders are kept in their seats and the train
@@ -54,7 +57,7 @@ There are two ways to mend it:
 
 Keep some Steel Track, Track Nodes and Steel Supports in the designer so the cart has something to work with.
 
-![A Builder Cart repairing a gap](images/builder-cart-repair.png)
+![A Builder Cart repairing a gap](images/builder-cart-repair.jpg)
 
 On a ride with a Ride Designer a broken Track Node is a repair like any other. On a ride without one, breaking a node still
 removes the track on both sides of it.

@@ -65,6 +65,8 @@ public final class CoasterNetwork {
             return;
         }
         clientbound(RidePayloads.RideSync.TYPE, RidePayloads.RideSync.STREAM_CODEC, p -> ClientSink.Holder.get().ride(p));
+        clientbound(RidePayloads.RideChange.TYPE, RidePayloads.RideChange.STREAM_CODEC,
+                p -> ClientSink.Holder.get().change(p));
         clientbound(RidePayloads.TrainSync.TYPE, RidePayloads.TrainSync.STREAM_CODEC,
                 p -> ClientSink.Holder.get().train(p));
         clientbound(RidePayloads.RideForget.TYPE, RidePayloads.RideForget.STREAM_CODEC,

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -209,6 +210,10 @@ public final class BuildRun {
         if (plan != null && !commit(plan, player)) {
             return false;
         }
+        if (plan == null && !allowed(player)) {
+            return false;
+        }
+        RideStore.get(level).clearOwed(ride);
         if (plan == null) {
             RideStore.get(level).setWorks(ride, works.withBuilding(true, player.hasInfiniteMaterials()));
             run.brokenChanged();
@@ -216,6 +221,20 @@ public final class BuildRun {
         finishing = now;
         halt = Halt.NONE;
         retry = 0;
+        return true;
+    }
+
+    /**
+     * Whether {@code player} may build on every place a stopped build has left to do; tells them where not. Auto Repair
+     * has no such check: it only puts back what stood there, and nobody may be there to ask for.
+     */
+    private boolean allowed(ServerPlayer player) {
+        for (BlockPos pos : ride.broken()) {
+            if (!ClaimChecks.mayInteract(player, level, pos)) {
+                TrackWork.say(player, "protected");
+                return false;
+            }
+        }
         return true;
     }
 
@@ -266,7 +285,7 @@ public final class BuildRun {
         plan.nodes().forEach(node -> fresh.add(Ride.at(node)));
         known.supports().forEach(support -> support.cells().forEach(cell -> fresh.add(Ride.pos(cell))));
         for (BlockPos pos : fresh) {
-            if (old.containsKey(pos)) {
+            if (old.containsKey(pos) && !ride.broken().contains(pos)) {
                 continue;
             }
             Ride there = store.at(pos);
@@ -396,16 +415,30 @@ public final class BuildRun {
         }
     }
 
-    /** The next missing block along the track. */
-    private Step target() {
+    /**
+     * The next missing block along the track. In a free build the blocks that take material and have none are left out,
+     * so one block somebody broke does not hold up the rest; null when only such blocks are left.
+     */
+    private @Nullable Step target(boolean free) {
         List<Step> steps = order.steps();
-        for (; next < steps.size(); next++) {
-            if (ride.broken().contains(Ride.pos(steps.get(next).cell()))) {
-                return steps.get(next);
+        while (next < steps.size() && !ride.broken().contains(Ride.pos(steps.get(next).cell()))) {
+            next++;
+        }
+        RideStore store = RideStore.get(level);
+        int[] have = free && !ride.owed().isEmpty() ? stock() : new int[0];
+        Predicate<BlockPos> wanted = pos -> {
+            if (!ride.broken().contains(pos)) {
+                return false;
             }
+            RideBlock kind = free && ride.owed().contains(pos) ? RideBlock.of(store, ride, pos) : null;
+            return kind == null || have[kind.ordinal()] > 0;
+        };
+        Step step = order.next(next, cell -> wanted.test(Ride.pos(cell)));
+        if (step != null) {
+            return step;
         }
         // Never in the order, so there is no place for it: laid from where the cart is.
-        return new Step(Ride.cell(ride.broken().iterator().next()), at);
+        return ride.broken().stream().filter(wanted).findFirst().map(pos -> new Step(Ride.cell(pos), at)).orElse(null);
     }
 
     private void work(Works works) {
@@ -419,27 +452,43 @@ public final class BuildRun {
             return;
         }
         credit = Math.min(credit + pace, Math.max(1, pace));
-        Step target = target();
+        boolean free = works.building() && works.free();
+        Step target = target(free);
+        if (target == null) {
+            waits(Halt.MISSING);
+            return;
+        }
         double way = target.at() - at;
         at = Math.abs(way) <= drive ? target.at() : at + Math.copySign(drive, way);
         while (credit >= 1 && Math.abs(target.at() - at) <= ARM) {
-            halt = lay(Ride.pos(target.cell()), works.building() && works.free());
-            if (halt != Halt.NONE) {
-                retry = RETRY;
-                show(CartState.WAITING, at, 0);
+            BlockPos pos = Ride.pos(target.cell());
+            Halt why = lay(pos, free && !ride.owed().contains(pos));
+            if (why != Halt.NONE) {
+                waits(why);
                 return;
             }
+            halt = Halt.NONE;
             credit--;
             if (ride.broken().isEmpty()) {
                 return;
             }
-            target = target();
+            target = target(free);
+            if (target == null) {
+                return;
+            }
         }
         // The goal is told once for a stretch, not for every block.
         if (!steady() || Math.abs(goal - at) < 0.01 || way < 0 != goal < at) {
             goal = stretch(target.at());
         }
         show(works.building() ? CartState.BUILDING : CartState.REPAIRING, goal, Math.min(drive, speed(pace)) * 20);
+    }
+
+    /** Stands where it is for a second, then tries again. */
+    private void waits(Halt why) {
+        halt = why;
+        retry = RETRY;
+        show(CartState.WAITING, at, 0);
     }
 
     private boolean steady() {

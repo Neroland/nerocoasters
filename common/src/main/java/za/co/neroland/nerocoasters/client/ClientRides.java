@@ -16,6 +16,7 @@ import za.co.neroland.nerocoasters.network.ClientSink;
 import za.co.neroland.nerocoasters.network.RidePayloads.CartSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanTest;
+import za.co.neroland.nerocoasters.network.RidePayloads.RideChange;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideFinished;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
@@ -76,6 +77,16 @@ public final class ClientRides implements ClientSink {
         } else {
             BuildEffects.laid(ride.sync(), sync, CARTS.get(sync.id()));
             ride.take(sync, eye());
+        }
+    }
+
+    /** Of a ride this client does not know: the server sends all of it to whoever comes near. */
+    @Override
+    public void change(RideChange change) {
+        settle();
+        ClientRide ride = RIDES.get(change.id());
+        if (ride != null) {
+            ride(ride.sync().after(change.change()));
         }
     }
 

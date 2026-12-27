@@ -60,6 +60,21 @@ class SupportsTest {
     }
 
     @Test
+    void aFewAtATimeMakesTheSameSupports() {
+        for (int index = 0; index < Presets.IDS.size(); index++) {
+            TrackPath path = PlanReport.of(Presets.of(index, new Vec(0.5, 65.5, 0.5), 0), 1).path();
+            Set<Cell> track = new HashSet<>(TrackCells.of(path, List.of()));
+            Supports.Placer placer = new Supports.Placer(path, Supports.trains(path), track::contains, new Flat(63));
+            int ticks = 1;
+            while (!placer.place(4)) {
+                ticks++;
+            }
+            assertTrue(ticks > 3, "it was done in " + ticks);
+            assertEquals(Supports.under(path, track::contains, new Flat(63)), placer.supports());
+        }
+    }
+
+    @Test
     void aStationOnTheGroundNeedsNone() {
         TrackPath path = PlanReport.of(Elements.station(new Vec(0.5, 64.5, 0.5), 0, 18, 3), 1).path();
         assertTrue(Supports.under(path, c -> false, new Flat(63)).isEmpty());
