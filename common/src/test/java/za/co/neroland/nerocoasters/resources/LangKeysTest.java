@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import za.co.neroland.nerocoasters.design.Part;
 import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.design.Problem;
+import za.co.neroland.nerocoasters.ride.Dispatch;
 
 /** Every complete lang key written in the sources is in {@code en_us.json}. */
 class LangKeysTest {
@@ -64,6 +65,16 @@ class LangKeysTest {
             }
         }
         assertTrue(missing.isEmpty(), "missing lang keys: " + missing);
+    }
+
+    @Test
+    void everyWayToSendATrainIsTranslated() throws IOException {
+        Set<String> wanted = new TreeSet<>();
+        for (Dispatch dispatch : Dispatch.values()) {
+            wanted.add("nerocoasters.dispatch." + dispatch.id());
+        }
+        wanted.removeAll(langKeys(root()));
+        assertTrue(wanted.isEmpty(), "missing lang keys: " + wanted);
     }
 
     @Test

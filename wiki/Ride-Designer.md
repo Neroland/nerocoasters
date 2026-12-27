@@ -44,6 +44,11 @@ The quickest way to a coaster is to start from one of these. There is at least o
 | Crazy Corners | Three Spinner trains and a turntable at the top. |
 | Night Shift | Two Steel trains, and a transfer track to put one away. |
 
+## Your own rides again
+
+Save a plan on a **Ride Blueprint** or copy it as a **share code**, and load it in any other Ride Designer. It comes in like a
+ready-made ride. See [Blueprints and share codes](Blueprints-and-Share-Codes.md).
+
 ## Family and paint
 
 Pick one of the eight [families](Coaster-Families.md) for the ride. It decides the track, the train and what the ride can
@@ -157,7 +162,7 @@ If you change your mind, **Discard** throws the plan away. What stands stays.
 
 ## Who can use it
 
-The ride's owner and server operators. A ride without an owner can be changed by anyone who may build there. Everybody
+The ride's owner and server operators. The people who [help run the ride](Control-Desk.md#operators) cannot change its track. A ride without an owner can be changed by anyone who may build there. Everybody
 else can look at the numbers.
 
 You can still build by hand with Track Nodes and the Track Wrench. See [Track and nodes](Track-and-Nodes.md).

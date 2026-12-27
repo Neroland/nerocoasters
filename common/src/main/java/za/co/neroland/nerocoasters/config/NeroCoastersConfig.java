@@ -5,6 +5,7 @@ import za.co.neroland.nerolandcore.config.ConfigSchema;
 import za.co.neroland.nerolandcore.config.ConfigValue;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.ride.Park;
 
 /**
  * NeroCoasters config schema, built on Neroland Core's config framework (file {@code config/nerocoasters.properties},
@@ -39,6 +40,18 @@ public final class NeroCoastersConfig {
             "mostCars", 8, 1, 8, true,
             "the most cars one train may have; some kinds of coaster allow fewer");
 
+    private static final ConfigValue<Boolean> TICKETS = SCHEMA.bool(
+            "ticketsEnabled", true, true,
+            "whether a ride's owner can ask credits for a seat; needs a mod that keeps credits");
+
+    private static final ConfigValue<Integer> MAX_TICKET_PRICE = SCHEMA.intRange(
+            "maxTicketPrice", 1000, 0, Park.HIGHEST_PRICE, true,
+            "the most credits a seat may cost");
+
+    private static final ConfigValue<Boolean> MOB_RIDERS = SCHEMA.bool(
+            "mobRiders", true, true,
+            "whether villagers and small animals can ride");
+
     private NeroCoastersConfig() {
     }
 
@@ -63,6 +76,21 @@ public final class NeroCoastersConfig {
     /** The most cars one train may have. */
     public static int mostCars() {
         return MOST_CARS.get();
+    }
+
+    /** Whether a seat can cost anything at all. */
+    public static boolean ticketsEnabled() {
+        return TICKETS.get();
+    }
+
+    /** The most credits a seat may cost. */
+    public static int maxTicketPrice() {
+        return MAX_TICKET_PRICE.get();
+    }
+
+    /** Whether villagers and small animals can ride. */
+    public static boolean mobRiders() {
+        return MOB_RIDERS.get();
     }
 
     /** Registers the schema with Core's ConfigManager. Called once from common init. */

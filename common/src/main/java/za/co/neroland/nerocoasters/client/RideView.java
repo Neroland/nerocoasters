@@ -38,6 +38,23 @@ public final class RideView {
         return new Quaternionf(frame).rotateY((float) -Math.toRadians(yaw)).rotateX((float) -Math.toRadians(pitch));
     }
 
+    /** A frame that leans to the side half as much; upright and upside down it stays as it is. */
+    public static Quaternionf softer(Quaternionf frame) {
+        float lean = frame.transform(new Vector3f(1, 0, 0)).y;
+        return new Quaternionf(frame).rotateZ((float) (-0.5 * Math.asin(Math.max(-1, Math.min(1, lean)))));
+    }
+
+    /**
+     * The view of somebody who looks {@code pitch} degrees down from the front of a seat, without ever leaning.
+     *
+     * @param yaw    where they look in the world, in degrees
+     * @param facing the front of their seat
+     */
+    public static Quaternionf upright(float yaw, Vec facing, float pitch) {
+        double dive = -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, facing.y()))));
+        return level(yaw, (float) Math.max(-90, Math.min(90, dive + pitch)));
+    }
+
     public static Angles angles(Quaternionf view) {
         Vector3f f = view.transform(new Vector3f(0, 0, -1));
         Vector3f u = view.transform(new Vector3f(0, 1, 0));

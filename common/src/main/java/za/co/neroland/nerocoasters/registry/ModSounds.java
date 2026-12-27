@@ -1,5 +1,8 @@
 package za.co.neroland.nerocoasters.registry;
 
+import java.util.List;
+import java.util.stream.IntStream;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -41,6 +44,20 @@ public final class ModSounds {
     /** The air past a rider's ears. */
     public static final RegistryEntry<SoundEvent> RIDE_WIND = sound("ride_wind");
 
+    /** A turnstile that lets somebody through. */
+    public static final RegistryEntry<SoundEvent> GATE_OPEN = sound("gate_open");
+    /** The shutter of a ride camera. */
+    public static final RegistryEntry<SoundEvent> CAMERA_FLASH = sound("camera_flash");
+    /** A confetti cannon. */
+    public static final RegistryEntry<SoundEvent> CONFETTI = sound("confetti");
+    /** A fog machine that blows. */
+    public static final RegistryEntry<SoundEvent> FOG = sound("fog");
+    /** A flame jet. */
+    public static final RegistryEntry<SoundEvent> FLAME = sound("flame");
+    /** What the tunes of a speaker are played on: one short note each, at its own pitch. */
+    private static final List<RegistryEntry<SoundEvent>> TUNES =
+            IntStream.range(0, 8).mapToObj(i -> sound("tune_" + i)).toList();
+
     private ModSounds() {
     }
 
@@ -56,6 +73,11 @@ public final class ModSounds {
             case STEEL, ALLOY -> ROLLING_STEEL;
             case STARSTEEL -> ROLLING_MAG;
         }).get();
+    }
+
+    /** The instrument of tune {@code number}. */
+    public static SoundEvent tune(int number) {
+        return TUNES.get(Math.floorMod(number, TUNES.size())).get();
     }
 
     /** Forces registration (common init step 3). */

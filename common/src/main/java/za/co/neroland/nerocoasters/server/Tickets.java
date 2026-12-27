@@ -1,0 +1,130 @@
+package za.co.neroland.nerocoasters.server;
+
+import java.util.UUID;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+import za.co.neroland.nerolandcore.economy.CoreCurrencies;
+import za.co.neroland.nerolandcore.economy.CurrencyApi;
+
+import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
+import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.TicketBook;
+
+/**
+ * What a seat costs and who has a ticket. A guest agrees to the price at the gate or at a car, and pays the ride's owner
+ * when the train leaves with them in it. Server thread only, memory only; it tells nobody but the guest and logs
+ * nothing.
+ */
+public final class Tickets {
+
+    private static final TicketBook BOOK = new TicketBook();
+    private static final int PRUNE_EVERY = 200;
+
+    private Tickets() {
+    }
+
+    /** What {@code ride} asks of a guest; 0 while nobody can be paid. */
+    public static int price(Ride ride) {
+        return ride.owner() == null || !NeroCoastersConfig.ticketsEnabled() || !CurrencyApi.hasRealProvider() ? 0
+                : Math.min(ride.park().price(), NeroCoastersConfig.maxTicketPrice());
+    }
+
+    /** What a seat costs {@code player}: whoever runs the ride and creative builders sit for free. */
+    static int price(ServerPlayer player, Ride ride) {
+        int price = price(ride);
+        return price == 0 || player.hasInfiniteMaterials() || TrackWork.mayRun(player, ride) ? 0 : price;
+    }
+
+    /** Whether {@code player} may take a seat now without another ticket. */
+    static boolean covered(ServerPlayer player, Ride ride) {
+        return price(player, ride) == 0
+                || BOOK.held(player.getUUID(), world(player), ride.id(), now(player)) != null;
+    }
+
+    /**
+     * Whether {@code player} may go in or sit down. If they still need a ticket this shows the price, and the next time
+     * takes it.
+     */
+    public static boolean admit(ServerPlayer player, Ride ride) {
+        if (covered(player, ride)) {
+            return true;
+        }
+        if (!ride.open()) {
+            say(player, "closed");
+            return false;
+        }
+        int price = price(player, ride);
+        if (CurrencyApi.getBalance(player.getUUID(), CoreCurrencies.CREDITS) < price) {
+            say(player, "too_poor", price);
+            return false;
+        }
+        TicketBook.Answer answer = BOOK.ask(player.getUUID(), new TicketBook.Ticket(world(player), ride.id(), price),
+                now(player));
+        boolean shown = answer == TicketBook.Answer.PRICE_SHOWN;
+        say(player, shown ? "price" : "taken", price);
+        return !shown;
+    }
+
+    /** The train leaves with {@code player}: they pay the owner. False when they have to get off. */
+    static boolean pay(ServerPlayer player, Ride ride) {
+        int price = price(player, ride);
+        if (price == 0) {
+            return true;
+        }
+        TicketBook.Ticket ticket = BOOK.held(player.getUUID(), world(player), ride.id(), now(player));
+        if (ticket == null) {
+            say(player, "none");
+            return false;
+        }
+        int amount = Math.min(price, ticket.price());
+        BOOK.use(player.getUUID());
+        if (!CurrencyApi.transfer(player.getUUID(), ride.owner(), CoreCurrencies.CREDITS, amount,
+                NeroCoastersCommon.MOD_ID, "ride_ticket")) {
+            say(player, "too_poor", amount);
+            return false;
+        }
+        say(player, "paid", amount);
+        return true;
+    }
+
+    /** A line about tickets and gates on the action bar of {@code player}. */
+    public static void say(ServerPlayer player, String key, Object... args) {
+        player.sendOverlayMessage(Component.translatable("nerocoasters.ticket." + key, args));
+    }
+
+    private static String world(ServerPlayer player) {
+        ServerLevel level = player.level();
+        return level.dimension().identifier().toString();
+    }
+
+    private static long now(ServerPlayer player) {
+        return player.level().getServer().getTickCount();
+    }
+
+    static void tick(long now) {
+        if (now % PRUNE_EVERY == 0) {
+            BOOK.prune(now);
+        }
+    }
+
+    public static void forget(UUID player) {
+        BOOK.forget(player);
+    }
+
+    public static boolean mentions(UUID player) {
+        return BOOK.mentions(player);
+    }
+
+    static void clear() {
+        BOOK.clear();
+    }
+
+    /** The book itself, for tests. */
+    static TicketBook book() {
+        return BOOK;
+    }
+}

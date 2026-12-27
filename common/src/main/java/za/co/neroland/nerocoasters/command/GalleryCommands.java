@@ -28,8 +28,8 @@ import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
  * {@code /nerocoasters gallery}, {@code gallery build} and {@code gallery clear}: a finished ride to try, a small ride of
- * every family, three with moving track and a planned one with a Builder Cart to watch, for operators in creative mode. They belong to nobody,
- * need no power, and are built through free space only. There is one gallery at a time in each dimension.
+ * every family, three with moving track and a planned one with a Builder Cart to watch, for operators in creative mode. The first one has
+ * a small park beside its station. They belong to nobody, need no power, and are built through free space only. There is one gallery at a time in each dimension.
  */
 final class GalleryCommands {
 
@@ -78,6 +78,7 @@ final class GalleryCommands {
             level.setBlock(spots.get(i), machine(i).defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH),
                     Block.UPDATE_ALL);
         }
+        ParkCorner.build(level, first.below(), (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
         BlockPos table = GalleryLayout.siteDesigner(at.getX(), at.getY(), at.getZ());
         if (free(level, table)) {
             TrackWork.planShow(level, GalleryLayout.site(at.getX(), at.getY(), at.getZ()), table, Direction.SOUTH);
@@ -135,6 +136,7 @@ final class GalleryCommands {
             for (int i = 0; i < spots.size(); i++) {
                 takeAway(level, spots.get(i), machine(i));
             }
+            ParkCorner.clear(level, first.below());
             takeAway(level, GalleryLayout.posts(first), ModBlocks.STEEL_SUPPORT.get());
             takeAway(level, GalleryLayout.trestles(first), ModBlocks.TIMBER_SUPPORT.get());
             TrackWork.removeShow(level, ride);
@@ -170,6 +172,7 @@ final class GalleryCommands {
         beside.addAll(GalleryLayout.posts(first));
         beside.addAll(GalleryLayout.trestles(first));
         beside.add(GalleryLayout.designer(first));
+        ParkCorner.SPOTS.forEach(spot -> beside.add(spot.at(first.below())));
         for (BlockPos pos : beside) {
             if (!free(level, pos)) {
                 return false;

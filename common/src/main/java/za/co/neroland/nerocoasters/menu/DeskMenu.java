@@ -1,5 +1,7 @@
 package za.co.neroland.nerocoasters.menu;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -12,11 +14,17 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
+import za.co.neroland.nerocoasters.design.PlanCode;
+import za.co.neroland.nerocoasters.network.CoasterNetwork;
+import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModMenus;
 import za.co.neroland.nerocoasters.ride.Livery;
+import za.co.neroland.nerocoasters.ride.Park;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
@@ -27,8 +35,8 @@ import za.co.neroland.nerocoasters.server.TrackWork;
 
 /**
  * A Control Desk's readings and buttons for the ride with the nearest station. It holds no items. Anybody may read it;
- * a button only does something for a player who may change the ride, and the server checks that on every press. Nothing
- * here says who the ride belongs to or who is riding.
+ * a button only does something for a player who may run or change the ride, and the server checks that on every press.
+ * Nothing here says who the ride belongs to or who is riding; only its owner sees who else may run it.
  */
 public class DeskMenu extends AbstractContainerMenu {
 
@@ -76,7 +84,18 @@ public class DeskMenu extends AbstractContainerMenu {
     /** The blocks and then the trains, see {@link DeskTrains}; 0 for a train that is not there. */
     public static final int BLOCK = 30;
     public static final int TRAIN = BLOCK + DeskTrains.BLOCKS;
-    public static final int DATA = TRAIN + RideTrack.MOST_TRAINS;
+    /** Whether the viewer may run the ride: its owner, one of its operators, or an operator of the server. */
+    public static final int RUNNABLE = TRAIN + RideTrack.MOST_TRAINS;
+    public static final int PRICE = RUNNABLE + 1;
+    /** The most a ticket may cost here; 0 where rides are always free. */
+    public static final int MOST_PRICE = RUNNABLE + 2;
+    /** Seconds between two trains, for the timer. */
+    public static final int EVERY = RUNNABLE + 3;
+    public static final int MOBS = RUNNABLE + 4;
+    /** How many trains left and how many guests were on them; both take two values. */
+    public static final int RUNS = RUNNABLE + 5;
+    public static final int GUESTS = RUNNABLE + 7;
+    public static final int DATA = RUNNABLE + 9;
 
     public static final int BUTTON_SEND = 0;
     public static final int BUTTON_OPEN = 1;
@@ -90,28 +109,47 @@ public class DeskMenu extends AbstractContainerMenu {
     /** From here, every paint for the track, then for the supports, then for the cars. */
     public static final int BUTTON_PAINT = 10;
 
+    /** From here, a button for each of {@link #PRICE_STEPS}, then for each of {@link #EVERY_STEPS}. */
+    public static final int BUTTON_PRICE = 61;
+    static final int[] PRICE_STEPS = {-100, -10, -1, 1, 10, 100};
+    public static final int BUTTON_EVERY = 67;
+    static final int[] EVERY_STEPS = {-30, -5, 5, 30};
+    public static final int BUTTON_MOBS = 71;
+    /** From here, one for each player on the list, by the number the server gave them. */
+    public static final int BUTTON_REMOVE = 100;
+    public static final int BUTTON_ADD = BUTTON_REMOVE + DeskPeople.MOST;
+
     private static final double REACH_BUFFER = 4.0;
+    /** How often the names are looked up again. */
+    private static final int LOOK_TICKS = 20;
 
     private final BlockPos pos;
     private final ContainerData data;
     private final ClickLimit clicks = new ClickLimit();
+    /** Null on the client. */
+    private final @Nullable ServerPlayer viewer;
+    private final DeskPeople people = new DeskPeople();
+    /** The last words sent, on the client the last ones that came. */
+    private RidePayloads.@Nullable DeskInfo info;
+    private long lookAt;
 
     /** The client's menu. */
     public DeskMenu(int containerId, Inventory inventory) {
-        this(containerId, BlockPos.ZERO, new SimpleContainerData(DATA));
+        this(containerId, BlockPos.ZERO, new SimpleContainerData(DATA), null);
     }
 
-    private DeskMenu(int containerId, BlockPos pos, ContainerData data) {
+    private DeskMenu(int containerId, BlockPos pos, ContainerData data, @Nullable ServerPlayer viewer) {
         super(ModMenus.DESK.get(), containerId);
         this.pos = pos;
         this.data = data;
+        this.viewer = viewer;
         addDataSlots(data);
     }
 
     public static void open(ServerLevel level, BlockPos pos, ServerPlayer player) {
         BlockPos at = pos.immutable();
         MenuOpener.open(player, new SimpleMenuProvider((id, inventory, viewer) -> new DeskMenu(id, at,
-                new Readings(level, at, player)), Component.translatable("nerocoasters.desk.title")));
+                new Readings(level, at, player), player), Component.translatable("nerocoasters.desk.title")));
     }
 
     /** The values, read from the ride once a tick. */
@@ -170,6 +208,14 @@ public class DeskMenu extends AbstractContainerMenu {
         out[HALTED] = run.halted() ? 1 : 0;
         out[READY] = run.ready() ? 1 : 0;
         out[EDITABLE] = TrackWork.mayEdit(player, ride) ? 1 : 0;
+        out[RUNNABLE] = TrackWork.mayRun(player, ride) ? 1 : 0;
+        Park park = ride.park();
+        out[MOST_PRICE] = mostPrice();
+        out[PRICE] = Math.min(park.price(), out[MOST_PRICE]);
+        out[EVERY] = park.every();
+        out[MOBS] = park.mobs() ? 1 : 0;
+        two(out, RUNS, park.runs());
+        two(out, GUESTS, park.guests());
         out[FAMILY] = ride.livery().family().ordinal();
         for (Livery.Coat coat : Livery.Coat.values()) {
             out[PAINT + coat.ordinal()] = ride.livery().paint(coat);
@@ -184,6 +230,16 @@ public class DeskMenu extends AbstractContainerMenu {
             measured(out, track.test());
         }
         return out;
+    }
+
+    private static int mostPrice() {
+        return NeroCoastersConfig.ticketsEnabled() ? Math.min(Park.HIGHEST_PRICE, NeroCoastersConfig.maxTicketPrice()) : 0;
+    }
+
+    private static void two(int[] out, int at, long value) {
+        int kept = (int) Math.min(Integer.MAX_VALUE, value);
+        out[at] = Halves.low(kept);
+        out[at + 1] = Halves.high(kept);
     }
 
     /** Fills in what a test run measured; nothing when there was none, and no facts when it did not come back. */
@@ -206,13 +262,103 @@ public class DeskMenu extends AbstractContainerMenu {
         return data.get(index) != 0;
     }
 
+    /** One of the values that take two places. */
+    public int both(int index) {
+        return Halves.join(data.get(index), data.get(index + 1));
+    }
+
     public int energy() {
-        return Halves.join(data.get(ENERGY_LOW), data.get(ENERGY_HIGH));
+        return both(ENERGY_LOW);
+    }
+
+    // ---- the words --------------------------------------------------------------------------------------------
+
+    /** What the desk said last; null before it came. Client only. */
+    public RidePayloads.@Nullable DeskInfo info() {
+        return info;
+    }
+
+    /** Client only. */
+    public void told(RidePayloads.DeskInfo said) {
+        info = said;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (viewer != null && viewer.level() instanceof ServerLevel level && level.getGameTime() >= lookAt) {
+            lookAt = level.getGameTime() + LOOK_TICKS;
+            Ride ride = RidePower.rideNear(level, pos);
+            RidePayloads.DeskInfo now = ride == null ? new RidePayloads.DeskInfo(containerId, "", List.of(), List.of())
+                    : new RidePayloads.DeskInfo(containerId, ride.name(), people.operators(viewer, ride),
+                            people.near(viewer, ride, pos));
+            if (!now.equals(info) && CoasterNetwork.send(viewer, now)) {
+                info = now;
+            }
+        }
+    }
+
+    /** {@code sender} typed a name for the ride at the desk they have open. */
+    public static void named(RidePayloads.RideName sent, ServerPlayer sender) {
+        if (!(sender.containerMenu instanceof DeskMenu desk) || desk.containerId != sent.menu()
+                || !desk.stillValid(sender) || !desk.clicks.allows(System.nanoTime())) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) sender.level();
+        Ride ride = RidePower.rideNear(level, desk.pos);
+        if (ride == null) {
+            return;
+        }
+        if (!TrackWork.mayEdit(sender, ride)) {
+            TrackWork.say(sender, "not_yours");
+            return;
+        }
+        String name = PlanCode.name(sent.name());
+        if (!name.equals(ride.name())) {
+            RideStore.get(level).setName(ride, name);
+        }
+        desk.lookAt = 0;
+    }
+
+    // ---- the buttons ------------------------------------------------------------------------------------------
+
+    /** The button that changes the price by {@code step}, one of {@link #PRICE_STEPS}; -1 for any other. */
+    public static int price(int step) {
+        return button(BUTTON_PRICE, PRICE_STEPS, step);
+    }
+
+    /** The button that changes the seconds between trains by {@code step}, one of {@link #EVERY_STEPS}. */
+    public static int every(int step) {
+        return button(BUTTON_EVERY, EVERY_STEPS, step);
+    }
+
+    private static int button(int first, int[] steps, int step) {
+        for (int i = 0; i < steps.length; i++) {
+            if (steps[i] == step) {
+                return first + i;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether {@code button} runs the ride, which its operators may; everything else changes it. */
+    static boolean runs(int button) {
+        return switch (button) {
+            case BUTTON_SEND, BUTTON_OPEN, BUTTON_STOP, BUTTON_DISPATCH, BUTTON_STORE, BUTTON_BRING_BACK, BUTTON_MOBS -> true;
+            default -> button >= BUTTON_PRICE && button < BUTTON_PRICE + PRICE_STEPS.length
+                    || button >= BUTTON_EVERY && button < BUTTON_EVERY + EVERY_STEPS.length;
+        };
+    }
+
+    /** The price or the seconds after {@code button}; {@code now} for a button that is no step. */
+    static int stepped(int button, int now, int first, int[] steps, int least, int most) {
+        int step = button - first;
+        return step < 0 || step >= steps.length ? now : Math.max(least, Math.min(most, now + steps[step]));
     }
 
     /** Whether {@code button} would do something for this viewer now. */
     public boolean active(int button) {
-        if (!is(RIDE) || !is(EDITABLE)) {
+        if (!is(RIDE) || !is(runs(button) ? RUNNABLE : EDITABLE)) {
             return false;
         }
         return switch (button) {
@@ -222,7 +368,13 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_MORE_TRAINS -> value(TRAINS) > 0 && value(TRAINS) < value(MOST_TRAINS);
             case BUTTON_STORE -> is(TRANSFER) && (is(STORING) || value(TRAINS) - value(STORED) > 1);
             case BUTTON_BRING_BACK -> value(STORED) > 0;
-            default -> true;
+            default -> {
+                if (button >= BUTTON_PRICE && button < BUTTON_PRICE + PRICE_STEPS.length) {
+                    yield stepped(button, value(PRICE), BUTTON_PRICE, PRICE_STEPS, 0, value(MOST_PRICE)) != value(PRICE);
+                }
+                yield button < BUTTON_EVERY || button >= BUTTON_EVERY + EVERY_STEPS.length || stepped(button, value(EVERY),
+                        BUTTON_EVERY, EVERY_STEPS, Park.SHORTEST, Park.LONGEST) != value(EVERY);
+            }
         };
     }
 
@@ -239,7 +391,9 @@ public class DeskMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public boolean clickMenuButton(Player player, int id) {
+    public boolean clickMenuButton(Player player, int button) {
+        // Older Minecraft sends one signed byte.
+        int id = button & 255;
         if (!(player instanceof ServerPlayer sp) || !stillValid(sp) || !clicks.allows(System.nanoTime())) {
             return false;
         }
@@ -249,7 +403,7 @@ public class DeskMenu extends AbstractContainerMenu {
         if (run == null) {
             return false;
         }
-        if (!TrackWork.mayEdit(sp, ride)) {
+        if (!(runs(id) ? TrackWork.mayRun(sp, ride) : TrackWork.mayEdit(sp, ride))) {
             TrackWork.say(sp, "not_yours");
             return false;
         }
@@ -281,7 +435,27 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_BRING_BACK -> {
                 return TrackWork.bringBack(level, ride, sp);
             }
+            case BUTTON_MOBS -> store.setPark(ride, ride.park().withMobs(!ride.park().mobs()));
             default -> {
+                if (runs(id)) {
+                    Park park = ride.park();
+                    int most = mostPrice();
+                    // With tickets switched off on the server the price stays as it was.
+                    store.setPark(ride, id >= BUTTON_EVERY
+                            ? park.withEvery(stepped(id, park.every(), BUTTON_EVERY, EVERY_STEPS, Park.SHORTEST, Park.LONGEST))
+                            : most == 0 ? park : park.withPrice(stepped(id, Math.min(park.price(), most), BUTTON_PRICE,
+                                    PRICE_STEPS, 0, most)));
+                    return true;
+                }
+                if (id >= BUTTON_REMOVE) {
+                    Park next = people.pressed(sp, ride, pos, id - BUTTON_REMOVE);
+                    if (next == null) {
+                        return false;
+                    }
+                    store.setPark(ride, next);
+                    lookAt = 0;
+                    return true;
+                }
                 Livery next = ride.livery().pressed(id - BUTTON_PAINT);
                 return next != null && TrackWork.paint(level, ride, next, sp);
             }

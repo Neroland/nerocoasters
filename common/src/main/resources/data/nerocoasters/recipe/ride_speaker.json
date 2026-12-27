@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PWP",
+    "PNP",
+    "PRP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "W": "#minecraft:wool",
+    "N": "minecraft:note_block",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "nerocoasters:ride_speaker",
+    "count": 1
+  }
+}

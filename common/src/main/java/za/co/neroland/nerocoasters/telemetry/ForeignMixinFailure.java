@@ -47,6 +47,8 @@ final class ForeignMixinFailure {
      * new mixin; {@code ForeignMixinFailureTest} checks the common ones.
      */
     static final Set<String> OWN_TARGETS = Set.of(
+            "net.minecraft.client.model.HumanoidModel",
+            "net.minecraft.client.player.AbstractClientPlayer",
             "net.minecraft.client.Camera",
             "net.minecraft.client.renderer.GameRenderer",
             "net.minecraft.client.renderer.LevelRenderer",

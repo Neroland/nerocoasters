@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PBP",
+    " P "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "B": "minecraft:blue_dye"
+  },
+  "result": {
+    "id": "nerocoasters:ride_blueprint",
+    "count": 1
+  }
+}

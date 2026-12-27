@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "C C",
+    "IFI",
+    "IRI"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "F": "minecraft:flint_and_steel",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "nerocoasters:flame_jet",
+    "count": 1
+  }
+}

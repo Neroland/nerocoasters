@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GRG",
+    "ISI",
+    "I I"
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "nerocoasters:entrance_gate",
+    "count": 1
+  }
+}

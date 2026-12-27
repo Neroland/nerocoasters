@@ -24,10 +24,10 @@ import net.minecraft.resources.Identifier;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 
-/** The one texture the Ride Designer's picture of a ride is shown with. Only changed when the picture is. */
+/** The texture a picture drawn here is shown with. Only changed when the picture is. */
 final class PlanPicture {
 
-    private static final Identifier ID = Identifier.fromNamespaceAndPath(NeroCoastersCommon.MOD_ID, "ride_designer_picture");
+    private final Identifier id;
 
     private final int width;
     private final int height;
@@ -38,25 +38,32 @@ final class PlanPicture {
     /*private final DynamicTexture texture;
     *///?}
 
+    /** The Ride Designer's picture of a ride. */
     PlanPicture(int width, int height) {
+        this("ride_designer_picture", width, height);
+    }
+
+    /** @param name one for each kind of screen: two with the same name cannot be open together */
+    PlanPicture(String name, int width, int height) {
+        id = Identifier.fromNamespaceAndPath(NeroCoastersCommon.MOD_ID, name);
         this.width = width;
         this.height = height;
         //? if >=26.4 {
         image = new NativeImage(width, height, true);
         com.mojang.renderpearl.api.device.GpuDevice device = RenderSystem.getDevice();
-        com.mojang.renderpearl.api.textures.GpuTexture gpu = device.createTexture("NeroCoasters ride designer",
+        com.mojang.renderpearl.api.textures.GpuTexture gpu = device.createTexture("NeroCoasters " + name,
                 com.mojang.renderpearl.api.textures.GpuTexture.USAGE_COPY_DST
                         | com.mojang.renderpearl.api.textures.GpuTexture.USAGE_TEXTURE_BINDING,
                 com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, width, height, 1, 1);
         texture = new TextureResources(gpu, device.createTextureView(gpu), RenderSystem.getSamplerCache()
                 .getRepeat(com.mojang.renderpearl.api.textures.FilterMode.NEAREST));
-        Minecraft.getInstance().getTextureManager().registerProvider(ID, new ExternalTextureProvider(texture));
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
         //?} else if >=1.21.5 {
-        /*texture = new DynamicTexture("NeroCoasters ride designer", width, height, true);
-        Minecraft.getInstance().getTextureManager().register(ID, texture);
+        /*texture = new DynamicTexture("NeroCoasters " + name, width, height, true);
+        Minecraft.getInstance().getTextureManager().register(id, texture);
         *///?} else {
         /*texture = new DynamicTexture(width, height, true);
-        Minecraft.getInstance().getTextureManager().register(ID, texture);
+        Minecraft.getInstance().getTextureManager().register(id, texture);
         *///?}
     }
 
@@ -87,16 +94,16 @@ final class PlanPicture {
 
     void blit(GuiGraphicsExtractor graphics, int x, int y, int w, int h) {
         //? if >=26.4 {
-        graphics.blit(GuiPipeline.TEXTURED, ID, x, y, 0F, 0F, w, h, width, height, width, height);
+        graphics.blit(GuiPipeline.TEXTURED, id, x, y, 0F, 0F, w, h, width, height, width, height);
         //?} else if >=1.21.2 {
-        /*graphics.blit(RenderPipelines.GUI_TEXTURED, ID, x, y, 0F, 0F, w, h, width, height, width, height);
+        /*graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0F, 0F, w, h, width, height, width, height);
         *///?} else {
-        /*graphics.blit(ID, x, y, w, h, 0F, 0F, width, height, width, height);
+        /*graphics.blit(id, x, y, w, h, 0F, 0F, width, height, width, height);
         *///?}
     }
 
     void close() {
-        Minecraft.getInstance().getTextureManager().release(ID);
+        Minecraft.getInstance().getTextureManager().release(id);
         //? if >=26.4 {
         texture.close();
         image.close();

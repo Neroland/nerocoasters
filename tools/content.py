@@ -20,15 +20,32 @@ BLOCKS = {
     "ride_designer": "ride_designer",
     "steel_support": "steel_support",
     "timber_support": "timber_support",
+    "entrance_gate": "entrance_gate",
+    "exit_gate": "exit_gate",
+    "queue_fence": "queue_fence",
+    "ride_sign": "ride_sign",
+    "track_sensor": "track_sensor",
+    "ride_camera": "ride_camera",
+    "photo_booth": "photo_booth",
+    "fog_jet": "fog_jet",
+    "flame_jet": "flame_jet",
+    "confetti_cannon": "confetti_cannon",
+    "show_light": "show_light",
+    "ride_speaker": "ride_speaker",
 }
 # Items that are not a block's item.
 ITEMS = ["track_wrench", "timber_track", "steel_track", "alloy_track", "starsteel_track", "mine_train_car", "timber_car",
-         "steel_car", "spinner_car", "inverted_car", "wing_car", "single_rail_car", "mag_car", "builder_cart"]
+         "steel_car", "spinner_car", "inverted_car", "wing_car", "single_rail_car", "mag_car", "builder_cart",
+         "ride_blueprint", "ride_photo"]
+# Items that are never crafted: a photo only comes out of a Photo Booth.
+UNCRAFTED = ["ride_photo"]
 # The creative tab's order.
 ITEM_ORDER = ["track_wrench", "track_node", "timber_track", "steel_track", "alloy_track", "starsteel_track",
               "timber_support", "steel_support", "mine_train_car", "timber_car", "steel_car", "spinner_car",
               "inverted_car", "wing_car", "single_rail_car", "mag_car", "ride_designer", "builder_cart", "control_desk",
-              "power_inlet", "ride_generator"]
+              "power_inlet", "ride_generator", "entrance_gate", "exit_gate", "queue_fence", "ride_sign", "track_sensor",
+              "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker",
+              "ride_blueprint", "ride_photo"]
 
 SIDES = ("north", "south", "west", "east")
 ALL = SIDES + ("up", "down")
@@ -257,6 +274,367 @@ def timber_support():
     ], "timber_support")
 
 
+# ---- The park -----------------------------------------------------------------------------------------------------
+
+# Swatches of the shared sheet ``park_parts``: (u, v, width, height).
+LAMP_ON, LAMP_OFF = (0, 0, 4, 4), (4, 0, 4, 4)
+STOP_ON, STOP_OFF = (8, 0, 4, 4), (12, 0, 4, 4)
+HAZARD, LIME, RUBBER = (0, 4, 16, 2), (0, 6, 16, 1), (0, 8, 16, 2)
+GRILLE, KNOB, HOLE = (0, 10, 8, 4), (8, 10, 4, 4), (12, 10, 4, 4)
+STEEL_EDGE, DARK_EDGE = (0, 7, 16, 1), (0, 14, 16, 2)
+
+
+def cut(swatch, wide=None, high=None):
+    """A face from the shared sheet, cut to its size so that its texels stay as big as the block's."""
+    u, v, w, h = swatch
+    return ("parts", [u, v, u + min(w, wide or w), v + min(h, high or h)])
+
+
+def park(elements, particle="park_body", **textures):
+    return model({"body": "park_body", "steel": "park_steel", "parts": "park_parts", **textures}, elements, particle)
+
+
+def lamp(frm, to, on, red=False, faces=ALL):
+    """A small light: it glows when it is on."""
+    swatch = (STOP_ON if on else STOP_OFF) if red else (LAMP_ON if on else LAMP_OFF)
+    return box(frm, to, {faces: cut(swatch)}, shade=not on)
+
+
+def entrance_gate(is_open):
+    """A turnstile: the cabinet with the ticket reader to a guest's right, and three arms that turn out of the way."""
+    arm = {("west", "up", "down", "north", "south", "east"): "steel"}
+    tip = {ALL: cut(RUBBER, 2, 2)}
+    hub = (6.5, 10, 8)
+    arms = [box((6, 3, 7.5), (7, 10, 8.5), arm, (45, hub)), box((6, 3, 7.5), (7, 10, 8.5), arm, (-45, hub))]
+    if is_open:
+        arms.append(box((6, 2.5, 7.4), (7, 10, 8.6), arm))
+        arms.append(box((5.9, 1.5, 7.25), (7.1, 3, 8.75), tip))
+    else:
+        arms.append(box((6, 9.4, 7.4), (13, 10.6, 8.6), arm))
+        arms.append(box((13, 9.25, 7.25), (14.5, 10.75, 8.75), tip))
+    return park([
+        # the cabinet on its foot
+        box((0, 0, 1), (5.5, 1, 15), {SIDES: cut(DARK_EDGE, 14, 1), ("up", "down"): "body"}),
+        box((0.5, 1, 2), (5, 12, 14), {("west", "east"): "side", ("north", "south"): "body"}),
+        box((0, 12, 1), (5.5, 13, 15), {SIDES: cut(LIME, 14, 1), "up": ("top", [0, 1, 5.5, 15]), "down": "body"}),
+        # the ticket reader and the light that says go
+        box((1.25, 13, 2.5), (4.25, 13.75, 6.5), {"up": ("top", [7, 2, 10, 6]), SIDES: cut(STEEL_EDGE, 3, 0.75)},
+            shade=False),
+        box((0.75, 13, 10), (4.75, 16, 12), {("north", "south"): ("top", [12, 4, 16, 7] if is_open else [12, 0, 16, 3]),
+                                             ("up", "west", "east"): cut(DARK_EDGE, 4, 2)}, shade=False),
+        # the arms on their hub
+        box((5, 8.25, 6.25), (6.25, 11.75, 9.75), {("north", "south", "up", "down"): "steel", "east": cut(KNOB)}),
+        *arms,
+        # the rail on the other side
+        box((14.5, 0, 2), (16, 11, 3.5), {SIDES: "steel", "up": "steel"}),
+        box((14.5, 0, 12.5), (16, 11, 14), {SIDES: "steel", "up": "steel"}),
+        box((14.5, 11, 1), (16, 12, 15), {SIDES: cut(LIME, 14, 1), ("up", "down"): "body"}),
+        box((15, 3, 3.5), (15.5, 9, 12.5), {("west", "east"): "side"}),
+        box((14, 0, 1), (16, 1, 15), {SIDES: cut(DARK_EDGE, 14, 1), "up": "body", "down": "body"}),
+    ], side="entrance_gate_side", top="entrance_gate_top")
+
+
+def exit_gate(is_open):
+    """Two leaves that only swing outwards: no entry on the front, the way out on the back."""
+    steel = {SIDES: "steel", ("up", "down"): "steel"}
+    out = []
+    for x in (0, 13):
+        inner = "east" if x == 0 else "west"
+        out += [
+            box((x, 0, 5), (x + 3, 1, 11), {SIDES: cut(DARK_EDGE, 6, 1), ("up", "down"): "body"}),
+            box((x + 0.5, 1, 6.5), (x + 2.5, 13, 9.5), {SIDES: "steel"}),
+            box((x, 13, 6), (x + 3, 16, 10), {("west", "east"): cut(DARK_EDGE, 4, 2), "up": "body", "down": "body",
+                                              "north": ("sign", [12, 8, 15, 11] if is_open else [12, 4, 15, 7]),
+                                              "south": ("sign", [12, 8, 15, 11])}, shade=False),
+            box((x + (2.5 if x == 0 else -0.5), 4, 7.25), (x + (3.5 if x == 0 else 0.5), 5.5, 8.75), steel),
+            box((x + (2.5 if x == 0 else -0.5), 10, 7.25), (x + (3.5 if x == 0 else 0.5), 11.5, 8.75), steel),
+        ]
+        # seen from the front the leaf at x 8 to 13 is the left one
+        front = [5, 0, 10, 10] if x == 0 else [0, 0, 5, 10]
+        back = [0, 0, 5, 10] if x == 0 else [5, 0, 10, 10]
+        edge = {("up", "down"): cut(STEEL_EDGE, 5, 1)}
+        if is_open:
+            a = 3 if x == 0 else 12
+            hidden = "west" if x == 0 else "east"
+            out.append(box((a, 2.5, 2.5), (a + 1, 12.5, 7.5), {hidden: ("sign", front), inner: ("back", back),
+                                                              ("north", "south"): cut(STEEL_EDGE, 1, 1), **edge}))
+        else:
+            a = 3 if x == 0 else 8.1
+            out.append(box((a, 2.5, 7.5), (a + 4.9, 12.5, 8.5), {"north": ("sign", front), "south": ("back", back),
+                                                                ("west", "east"): cut(STEEL_EDGE, 1, 1), **edge}))
+    return park(out, sign="exit_gate_front", back="exit_gate_back")
+
+
+def rope(y):
+    """Half a rope from a post at the middle to the north edge, where it hangs lowest."""
+    down = y - 7 * 0.4142
+    side = ("rope", [2, 0, 9, 1])
+    return [
+        box((7.4, y - 0.6, 1.6), (8.6, y + 0.6, 8), {("west", "east"): side, ("up", "down"): ("rope", [2, 0, 3, 7]),
+                                                    ("north", "south"): ("rope", [0, 0, 1, 1])}, (-22.5, (8, y, 8))),
+        box((7.4, down - 0.2, 0), (8.6, down + 1, 2.2), {("west", "east"): ("rope", [2, 0, 4, 1]),
+                                                       ("up", "down"): ("rope", [2, 0, 3, 2]),
+                                                       "north": ("rope", [0, 0, 1, 1])}),
+    ]
+
+
+def queue_post(x=8.0, z=8.0):
+    return [
+        box((x - 3, 0, z - 3), (x + 3, 1, z + 3), {SIDES: cut(DARK_EDGE, 6, 1), ("up", "down"): "body"}),
+        box((x - 2, 1, z - 2), (x + 2, 1.75, z + 2), {SIDES: cut(LIME, 4, 0.75), "up": "body"}),
+        box((x - 1, 1.75, z - 1), (x + 1, 14, z + 1), {SIDES: ("steel", [7, 2, 9, 14])}),
+        box((x - 1.5, 11, z - 1.5), (x + 1.5, 13, z + 1.5), {SIDES: cut(RUBBER, 3, 2), ("up", "down"): cut(RUBBER, 3, 2)}),
+        box((x - 1.5, 5.5, z - 1.5), (x + 1.5, 7.5, z + 1.5), {SIDES: cut(RUBBER, 3, 2),
+                                                              ("up", "down"): cut(RUBBER, 3, 2)}),
+        box((x - 1.5, 13.5, z - 1.5), (x + 1.5, 16, z + 1.5), {ALL: cut(LAMP_ON, 3, 3)}),
+    ]
+
+
+def queue_inventory():
+    """Two posts with their ropes, as the item shows them."""
+    ropes = []
+    for y in (12, 6.5):
+        for angle, frm, to in ((-22.5, 1.5, 7.4), (22.5, 8.6, 14.5)):
+            pivot = 1.5 if angle < 0 else 14.5
+            ropes.append(box((frm, y - 0.6, 7.4), (to, y + 0.6, 8.6),
+                             {("north", "south", "up", "down"): ("rope", [2, 0, 8, 1])}, (angle, (pivot, y, 8), "z")))
+        ropes.append(box((6.4, y - 3.1, 7.4), (9.6, y - 1.9, 8.6), {ALL: ("rope", [2, 0, 5, 1])}))
+    return park(queue_post(2) + queue_post(14) + ropes, "park_steel", rope="queue_fence_rope")
+
+
+def ride_sign():
+    """A lit board on two feet, with arms to the wall behind it. Its face, x 1 to 15 and y 3 to 15 at z 2, is left dark
+    for the ride's name and numbers."""
+    frame = {SIDES: "steel", ("up", "down"): "steel"}
+    out = [
+        box((1, 3, 2), (15, 15, 4), {"north": ("face", [1, 1, 15, 13]), "south": "back"}, shade=False),
+        box((0, 15, 1), (16, 16, 4.5), {("north", "south"): cut(LIME, 16, 1), ("west", "east"): cut(LIME, 3, 1),
+                                        ("up", "down"): "body"}),
+        box((0, 2, 1), (16, 3, 4.5), {("north", "south"): "steel", ("west", "east", "up", "down"): "steel"}),
+        box((0, 3, 1), (1, 15, 4.5), frame),
+        box((15, 3, 1), (16, 15, 4.5), frame),
+    ]
+    for x in (2.5, 11.5):
+        out += [
+            box((x, 0, 1), (x + 2, 1, 15), {SIDES: cut(DARK_EDGE, 14, 1), ("up", "down"): "body"}),
+            box((x + 0.25, 1, 4), (x + 1.75, 12, 5.5), {("south", "west", "east"): "steel", "north": "steel"}),
+            box((x + 0.5, 9.5, 5), (x + 1.5, 10.5, 16), {("west", "east", "up", "down"): "steel",
+                                                       "south": cut(KNOB, 1, 1)}),
+        ]
+    for x in (3, 8, 13):
+        out.append(box((x - 0.75, 15.5, 0), (x + 0.75, 16, 1), {ALL: cut(LAMP_ON, 1, 1)}, shade=False))
+    return park(out, face="ride_sign_face", back="ride_sign_back")
+
+
+def track_sensor(powered):
+    """Two round eyes in a small head, on a bracket."""
+    eye = ("front", [9, 0, 14, 5] if powered else [9, 6, 14, 11])
+    return park([
+        box((3.5, 0, 4), (12.5, 1, 13), {SIDES: cut(DARK_EDGE, 9, 1), ("up", "down"): "body"}),
+        box((6.5, 1, 8.5), (9.5, 6, 10.5), {SIDES: "steel"}),
+        box((5, 1, 9), (11, 3, 10), {SIDES: "steel", "up": "steel"}),
+        box((2, 5, 4.5), (14, 11, 11), {("west", "east"): "back", "south": "back", "north": ("front", [2, 12, 14, 16]),
+                                        ("up", "down"): "body"}),
+        box((1.75, 10.75, 4), (14.25, 11.75, 11.25), {SIDES: cut(LIME, 12, 1), "up": "body"}),
+        box((2.5, 5.5, 2.5), (7.5, 10.5, 4.5), {"north": eye, ("west", "east", "up", "down"): cut(RUBBER, 2, 2)},
+            shade=not powered),
+        box((8.5, 5.5, 2.5), (13.5, 10.5, 4.5), {"north": eye, ("west", "east", "up", "down"): cut(RUBBER, 2, 2)},
+            shade=not powered),
+        lamp((6.5, 11.75, 6), (9.5, 13.5, 9), powered, faces=SIDES + ("up",)),
+    ], front="track_sensor_front", back="track_sensor_back")
+
+
+def ride_camera(powered):
+    """A camera on three legs, with its flash on top."""
+    leg = {SIDES: "steel", "down": cut(RUBBER, 1, 1)}
+    foot = {ALL: cut(RUBBER, 2, 1)}
+    legs = []
+    for angle, axis in ((22.5, "x"), (22.5, "z"), (-22.5, "z")):
+        z = 8 if axis == "x" else 6.5
+        origin = (8, 8.5, z)
+        legs.append(box((7.4, 0, z - 0.6), (8.6, 8.5, z + 0.6), leg, (angle, origin, axis)))
+        legs.append(box((7, -0.6, z - 1), (9, 0.6, z + 1), foot, (angle, origin, axis)))
+    return park([
+        *legs,
+        box((5.5, 7.75, 5), (10.5, 8.75, 10), {SIDES: "steel", ("up", "down"): "body"}),
+        box((3, 8.75, 5), (13, 14, 11), {"north": ("front", [0, 0, 10, 5]), "south": ("front", [0, 6, 10, 11]),
+                                         ("west", "east"): ("front", [10, 0, 16, 5]), "up": "body", "down": "body"}),
+        # the lens, in two rings
+        box((5.5, 9, 3), (10.5, 13.75, 5), {"north": cut(RUBBER, 5, 2), SIDES: cut(RUBBER, 2, 2),
+                                            ("up", "down"): cut(RUBBER, 5, 2)}),
+        box((6, 9.4, 1), (10, 13.4, 3), {"north": ("front", [11, 6, 15, 10]), ("west", "east"): cut(STEEL_EDGE, 2, 1),
+                                         ("up", "down"): cut(STEEL_EDGE, 4, 1)}),
+        # the flash
+        box((4, 14, 3.5), (12, 16, 7), {"north": ("front", [0, 12, 8, 14] if powered else [0, 14, 8, 16]),
+                                        ("south", "west", "east"): cut(DARK_EDGE, 8, 2), "up": "body", "down": "body"},
+            shade=not powered),
+        box((11.25, 14, 8), (12.25, 14.75, 9), {ALL: cut(STOP_ON if powered else STOP_OFF, 1, 1)}),
+    ], front="ride_camera_front")
+
+
+def photo_booth():
+    """A booth with a curtain, a screen and a strip of photos in its slot."""
+    pleats = []
+    for i, x in enumerate((8.5, 10.1, 11.7, 13.3)):
+        pleats.append(box((x, 1.5, 0.4 if i % 2 else 0.8), (x + 1.6, 12.5, 2), {
+            "north": ("front", [6.5 - i * 1.6, 3, 8 - i * 1.6, 14]), ("west", "east"): ("front", [0, 3, 1, 14]),
+            "down": ("front", [0, 13, 1, 14])}))
+    return park([
+        box((0, 0, 1), (16, 1, 16), {SIDES: cut(DARK_EDGE, 16, 1), ("up", "down"): "body"}),
+        box((0.5, 1, 1.5), (15.5, 13, 15.5), {"north": "front", "south": "side", ("west", "east"): "side"}),
+        # the frame round the way in
+        box((7.75, 1, 0.5), (8.5, 13, 2), {SIDES: "steel"}),
+        box((14.9, 1, 0.5), (15.75, 13, 2), {SIDES: "steel"}),
+        *pleats,
+        # the screen over the slot, and the photos in it
+        box((1.25, 6.75, 0.6), (7, 11.5, 1.5), {"north": ("panel", [0, 0, 6, 5]), ("west", "east", "up", "down"): "steel"},
+            shade=False),
+        box((1.75, 4, 0.8), (6.5, 5.5, 1.5), {"north": cut(HOLE, 4, 1), ("west", "east", "up", "down"): "steel"}),
+        box((2.75, 1.25, 0.4), (5.25, 5, 0.8), {("north", "south"): ("panel", [7, 0, 10, 4]),
+                                               ("west", "east", "up", "down"): ("panel", [7, 0, 8, 1])}),
+        # the lit roof
+        box((0, 13, 0), (16, 16, 16), {"north": ("panel", [0, 6, 16, 9]), ("south", "west", "east"): ("panel", [0, 10, 16, 13]),
+                                       "up": "top", "down": "body"}, shade=False),
+    ], front="photo_booth_front", side="photo_booth_side", panel="photo_booth_panel", top="photo_booth_top")
+
+
+def effect_base(accent=LIME):
+    """What every show effect is bolted down with."""
+    out = [box((2, 0, 2), (14, 1, 14), {SIDES: cut(DARK_EDGE, 12, 1), ("up", "down"): "body"}),
+           box((2.75, 1, 2.75), (13.25, 2, 13.25), {SIDES: cut(accent, 10, 1), "up": "body"})]
+    for x in (1, 13):
+        for z in (1, 13):
+            out.append(box((x, 0, z), (x + 2, 1.5, z + 2), {SIDES: "steel", "up": cut(KNOB, 2, 2), "down": "body"}))
+    return out
+
+
+def fog_jet(powered):
+    """A wide grey nozzle over a tank with a window."""
+    return park([
+        *effect_base(),
+        box((3.5, 2, 3.5), (12.5, 7, 12.5), {SIDES: ("jet", [0, 0, 9, 5]), "up": "body"}),
+        box((5.5, 7, 5.5), (10.5, 9, 10.5), {SIDES: "steel"}),
+        box((4.5, 9, 4.5), (11.5, 10.5, 11.5), {SIDES: ("jet", [0, 6, 7, 7.5]), "down": "steel"}),
+        box((3.5, 10.5, 3.5), (12.5, 12.5, 12.5), {SIDES: ("jet", [0, 8, 9, 10]), "down": "steel",
+                                                  "up": ("vent", [0, 0, 9, 9])}, shade=not powered),
+        *[box(f, t, {SIDES: ("jet", [10, 0, 12, 7]), "up": cut(KNOB, 2, 2)})
+          for f, t in (((12.5, 2, 5), (14, 9, 7)), ((2, 2, 9), (3.5, 9, 11)))],
+    ], jet="fog_jet", vent="fog_jet_vent_on" if powered else "fog_jet_vent")
+
+
+def flame_jet(powered):
+    """A burner: a copper pipe up to a scorched bowl, held by four struts."""
+    struts = []
+    for x, z in ((3, 7.25), (11.5, 7.25)):
+        struts.append(box((x, 2, z), (x + 1.5, 11, z + 1.5), {SIDES: "steel"}))
+        struts.append(box((z, 2, x), (z + 1.5, 11, x + 1.5), {SIDES: "steel"}))
+    return park([
+        *effect_base(HAZARD),
+        box((5.5, 2, 5.5), (10.5, 4, 10.5), {SIDES: cut(HAZARD, 5, 2), "up": "body"}),
+        box((6.5, 4, 6.5), (9.5, 10, 9.5), {SIDES: ("jet", [0, 0, 3, 6])}),
+        box((6, 6, 6), (10, 7, 10), {SIDES: ("jet", [4, 0, 8, 1]), ("up", "down"): ("jet", [4, 0, 8, 1])}),
+        *struts,
+        box((4, 9.5, 4), (12, 11, 12), {SIDES: ("jet", [0, 7, 8, 9]), "down": "body"}),
+        box((3, 11, 3), (13, 13.5, 13), {SIDES: ("jet", [0, 10, 10, 13]), "down": "body",
+                                         "up": ("bowl", [0, 0, 10, 10])}, shade=not powered),
+        box((7.25, 13, 2), (8.75, 15, 3.25), {SIDES: ("jet", [4, 2, 6, 4]), "up": cut(LAMP_ON if powered else HOLE, 1, 1)}),
+        box((7.25, 13, 12.75), (8.75, 15, 14), {SIDES: ("jet", [4, 2, 6, 4]), "up": cut(LAMP_ON if powered else HOLE, 1, 1)}),
+    ], jet="flame_jet", bowl="flame_jet_bowl_on" if powered else "flame_jet_bowl")
+
+
+def confetti_cannon(powered):
+    """A fat striped barrel, full of paper until it goes off."""
+    return park([
+        *effect_base(),
+        box((5, 2, 5), (11, 4, 11), {SIDES: "steel"}),
+        box((4, 4, 4), (12, 14, 12), {SIDES: ("barrel", [0, 0, 8, 10])}),
+        box((3.25, 4, 3.25), (12.75, 5.5, 12.75), {SIDES: ("barrel", [0, 11, 9, 12]), ("up", "down"): "steel"}),
+        box((3, 13, 3), (13, 15.5, 13), {SIDES: ("barrel", [0, 13, 10, 15]), "down": "steel",
+                                         "up": ("muzzle", [0, 0, 10, 10])}),
+        # the air tank and its valve
+        box((12, 5.5, 6.25), (14.5, 12, 9.75), {SIDES: ("barrel", [10, 0, 13, 7]), ("up", "down"): cut(KNOB, 3, 3)}),
+        lamp((12.5, 12, 7.25), (14, 13, 8.75), powered, faces=SIDES + ("up",)),
+    ], barrel="confetti_cannon", muzzle="confetti_cannon_muzzle_on" if powered else "confetti_cannon_muzzle")
+
+
+def show_light():
+    """A spotlight in its yoke. Only the glass changes with the dye and the signal."""
+    barn = []
+    for a, b in ((2.5, 3.5), (12.5, 13.5)):
+        barn.append(box((3.5, 13, a), (12.5, 16, b), {ALL: cut(RUBBER, 9, 2)}))
+    return park([
+        *effect_base(),
+        box((6, 2, 6), (10, 3, 10), {SIDES: "steel"}),
+        box((1, 3, 6.5), (15, 4.25, 9.5), {ALL: "steel"}),
+        box((1, 4.25, 6.5), (2.25, 11, 9.5), {SIDES: "steel", "up": "steel"}),
+        box((13.75, 4.25, 6.5), (15, 11, 9.5), {SIDES: "steel", "up": "steel"}),
+        box((0.5, 8.5, 7), (4, 10.5, 9), {ALL: cut(KNOB, 2, 2)}),
+        box((12, 8.5, 7), (15.5, 10.5, 9), {ALL: cut(KNOB, 2, 2)}),
+        box((5, 5, 5), (11, 6.5, 11), {SIDES: ("light", [0, 9, 6, 10]), "down": "body"}),
+        box((4, 6.5, 4), (12, 12.5, 12), {SIDES: ("light", [0, 0, 8, 6]), "down": "body"}),
+        box((3.5, 12, 3.5), (12.5, 13.5, 12.5), {SIDES: ("light", [0, 7, 9, 8]), "down": "body", "up": "body"}),
+        box((4.25, 13.5, 4.25), (11.75, 14.25, 11.75), {"up": ("lens", [0, 0, 8, 8]), SIDES: ("lens", [0, 9, 8, 10])},
+            shade=False),
+        *barn,
+    ], light="show_light", lens="show_light_lens_lime")
+
+
+def ride_speaker(powered):
+    """A cabinet with a big cone and two small ones. On a wall the small ones are on top."""
+    cone = ("cone", [0, 0, 8, 8])
+    small = ("cone", [9, 0, 13, 4])
+    rim = cut(STEEL_EDGE, 8, 1)
+    return park([
+        box((1, 0, 0.5), (15, 9, 15.5), {("west", "east"): ("side", [0, 0, 15, 9]), ("north", "south"): ("side", [1, 0, 15, 9]),
+                                         "down": "body", "up": ("front", [1, 0, 15, 15])}),
+        box((4, 9, 1.5), (12, 10, 9.5), {"up": cone, SIDES: rim}),
+        box((2.5, 9, 10.5), (6.5, 10, 14.5), {"up": small, SIDES: rim}),
+        box((9.5, 9, 10.5), (13.5, 10, 14.5), {"up": small, SIDES: rim}),
+        lamp((7, 9, 11), (9, 9.75, 14), powered, faces=SIDES + ("up",)),
+        *[box((x, 8.5, z), (x + 1.5, 9.75, z + 1.5), {SIDES: "steel", "up": "steel"}) for x in (0.75, 13.75)
+          for z in (0.25, 14.25)],
+        # the handles
+        box((0, 5, 5), (1, 6, 11), {ALL: cut(RUBBER, 6, 1)}),
+        box((15, 5, 5), (16, 6, 11), {ALL: cut(RUBBER, 6, 1)}),
+    ], front="ride_speaker_front", side="ride_speaker_side", cone="ride_speaker_cone_on" if powered else "ride_speaker_cone")
+
+
+DYES = ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
+        "blue", "brown", "green", "red", "black")
+
+
+def show_light_glass(dye, powered):
+    lens = "%s:block/show_light_lens_%s%s" % (NS, dye, "_on" if powered else "")
+    return {"parent": NS + ":block/show_light", "textures": {"particle": NS + ":block/park_body", "lens": lens}}
+
+
+PARK_MODELS = {
+    "entrance_gate": entrance_gate(False),
+    "entrance_gate_open": entrance_gate(True),
+    "exit_gate": exit_gate(False),
+    "exit_gate_open": exit_gate(True),
+    "queue_fence_post": park(queue_post(), "park_steel"),
+    "queue_fence_side": park(rope(12) + rope(6.5), "park_steel", rope="queue_fence_rope"),
+    "queue_fence_inventory": queue_inventory(),
+    "ride_sign": ride_sign(),
+    "track_sensor": track_sensor(False),
+    "track_sensor_on": track_sensor(True),
+    "ride_camera": ride_camera(False),
+    "ride_camera_on": ride_camera(True),
+    "photo_booth": photo_booth(),
+    "fog_jet": fog_jet(False),
+    "fog_jet_on": fog_jet(True),
+    "flame_jet": flame_jet(False),
+    "flame_jet_on": flame_jet(True),
+    "confetti_cannon": confetti_cannon(False),
+    "confetti_cannon_on": confetti_cannon(True),
+    "show_light": show_light(),
+    **{"show_light_%s%s" % (dye, "_on" if on else ""): show_light_glass(dye, on) for dye in DYES for on in (False, True)},
+    "ride_speaker": ride_speaker(False),
+    "ride_speaker_on": ride_speaker(True),
+}
+
+
 BLOCK_MODELS = {
     "track_node": node(4, 3, "track_node"),
     "track_node_linked": node(3, 2, "track_node_linked"),
@@ -274,6 +652,7 @@ BLOCK_MODELS = {
     "timber_support_ride": {"textures": {"particle": NS + ":block/timber_support"}},
     # Drawn by the ride, not as a block: only the particles of a broken piece use this.
     "track_piece": {"textures": {"particle": NS + ":block/track_piece"}},
+    **PARK_MODELS,
 }
 
 Y = {"north": 0, "east": 90, "south": 180, "west": 270}
@@ -290,6 +669,38 @@ def turned(plain, switched, switch):
     return {"variants": out}
 
 
+# How to turn a model that points up, for each of the six ways: (x, y).
+SIX = {"up": (0, 0), "down": (180, 0), "north": (90, 0), "south": (90, 180), "west": (90, 270), "east": (90, 90)}
+
+
+def pointed(name, x, y):
+    ref = {"model": "%s:block/%s" % (NS, name)}
+    ref.update({axis: angle for axis, angle in (("x", x), ("y", y)) if angle})
+    return ref
+
+
+def effect(name):
+    """A show effect: six ways, resting and set off. Properties that change nothing to look at are left out."""
+    return {"variants": {"facing=%s,powered=%s" % (way, on): pointed(model_name, x, y)
+                         for way, (x, y) in SIX.items() for on, model_name in (("false", name), ("true", name + "_on"))}}
+
+
+def light_states():
+    return {"variants": {"color=%s,facing=%s,powered=%s" % (dye, way, on): pointed("show_light_" + dye + end, x, y)
+                         for dye in DYES for way, (x, y) in SIX.items() for on, end in (("false", ""), ("true", "_on"))}}
+
+
+def faced(name):
+    return {"variants": {"facing=" + facing: pointed(name, 0, y) for facing, y in Y.items()}}
+
+
+def fence_states():
+    """A post, and a pair of ropes towards every neighbour."""
+    parts = [{"apply": pointed("queue_fence_post", 0, 0)}]
+    parts += [{"when": {side: "true"}, "apply": pointed("queue_fence_side", 0, y)} for side, y in Y.items()]
+    return {"multipart": parts}
+
+
 BLOCKSTATES = {
     "track_node": {"variants": {"linked=false": {"model": NS + ":block/track_node"},
                                 "linked=true": {"model": NS + ":block/track_node_linked"}}},
@@ -297,14 +708,25 @@ BLOCKSTATES = {
     "power_inlet": turned("power_inlet", "power_inlet_lit", "lit"),
     "ride_generator": turned("ride_generator", "ride_generator_lit", "lit"),
     "control_desk": turned("control_desk", "control_desk_powered", "powered"),
-    "ride_designer": {"variants": {"facing=" + facing: {"model": NS + ":block/ride_designer", **({"y": y} if y else {})}
-                                   for facing, y in Y.items()}},
+    "ride_designer": faced("ride_designer"),
+    "entrance_gate": turned("entrance_gate", "entrance_gate_open", "open"),
+    "exit_gate": turned("exit_gate", "exit_gate_open", "open"),
+    "queue_fence": fence_states(),
+    "ride_sign": faced("ride_sign"),
+    "track_sensor": turned("track_sensor", "track_sensor_on", "powered"),
+    "ride_camera": turned("ride_camera", "ride_camera_on", "powered"),
+    "photo_booth": faced("photo_booth"),
+    **{name: effect(name) for name in ("fog_jet", "flame_jet", "confetti_cannon", "ride_speaker")},
+    "show_light": light_states(),
     **{post: {"variants": {"ride=false": {"model": "%s:block/%s" % (NS, post)},
                            "ride=true": {"model": "%s:block/%s_ride" % (NS, post)}}}
        for post in ("steel_support", "timber_support")},
 }
 
 # A node is small: its item fills the slot and the hand as other blocks do.
+# Blocks whose item shows another model than the block's plain one.
+ITEM_LOOKS = {"queue_fence": "queue_fence_inventory"}
+
 NODE_DISPLAY = {
     "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.4, 0.4, 0.4]},
@@ -324,6 +746,8 @@ LOOT = {
     "ride_designer": "ride_designer",
     "steel_support": "steel_support",
     "timber_support": "timber_support",
+    **{name: name for name in ("entrance_gate", "exit_gate", "queue_fence", "ride_sign", "track_sensor", "ride_camera",
+                               "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker")},
 }
 
 IRON = "minecraft:iron_ingot"
@@ -369,20 +793,60 @@ RECIPES = {
     "builder_cart": (1, "misc", ["IIP", "CRI", "N N"],
                      {"I": IRON, "P": "minecraft:piston", "C": "minecraft:chest", "R": "minecraft:redstone",
                       "N": NUGGET}),
+    # the park
+    "entrance_gate": (1, "redstone", ["GRG", "ISI", "I I"],
+                      {"G": "minecraft:gold_nugget", "R": "minecraft:redstone", "I": IRON, "S": "minecraft:iron_bars"}),
+    "exit_gate": (1, "redstone", ["NRN", "ISI", "I I"],
+                  {"N": NUGGET, "R": "minecraft:redstone", "I": IRON, "S": "minecraft:iron_bars"}),
+    "queue_fence": (8, "misc", ["ITI", "I I"], {"I": IRON, "T": "minecraft:string"}),
+    "ride_sign": (1, "misc", ["IGI", "IRI", "N N"],
+                  {"I": IRON, "G": "minecraft:glowstone_dust", "R": "minecraft:redstone", "N": NUGGET}),
+    "track_sensor": (1, "redstone", ["GRG", " I ", "NIN"],
+                     {"G": "minecraft:glass_pane", "R": "minecraft:redstone", "I": IRON, "N": NUGGET}),
+    "ride_camera": (1, "redstone", [" G ", "IPI", "N N"],
+                    {"G": "minecraft:glowstone_dust", "I": IRON, "P": "minecraft:glass_pane", "N": NUGGET}),
+    "photo_booth": (1, "redstone", ["IGI", "WRP", "III"],
+                    {"I": IRON, "G": "minecraft:glowstone_dust", "W": WOOL, "R": "minecraft:redstone",
+                     "P": "minecraft:paper"}),
+    "fog_jet": (1, "redstone", ["B B", "IWI", "IRI"],
+                {"B": "minecraft:iron_bars", "I": IRON, "W": "minecraft:water_bucket", "R": "minecraft:redstone"}),
+    "flame_jet": (1, "redstone", ["C C", "IFI", "IRI"],
+                  {"C": "minecraft:copper_ingot", "I": IRON, "F": "minecraft:flint_and_steel",
+                   "R": "minecraft:redstone"}),
+    "confetti_cannon": (1, "redstone", ["P P", "IDI", "IRI"],
+                        {"P": "minecraft:paper", "I": IRON, "D": "minecraft:gunpowder", "R": "minecraft:redstone"}),
+    "show_light": (1, "redstone", [" P ", "IGI", "IRI"],
+                   {"P": "minecraft:glass_pane", "I": IRON, "G": "minecraft:glowstone_dust",
+                    "R": "minecraft:redstone"}),
+    "ride_speaker": (1, "redstone", ["PWP", "PNP", "PRP"],
+                     {"P": PLANKS, "W": WOOL, "N": "minecraft:note_block", "R": "minecraft:redstone"}),
+    "ride_blueprint": (1, "misc", [" P ", "PBP", " P "], {"P": "minecraft:paper", "B": "minecraft:blue_dye"}),
 }
 
 # The tool that takes each block up fastest.
 MINEABLE = {
     "pickaxe": ["track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
-                "steel_support"],
+                "steel_support", "entrance_gate", "exit_gate", "queue_fence", "ride_sign", "track_sensor", "ride_camera",
+                "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker"],
     "axe": ["timber_support"],
 }
 
 # Neroland Core's item highlight groups.
 HIGHLIGHT = {
-    "tools": ["track_wrench", "builder_cart"],
+    "tools": ["track_wrench", "builder_cart", "ride_blueprint"],
     "materials": ["track_node", "timber_track", "steel_track", "alloy_track", "starsteel_track", "timber_support",
                   "steel_support", "mine_train_car", "timber_car", "steel_car", "spinner_car", "inverted_car", "wing_car",
-                  "single_rail_car", "mag_car"],
-    "machines": ["power_inlet", "ride_generator", "control_desk", "ride_designer"],
+                  "single_rail_car", "mag_car", "queue_fence", "ride_photo"],
+    "machines": ["power_inlet", "ride_generator", "control_desk", "ride_designer", "entrance_gate", "exit_gate",
+                 "ride_sign", "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon",
+                 "show_light", "ride_speaker"],
+}
+
+# Mobs that ride: guests walk to the platform by themselves, passengers have to be brought. None is wider than one
+# block or taller than two. A name with a namespace does not exist everywhere: it is another mod's, or newer than the
+# oldest Minecraft line.
+MOBS = {
+    "guests": ["villager", "wandering_trader", "nerocolonies:colonist"],
+    "passengers": ["pig", "sheep", "chicken", "cow", "mooshroom", "goat", "wolf", "cat", "ocelot", "fox", "rabbit",
+                   "frog", "minecraft:armadillo"],
 }

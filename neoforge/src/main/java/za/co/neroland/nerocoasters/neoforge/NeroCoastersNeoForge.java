@@ -52,7 +52,7 @@ public final class NeroCoastersNeoForge {
         //?} else {
         /*if (FMLEnvironment.dist == Dist.CLIENT) {
         *///?}
-            NeoForgeClientSetup.init(modEventBus);
+            NeoForgeClientSetup.init(modEventBus, modContainer);
         }
     }
 }

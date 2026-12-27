@@ -11,11 +11,16 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.client.mesh.RideLines;
+import za.co.neroland.nerocoasters.client.screen.PhotoScreen;
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.menu.DesignerMenu;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.network.ClientSink;
 import za.co.neroland.nerocoasters.network.RidePayloads.CartSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.DeskInfo;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanTest;
+import za.co.neroland.nerocoasters.network.RidePayloads.PlanText;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideChange;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideFinished;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
@@ -23,6 +28,7 @@ import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.TrafficSync;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.CartState;
+import za.co.neroland.nerocoasters.ride.Photo;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /** The rides of the world this client is in. Memory only; everything here runs on the client's own thread. */
@@ -147,6 +153,27 @@ public final class ClientRides implements ClientSink {
     public void finished(RideFinished ride) {
         settle();
         Fireworks.start(ride.id());
+    }
+
+    @Override
+    public void photo(Photo photo) {
+        PhotoScreen.open(photo);
+    }
+
+    @Override
+    public void code(PlanText text) {
+        if (Minecraft.getInstance().player != null
+                && Minecraft.getInstance().player.containerMenu instanceof DesignerMenu designer) {
+            designer.told(text.code());
+        }
+    }
+
+    @Override
+    public void desk(DeskInfo info) {
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.containerMenu instanceof DeskMenu desk
+                && desk.containerId == info.menu()) {
+            desk.told(info);
+        }
     }
 
     /** At the end of a client tick. */

@@ -11,7 +11,8 @@ What it writes, under ``common/src/main/resources``:
     assets/nerocoasters/blockstates, models/block, models/item, items (the item definitions of 1.21.4 and newer)
     data/nerocoasters/loot_table/blocks   the format before Minecraft 26.3
     data/nerocoasters/recipe, advancement/recipes (the recipe book unlocks)
-    data/minecraft/tags/block/mineable, data/neroland/tags/item/highlight
+    data/minecraft/tags/block/mineable and fences, data/neroland/tags/item/highlight
+    data/nerocoasters/tags/entity_type    the mobs that ride along
 and under ``common/src/main/resources-26.3`` the loot tables in the format of 26.3 and newer.
 
 Recipes are written in the 1.21.2 form; the shared build plugin rewrites them, the unlocks and the folder names
@@ -58,12 +59,25 @@ UNLOCKED_BY = {
     "ride_designer": NS + ":steel_track",
     "steel_support": "minecraft:iron_ingot",
     "builder_cart": NS + ":steel_track",
+    "entrance_gate": NS + ":control_desk",
+    "exit_gate": NS + ":control_desk",
+    "queue_fence": "minecraft:iron_ingot",
+    "ride_sign": NS + ":control_desk",
+    "track_sensor": NS + ":control_desk",
+    "ride_camera": NS + ":control_desk",
+    "photo_booth": NS + ":ride_camera",
+    "fog_jet": NS + ":track_sensor",
+    "flame_jet": NS + ":track_sensor",
+    "confetti_cannon": NS + ":track_sensor",
+    "show_light": NS + ":track_sensor",
+    "ride_speaker": NS + ":track_sensor",
+    "ride_blueprint": NS + ":ride_designer",
 }
 
 # Folders this script owns: a file in one of them that it did not write is an orphan.
 OWNED = [ASSETS / "blockstates", ASSETS / "models" / "block", ASSETS / "models" / "item", ASSETS / "items",
          DATA / "loot_table", DATA / "recipe", DATA / "advancement" / "recipes",
-         NEW / "data" / NS / "loot_table"]
+         DATA / "tags" / "entity_type", NEW / "data" / NS / "loot_table"]
 
 
 def ref(kind, name):
@@ -75,7 +89,7 @@ def item_models():
     for block, item in content.BLOCKS.items():
         if item is None:
             continue
-        model = {"parent": ref("block", block)}
+        model = {"parent": ref("block", content.ITEM_LOOKS.get(block, block))}
         if block == "track_node":
             model["display"] = content.NODE_DISPLAY
         out[item] = model
@@ -119,6 +133,12 @@ def tag(ids):
     return {"replace": False, "values": [NS + ":" + i for i in ids]}
 
 
+def mobs(names):
+    """An entity type tag. A name with a namespace is left out quietly where it does not exist."""
+    return {"replace": False, "values": ["minecraft:" + name if ":" not in name else {"id": name, "required": False}
+                                         for name in names]}
+
+
 def expected():
     files = {}
     for name, state in content.BLOCKSTATES.items():
@@ -139,6 +159,10 @@ def expected():
         files[BASE / "data" / "minecraft" / "tags" / "block" / "mineable" / (tool + ".json")] = tag(ids)
     for group, ids in content.HIGHLIGHT.items():
         files[BASE / "data" / "neroland" / "tags" / "item" / "highlight" / (group + ".json")] = tag(ids)
+    for kind in ("block", "item"):               # what makes queue posts join up, and keeps mobs from jumping them
+        files[BASE / "data" / "minecraft" / "tags" / kind / "fences.json"] = tag(["queue_fence"])
+    for name, ids in content.MOBS.items():
+        files[DATA / "tags" / "entity_type" / (name + ".json")] = mobs(ids)
     return {path: json.dumps(value, indent=2) + "\n" for path, value in files.items()}
 
 
@@ -151,8 +175,9 @@ def verify():
         raise SystemExit("every block needs a blockstate and a loot table")
     if sorted(i for ids in content.HIGHLIGHT.values() for i in ids) != sorted(items):
         raise SystemExit("every item needs one highlight group")
-    if set(content.RECIPES) != set(items) or set(UNLOCKED_BY) != set(items):
-        raise SystemExit("every item needs a recipe and an unlock")
+    crafted = set(items) - set(content.UNCRAFTED)
+    if set(content.RECIPES) != crafted or set(UNLOCKED_BY) != crafted:
+        raise SystemExit("every item needs a recipe and an unlock, and what is never crafted has neither")
     grids = {}
     for name, (_, _, pattern, key) in content.RECIPES.items():
         grid = tuple(tuple(key.get(ch, "") for ch in row) for row in pattern)

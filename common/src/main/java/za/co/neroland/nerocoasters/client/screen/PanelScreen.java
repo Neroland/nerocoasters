@@ -58,6 +58,24 @@ abstract class PanelScreen<M extends AbstractContainerMenu> extends AbstractCont
         }
     }
 
+    /** Whether a Shift key is held down: for bigger steps. */
+    static boolean shift() {
+        //? if >=1.21.9 {
+        return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
+        //?} else {
+        /*return hasShiftDown();
+        *///?}
+    }
+
+    /** Whether Control (or Command) is held down. */
+    static boolean control() {
+        //? if >=1.21.9 {
+        return net.minecraft.client.Minecraft.getInstance().hasControlDown();
+        //?} else {
+        /*return hasControlDown();
+        *///?}
+    }
+
     /** A swatch to paint {@code coat}, which is button {@code first} and on. */
     protected final Flat.Push swatch(int x, int y, int w, int h, Livery.Coat coat, int paint, int first) {
         Component name = Names.paint(paint);

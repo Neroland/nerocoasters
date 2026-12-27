@@ -1,5 +1,7 @@
 package za.co.neroland.nerocoasters.network;
 
+import za.co.neroland.nerocoasters.ride.Photo;
+
 /**
  * Where clientbound payloads land. Common code only sees this interface; the client installs its implementation from
  * its client entry point, so no client class loads on a dedicated server. Until then every payload is ignored.
@@ -30,6 +32,17 @@ public interface ClientSink {
     }
 
     default void finished(RidePayloads.RideFinished ride) {
+    }
+
+    /** The share code the player asked for. */
+    default void code(RidePayloads.PlanText code) {
+    }
+
+    default void desk(RidePayloads.DeskInfo desk) {
+    }
+
+    /** Opens the picture of an on-ride photo. Called by the item on its own client; nothing is sent for it. */
+    default void photo(Photo photo) {
     }
 
     /** The installed sink. */

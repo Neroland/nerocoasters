@@ -29,6 +29,8 @@ public final class RidePower {
 
     /** How far an inlet or a Control Desk may stand from a station node, in blocks. */
     public static final int REACH = 16;
+    /** The same for the gates, signs and shows of a park. */
+    public static final int PARK_REACH = 32;
 
     /** A place energy for a ride comes from. */
     public interface Inlet {
@@ -92,8 +94,13 @@ public final class RidePower {
 
     /** The ride with a station node nearest to {@code pos}, no more than {@link #REACH} blocks off; or null. */
     public static @Nullable Ride rideNear(ServerLevel level, BlockPos pos) {
+        return rideNear(level, pos, REACH);
+    }
+
+    /** The ride with a station node nearest to {@code pos}, no more than {@code reach} blocks off; or null. */
+    public static @Nullable Ride rideNear(ServerLevel level, BlockPos pos, int reach) {
         Ride best = null;
-        double nearest = REACH * REACH + 0.01;
+        double nearest = reach * reach + 0.01;
         for (Ride ride : RideStore.get(level).rides()) {
             for (TrackNode node : ride.nodes()) {
                 if (node.section() == Section.STATION) {

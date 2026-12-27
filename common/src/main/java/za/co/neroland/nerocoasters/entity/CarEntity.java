@@ -6,6 +6,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,14 +27,19 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.nerocoasters.registry.ModEntities;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Ride;
+import za.co.neroland.nerocoasters.ride.RideStore;
+import za.co.neroland.nerocoasters.server.MobRiders;
 import za.co.neroland.nerocoasters.server.RideRun;
 import za.co.neroland.nerocoasters.server.RideServer;
+import za.co.neroland.nerocoasters.server.Tickets;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
  * One car of a train. It never moves by itself: the server's {@link RideRun} and, on a client, the client's copy of the
- * ride put it on the track every tick. It is never saved, and it keeps nothing about who sits in it.
+ * ride put it on the track every tick. It keeps nothing about who sits in it, and it is saved only while a mob does, so
+ * the mob is never lost: a car that comes back from a save belongs to no train, sets everybody down and is gone.
  */
 public class CarEntity extends Entity {
 
@@ -45,6 +51,12 @@ public class CarEntity extends Entity {
             SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LOCKED =
             SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> ARMS =
+            SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
+
+    /** Riders this tall sit up; the others are on the seat with their feet. */
+    private static final double SITS_FROM = 1.3;
+    private static final double LIES_BELOW_HIP = 0.1;
 
     /** Puts a client's car where its train is. */
     public interface Driver {
@@ -60,6 +72,10 @@ public class CarEntity extends Entity {
     /** Who got off last, by entity number, and the seat they had. */
     private int left = -1;
     private int leftSeat;
+    /** Server only: whether a running train has it. */
+    private boolean coupled;
+    /** Where somebody got in last: a place to stand when its station is not there. */
+    private @Nullable Vec3 boarded;
 
     public CarEntity(EntityType<? extends CarEntity> type, Level level) {
         super(type, level);
@@ -71,6 +87,7 @@ public class CarEntity extends Entity {
         entityData.set(RIDE, ride);
         entityData.set(TRAIN, train);
         entityData.set(INDEX, index);
+        coupled = true;
     }
 
     /** Client only: who moves the cars there. */
@@ -101,6 +118,19 @@ public class CarEntity extends Entity {
         entityData.set(LOCKED, locked);
     }
 
+    /** The seats whose riders have their arms up, a bit for each. */
+    public int arms() {
+        return entityData.get(ARMS);
+    }
+
+    /** {@code rider} raises their arms or takes them down; nothing happens when they do not sit here. */
+    public void setArms(Entity rider, boolean up) {
+        int seat = getPassengers().indexOf(rider);
+        if (seat >= 0) {
+            entityData.set(ARMS, up ? arms() | 1 << seat : arms() & ~(1 << seat));
+        }
+    }
+
     /** The track it is on; null on a client that has not been told of the ride yet. */
     public @Nullable TrackPath track() {
         return places == null ? null : places.track();
@@ -123,6 +153,11 @@ public class CarEntity extends Entity {
 
     private int seats() {
         return places == null ? Family.MOST_SEATS : places.seats();
+    }
+
+    /** How many seats are free. */
+    public int free() {
+        return Math.max(0, seats() - getPassengers().size());
     }
 
     /** How far along the track it is. */
@@ -160,7 +195,7 @@ public class CarEntity extends Entity {
         super.tick();
         if (level().isClientSide()) {
             clientDriver.place(this);
-        } else if (RideServer.run((ServerLevel) level(), ride()) == null) {
+        } else if (!coupled || RideServer.run((ServerLevel) level(), ride()) == null) {
             ejectPassengers();
             discard();
         }
@@ -168,24 +203,37 @@ public class CarEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (player.isSecondaryUseActive() || locked() || getPassengers().size() >= seats() || player.isPassenger()) {
+        if (player.isSecondaryUseActive() || locked() || free() == 0 || player.isPassenger()) {
             return InteractionResult.PASS;
         }
-        if (!level().isClientSide() && !player.startRiding(this)) {
-            return InteractionResult.PASS;
+        if (player instanceof ServerPlayer guest && !MobRiders.lead(guest, this)) {
+            ServerLevel server = guest.level();
+            Ride ride = RideStore.get(server).ride(ride());
+            if (ride == null || Tickets.admit(guest, ride) && !player.startRiding(this)) {
+                return InteractionResult.PASS;
+            }
         }
         return InteractionResult.SUCCESS;
     }
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return passenger instanceof Player && getPassengers().size() < seats();
+        return (passenger instanceof Player || MobRiders.fits(passenger)) && free() > 0;
     }
 
     @Override
     protected void addPassenger(Entity passenger) {
         left = -1;
+        if (coupled) {
+            boarded = passenger.position();
+        }
         super.addPassenger(passenger);
+        if (!level().isClientSide()) {
+            // A player goes before the mobs, who move down a seat with their arms.
+            int seat = getPassengers().indexOf(passenger);
+            int before = (1 << seat) - 1;
+            entityData.set(ARMS, arms() & before | (arms() & ~before) << 1);
+        }
     }
 
     /** Minecraft takes a rider off before it asks where they go, so their seat is kept until then. */
@@ -193,6 +241,10 @@ public class CarEntity extends Entity {
     protected void removePassenger(Entity passenger) {
         int seat = seat(passenger);
         super.removePassenger(passenger);
+        if (!level().isClientSide()) {
+            int before = (1 << seat) - 1;
+            entityData.set(ARMS, arms() & before | arms() >> 1 & ~before);
+        }
         left = passenger.getId();
         leftSeat = seat;
     }
@@ -204,29 +256,47 @@ public class CarEntity extends Entity {
             return;
         }
         Vec hip = places.hip(at, seat(passenger));
-        move.accept(passenger, hip.x(), hip.y() - CarPlaces.HIP_ABOVE_FEET, hip.z());
+        boolean sits = passenger.getBbHeight() > SITS_FROM;
+        move.accept(passenger, hip.x(), hip.y() - (sits ? CarPlaces.HIP_ABOVE_FEET : LIES_BELOW_HIP), hip.z());
     }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        RideRun run = coupled && level() instanceof ServerLevel server ? RideServer.run(server, ride()) : null;
+        // A mob that cannot get off at a station goes back to where it came from, whatever happened to the ride.
+        if (boarded != null && (run == null || !(passenger instanceof Player) && !run.boarding(this))) {
+            return boarded;
+        }
         if (places == null) {
             return super.getDismountLocationForPassenger(passenger);
         }
-        double s = at;
-        if (level() instanceof ServerLevel server) {
-            RideRun run = RideServer.run(server, ride());
-            s = run == null ? at : run.exit(this);
-        }
+        double s = run == null ? at : run.exit(this);
         int seat = seat(passenger);
-        for (Vec exit : places.exits(s, seat)) {
-            Vec3 spot = standingSpot(passenger, BlockPos.containing(exit.x(), exit.y(), exit.z()));
-            if (spot != null) {
-                return spot;
-            }
+        Vec3 beside = beside(passenger, s, seat);
+        if (beside != null) {
+            return beside;
+        }
+        if (boarded != null && !(passenger instanceof Player)) {
+            return boarded;
         }
         Vec middle = places.position(s);
         double above = places.family().hangs() ? places.seat(seat).up() - CarPlaces.HIP_ABOVE_FEET : 1;
         return new Vec3(middle.x(), middle.y() + above, middle.z());
+    }
+
+    /** Where {@code mob} can stand to climb into the next free seat; null when there is no such place. */
+    public @Nullable Vec3 beside(LivingEntity mob) {
+        return places == null ? null : beside(mob, at, getPassengers().size());
+    }
+
+    private @Nullable Vec3 beside(LivingEntity who, double s, int seat) {
+        for (Vec exit : places.exits(s, seat)) {
+            Vec3 spot = standingSpot(who, BlockPos.containing(exit.x(), exit.y(), exit.z()));
+            if (spot != null) {
+                return spot;
+            }
+        }
+        return null;
     }
 
     /** Standing on the floor under {@code pos}, if there is one and the passenger fits there. */
@@ -240,9 +310,10 @@ public class CarEntity extends Entity {
         return level().noCollision(passenger, passenger.getDimensions(Pose.STANDING).makeBoundingBox(spot)) ? spot : null;
     }
 
+    /** Only for the mobs in it. Vanilla saves a car with a single player in it with that player. */
     @Override
     public boolean shouldBeSaved() {
-        return false;
+        return super.shouldBeSaved() && getPassengers().stream().anyMatch(rider -> !(rider instanceof Player));
     }
 
     @Override
@@ -261,6 +332,7 @@ public class CarEntity extends Entity {
         builder.define(TRAIN, 0);
         builder.define(INDEX, 0);
         builder.define(LOCKED, false);
+        builder.define(ARMS, 0);
     }
 
     @Override
@@ -271,18 +343,26 @@ public class CarEntity extends Entity {
     //? if >=1.21.6 {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
+        boarded = input.read("boarded", Vec3.CODEC).orElse(null);
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
+        output.storeNullable("boarded", Vec3.CODEC, boarded);
     }
     //?} else {
     /*@Override
     protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        boarded = tag.contains("boarded")
+                ? Vec3.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("boarded")).result().orElse(null) : null;
     }
 
     @Override
     protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        if (boarded != null) {
+            Vec3.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, boarded).result()
+                    .ifPresent(at -> tag.put("boarded", at));
+        }
     }
     *///?}
 }

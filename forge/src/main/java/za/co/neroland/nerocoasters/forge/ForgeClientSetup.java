@@ -22,6 +22,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import za.co.neroland.nerocoasters.client.CoasterClient;
 import za.co.neroland.nerocoasters.client.HologramRenderer;
+import za.co.neroland.nerocoasters.client.SignRenderer;
 import za.co.neroland.nerocoasters.registry.ModBlockEntities;
 
 /**
@@ -36,6 +37,7 @@ final class ForgeClientSetup {
 
     static void init(FMLJavaModLoadingContext context) {
         CoasterClient.init();
+        ForgeRiderSetup.init(context);
         //? if >=1.21.6 {
         FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(
                 event -> event.enqueueWork(ForgeClientSetup::register));
@@ -88,6 +90,8 @@ final class ForgeClientSetup {
         });
         registerClient(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
                 BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.RIDE_DESIGNER.get()), hologram());
+        registerClient(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.RIDE_SIGN.get()), sign());
         //?}
     }
 
@@ -110,6 +114,7 @@ final class ForgeClientSetup {
             }
         });
         event.registerBlockEntityRenderer(ModBlockEntities.RIDE_DESIGNER.get(), context -> new HologramRenderer());
+        event.registerBlockEntityRenderer(ModBlockEntities.RIDE_SIGN.get(), context -> new SignRenderer());
     }
     *///?}
 
@@ -118,6 +123,13 @@ final class ForgeClientSetup {
         net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
                 za.co.neroland.nerocoasters.block.RideDesignerBlockEntity, HologramRenderer.State> provider =
                 context -> new HologramRenderer();
+        return provider;
+    }
+
+    private static net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?> sign() {
+        net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
+                za.co.neroland.nerocoasters.block.RideSignBlockEntity, SignRenderer.State> provider =
+                context -> new SignRenderer();
         return provider;
     }
     //?}

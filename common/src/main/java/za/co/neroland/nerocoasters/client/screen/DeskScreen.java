@@ -4,12 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+//? if >=1.21.9 {
+import net.minecraft.client.input.KeyEvent;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 
 import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
+import za.co.neroland.nerocoasters.client.screen.DesignerLayout.Box;
 import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.menu.DeskTrains;
 import za.co.neroland.nerocoasters.menu.Names;
@@ -24,8 +31,8 @@ import za.co.neroland.nerocoasters.track.Section;
 /** A Control Desk: what the ride is doing and what it needs, its train, its power, and the buttons that run it. */
 public class DeskScreen extends PanelScreen<DeskMenu> {
 
-    private static final int WIDTH = 256;
-    private static final int HEIGHT = 236;
+    private static final int WIDTH = DeskLayout.WIDTH;
+    private static final int HEIGHT = DeskLayout.HEIGHT;
     private static final int INNER = WIDTH - 2 * PAD;
     private static final int GAP = 4;
     private static final int STATUS_Y = 20;
@@ -55,6 +62,8 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     private static final int PAINT_ROW = 9;
     private static final int SWATCH = 10;
     private static final int PAINT_X = WIDTH - PAD - Livery.PAINTS * SWATCH;
+    private static final String[] TABS = {"ride", "park"};
+    private static final int PARK = 1;
     private static final String[] FACTS = {"length", "seconds", "top_speed", "hardest"};
 
     private Flat.Push send;
@@ -70,13 +79,65 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     private Flat.Reading line;
     private Flat.Reading power;
     private final List<Flat.Push> paints = new ArrayList<>();
+    private final List<Flat.Push> tabs = new ArrayList<>();
+    /** What is on each page. */
+    private final List<List<Flat.Piece>> pages = List.of(new ArrayList<>(), new ArrayList<>());
+    private final ParkPage park;
+    private Flat.Reading rights;
+    private int tab;
 
     public DeskScreen(DeskMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, WIDTH, HEIGHT);
+        park = new ParkPage(this, menu);
+    }
+
+    int left() {
+        return leftPos;
+    }
+
+    int top() {
+        return topPos;
+    }
+
+    EditBox field(EditBox field) {
+        return addRenderableWidget(field);
+    }
+
+    Flat.Reading readingAt(Box at) {
+        return reading(at.x(), at.y(), at.w(), at.h());
+    }
+
+    /** A button that does more than press one of the menu's. */
+    Flat.Push own(Box at, Flat.Kind kind, Component label, Component hover, Runnable press) {
+        return addRenderableWidget(new Flat.Push(leftPos + at.x(), topPos + at.y(), at.w(), at.h(), kind, label, hover, () -> {
+            press.run();
+            refresh();
+        }));
     }
 
     @Override
     protected void build() {
+        tabs.clear();
+        for (int i = 0; i < TABS.length; i++) {
+            int page = i;
+            tabs.add(own(DeskLayout.tab(i), Flat.Kind.PLAIN, Component.translatable("nerocoasters.desk.tab." + TABS[i]),
+                    Component.translatable("nerocoasters.desk.tab." + TABS[i] + ".hover"), () -> tab = page));
+        }
+        rights = readingAt(DeskLayout.RIGHTS);
+        page(0, this::buildRide);
+        page(PARK, () -> park.build(font));
+    }
+
+    /** Everything {@code build} adds is on page {@code number}. */
+    private void page(int number, Runnable build) {
+        int before = children().size();
+        build.run();
+        pages.get(number).clear();
+        children().stream().skip(before).filter(Flat.Piece.class::isInstance).map(Flat.Piece.class::cast)
+                .forEach(pages.get(number)::add);
+    }
+
+    private void buildRide() {
         int half = (INNER - GAP) / 2;
         send = push(PAD, BUTTONS_Y, half, 18, Flat.Kind.MAIN, Component.translatable("nerocoasters.desk.send"),
                 Component.translatable("nerocoasters.desk.send.hover"), DeskMenu.BUTTON_SEND);
@@ -133,6 +194,15 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
 
     @Override
     protected void refresh() {
+        for (int i = 0; i < tabs.size(); i++) {
+            boolean here = i == tab;
+            tabs.get(i).show(true, here);
+            pages.get(i).forEach(piece -> piece.there(here));
+        }
+        rights.there(menu.is(DeskMenu.RIDE) && !menu.is(DeskMenu.EDITABLE));
+        rights.say(Component.translatable(menu.is(DeskMenu.RUNNABLE) ? "nerocoasters.desk.operator.hover"
+                : "nerocoasters.screen.read_only"));
+        park.refresh(tab == PARK);
         boolean halted = menu.is(DeskMenu.HALTED);
         send.show(menu.active(DeskMenu.BUTTON_SEND), false);
         stop.show(menu.active(DeskMenu.BUTTON_STOP), halted);
@@ -229,6 +299,10 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
 
     @Override
     protected void plates(GuiGraphicsExtractor graphics, int x, int y) {
+        if (tab == PARK) {
+            park.plates(graphics, x, y);
+            return;
+        }
         Flat.well(graphics, x + PAD, y + STATUS_Y, INNER, STATUS_H);
         graphics.fill(x + PAD, y + STATUS_Y, x + PAD + 4, y + STATUS_Y + STATUS_H, color());
         Flat.well(graphics, x + PAD, y + TRAIN_Y, TRAIN_W, TRAIN_H);
@@ -267,8 +341,13 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
     protected void paint(GuiGraphicsExtractor graphics) {
         boolean ride = menu.is(DeskMenu.RIDE);
         if (ride && !menu.is(DeskMenu.EDITABLE)) {
-            Flat.text(graphics, font, Component.translatable("nerocoasters.screen.read_only").getString(), WIDTH / 2 - 20, 9,
-                    WIDTH / 2 + 20 - PAD, Flat.SUBTLE, TextFit.SMALLEST, Flat.Align.RIGHT);
+            Box at = DeskLayout.RIGHTS;
+            Flat.caption(graphics, font, Component.translatable(menu.is(DeskMenu.RUNNABLE) ? "nerocoasters.desk.operator"
+                    : "nerocoasters.desk.look"), at.x(), at.y(), at.w(), Flat.Align.RIGHT);
+        }
+        if (tab == PARK) {
+            park.paint(graphics, font);
+            return;
         }
         String key = ride ? "nerocoasters.status." + status().id() : "nerocoasters.desk.no_ride";
         Flat.text(graphics, font, Component.translatable(key, RidePower.REACH).getString(), PAD + 9, STATUS_Y + 4, INNER - 14,
@@ -303,6 +382,35 @@ public class DeskScreen extends PanelScreen<DeskMenu> {
                     Flat.Align.LEFT);
         }
     }
+
+    @Override
+    //? if >=1.21.9 {
+    public boolean keyPressed(KeyEvent event) {
+        EditBox field = park.typing();
+        if (field == null || event.key() == InputConstants.KEY_ESCAPE || event.key() == InputConstants.KEY_TAB) {
+            return super.keyPressed(event);
+        }
+        if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
+            park.rename();
+            return true;
+        }
+        field.keyPressed(event);
+        return true;
+    }
+    //?} else {
+    /*public boolean keyPressed(int key, int scan, int modifiers) {
+        EditBox field = park.typing();
+        if (field == null || key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_TAB) {
+            return super.keyPressed(key, scan, modifiers);
+        }
+        if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
+            park.rename();
+            return true;
+        }
+        field.keyPressed(key, scan, modifiers);
+        return true;
+    }
+    *///?}
 
     private void facts(GuiGraphicsExtractor graphics) {
         boolean tested = menu.is(DeskMenu.TESTED);

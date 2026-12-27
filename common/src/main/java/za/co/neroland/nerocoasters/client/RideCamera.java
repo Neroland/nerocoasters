@@ -2,6 +2,7 @@ package za.co.neroland.nerocoasters.client;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -47,8 +48,11 @@ public final class RideCamera {
     public record View(Vec3 eye, Quaternionf turn, RideView.Angles angles) {
     }
 
-    /** How a rider is drawn: moved from their own position by this much, turned with the car, head turned in it. */
-    public record Pose(double x, double y, double z, Quaternionf turn, float head) {
+    /**
+     * How a rider is drawn: moved from their own position by this much, turned with the car, head turned in it, and whether
+     * their arms are up.
+     */
+    public record Pose(double x, double y, double z, Quaternionf turn, float head, boolean arms) {
     }
 
     /** Carries a rider's pose from the entity to its drawing. */
@@ -89,7 +93,16 @@ public final class RideCamera {
         }
         Vec up = places.up(s);
         Vec eye = places.hip(s, seat).plus(up.times(entity.getEyeHeight() - CarPlaces.HIP_ABOVE_FEET));
-        return view(vec3(eye), RideView.look(RideView.frame(places.facing(s, seat), up), yaw, pitch));
+        if (RideSettings.on(RideSettings.Option.LEVEL_HORIZON)) {
+            return view(vec3(eye), RideView.upright((float) places.heading(s, seat) + yaw, places.facing(s, seat), pitch));
+        }
+        return view(vec3(eye), RideView.look(frame(places.facing(s, seat), up), yaw, pitch));
+    }
+
+    /** The frame a view turns with, as this player likes it. */
+    private static Quaternionf frame(Vec along, Vec up) {
+        Quaternionf frame = RideView.frame(along, up);
+        return RideSettings.on(RideSettings.Option.SOFT_ROLL) ? RideView.softer(frame) : frame;
     }
 
     private static View view(Vec3 eye, Quaternionf turn) {
@@ -115,8 +128,14 @@ public final class RideCamera {
         }
         ChaseCamera.Shot shot = ChaseCamera.of(places, cars, index, seat, Mth.wrapDegrees(mirrored ? yaw + 180 : yaw),
                 mirrored ? -pitch : pitch);
-        Quaternionf turn = RideView.look(RideView.frame(shot.along(), shot.up()), (float) shot.yaw(), (float) shot.pitch());
         Vec3 from = beforeWalls(rider, vec3(shot.eyes()), vec3(shot.from()));
+        if (RideSettings.on(RideSettings.Option.LEVEL_HORIZON)) {
+            float to = (float) places.heading(car.at(partial), seat) + (mirrored ? yaw + 180 : yaw);
+            Quaternionf upright = RideView.level(to, mirrored ? -pitch : pitch);
+            Vector3f way = upright.transform(new Vector3f(0, 0, (float) ChaseCamera.DISTANCE));
+            return view(beforeWalls(rider, from, from.add(way.x, way.y, way.z)), upright);
+        }
+        Quaternionf turn = RideView.look(frame(shot.along(), shot.up()), (float) shot.yaw(), (float) shot.pitch());
         return view(beforeWalls(rider, from, vec3(shot.at())), turn);
     }
 
@@ -154,8 +173,19 @@ public final class RideCamera {
         Vec3 at = entity.getPosition(partial);
         float head = (float) (entity.getViewYRot(partial) - places.heading(s, seat));
         return new Pose(hip.x() - at.x, hip.y() - at.y, hip.z() - at.z,
-                RideView.frame(places.facing(s, seat), places.up(s)), neck(Mth.wrapDegrees(head)));
+                RideView.frame(places.facing(s, seat), places.up(s)), neck(Mth.wrapDegrees(head)),
+                (car.arms() >> seat & 1) != 0);
     }
+
+    //? if <1.21.2 {
+    /*// Whether to draw this rider with their arms up: not the hand the local player sees in front of them.
+    public static boolean armsUp(LivingEntity entity) {
+        CarEntity car = car(entity);
+        Minecraft minecraft = Minecraft.getInstance();
+        return car != null && (car.arms() >> car.seat(entity) & 1) != 0
+                && (entity != minecraft.player || !minecraft.options.getCameraType().isFirstPerson());
+    }
+    *///?}
 
     /** The player as a doll in their own inventory, which is drawn exactly at a tick and must stand upright. */
     private static boolean doll(LivingEntity entity, float partial) {

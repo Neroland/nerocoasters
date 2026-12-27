@@ -23,13 +23,19 @@ import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.design.Elements;
 import za.co.neroland.nerocoasters.design.Part;
+import za.co.neroland.nerocoasters.design.PlanCode;
+import za.co.neroland.nerocoasters.design.PlanMoves;
 import za.co.neroland.nerocoasters.design.PlanReport;
 import za.co.neroland.nerocoasters.design.PlanReport.Found;
 import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.design.Problem;
 import za.co.neroland.nerocoasters.design.RidePlan;
+import za.co.neroland.nerocoasters.item.BlueprintItem;
+import za.co.neroland.nerocoasters.network.CoasterNetwork;
+import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
+import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.registry.ModMenus;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
@@ -59,14 +65,25 @@ public class DesignerMenu extends AbstractContainerMenu {
     public static final int INVENTORY_X = 212;
     public static final int INVENTORY_Y = 154;
     public static final int HOTBAR_Y = INVENTORY_Y + 58;
+    public static final int BLUEPRINT_X = STOCK_X + 1;
+    public static final int BLUEPRINT_Y = 25;
     private static final int CELL = 18;
     private static final int SLOTS = RideDesignerBlockEntity.SLOTS;
+    private static final int INVENTORY_END = SLOTS + 36;
+    /** The place of the blueprint among the slots. */
+    public static final int BLUEPRINT = INVENTORY_END;
     private static final int STATION_LENGTH = 9;
     private static final int STATION_CARS = 2;
     private static final Vec[] MOVES = {new Vec(1, 0, 0), new Vec(-1, 0, 0), new Vec(0, 1, 0), new Vec(0, -1, 0),
             new Vec(0, 0, 1), new Vec(0, 0, -1)};
 
     private final Container stock;
+    /** Only of this open screen: the player gets it back when they close it. */
+    private final Container paper = new SimpleContainer(1);
+    /** Whether the client's screen shows the blueprint's slot. The server takes it as shown. */
+    private boolean paperShown = true;
+    /** Client only: the share code that came, until the screen takes it. */
+    private @Nullable String code;
     private final ContainerData data;
     private final ClickLimit clicks = new ClickLimit();
 
@@ -108,7 +125,45 @@ public class DesignerMenu extends AbstractContainerMenu {
         for (int column = 0; column < 9; column++) {
             addSlot(new Slot(inventory, column, INVENTORY_X + column * CELL, HOTBAR_Y, Slot.Section.HOTBAR));
         }
+        addSlot(new Slot(paper, 0, BLUEPRINT_X, BLUEPRINT_Y, Slot.Section.CONTAINER) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(ModItems.RIDE_BLUEPRINT.get());
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+
+            @Override
+            public boolean isActive() {
+                return paperShown;
+            }
+        });
         addDataSlots(this.data);
+    }
+
+    /** Client only: whether the page with the blueprint's slot is open. */
+    public void showBlueprint(boolean shown) {
+        paperShown = shown;
+    }
+
+    /** Client only: the share code the player asked for. */
+    public void told(String said) {
+        code = said;
+    }
+
+    /** Client only: the share code that came since the last time, or null. */
+    public @Nullable String takeCode() {
+        String said = code;
+        code = null;
+        return said;
+    }
+
+    /** The blueprint in the slot, or an empty stack. */
+    public ItemStack blueprint() {
+        return paper.getItem(0);
     }
 
     // ---- what the screen shows --------------------------------------------------------------------------------
@@ -211,6 +266,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         }
         adjusted(out, plan, report == null ? null : report.path());
         out[DesignerData.FLAGS] = flag(TrackWork.mayEdit(player, ride), DesignerData.FLAG_EDITABLE)
+                | flag(TrackWork.mayRun(player, ride), DesignerData.FLAG_RUNNABLE)
                 | flag(ride.works().plan() != null, DesignerData.FLAG_PLAN)
                 | flag(plan.closed(), DesignerData.FLAG_CLOSED)
                 | flag(plan.supports(), DesignerData.FLAG_SUPPORTS)
@@ -340,6 +396,14 @@ public class DesignerMenu extends AbstractContainerMenu {
         if (id >= DesignerData.BUTTON_PRESET && id < DesignerData.BUTTON_PRESET + Presets.IDS.size()) {
             return begin(level, sp, id - DesignerData.BUTTON_PRESET);
         }
+        if (id == DesignerData.BUTTON_LOAD) {
+            PlanCode.Shared shared = BlueprintItem.read(blueprint());
+            if (shared == null) {
+                PlanWork.say(sp, "empty_blueprint");
+                return false;
+            }
+            return bring(level, sp, shared);
+        }
         Livery look = pressed(livery, id);
         if (ride == null && look != null) {
             livery = look;
@@ -349,7 +413,7 @@ public class DesignerMenu extends AbstractContainerMenu {
             PlanWork.say(sp, "no_ride");
             return false;
         }
-        if (!TrackWork.mayEdit(sp, ride)) {
+        if (!(id == DesignerData.BUTTON_REPAIRS ? TrackWork.mayRun(sp, ride) : TrackWork.mayEdit(sp, ride))) {
             TrackWork.say(sp, "not_yours");
             return false;
         }
@@ -408,10 +472,22 @@ public class DesignerMenu extends AbstractContainerMenu {
             case DesignerData.BUTTON_FIT -> resize(Elements.fitting(part, report == null ? 0 : report.endSpeed(), 1,
                     livery.family(), plan.cars()));
             case DesignerData.BUTTON_TAKE_CART -> run.build().takeCart(sp);
+            case DesignerData.BUTTON_SAVE -> save(sp, ride, plan);
+            case DesignerData.BUTTON_COPY -> {
+                String code = PlanCode.write(ride.name(), plan);
+                if (code == null) {
+                    PlanWork.say(sp, "too_big");
+                    yield false;
+                }
+                yield CoasterNetwork.send(sp, new RidePayloads.PlanText(code));
+            }
+            case DesignerData.BUTTON_TURN_LEFT -> work.edit(PlanMoves.turned(plan, -1), sp);
+            case DesignerData.BUTTON_TURN_RIGHT -> work.edit(PlanMoves.turned(plan, 1), sp);
             case DesignerData.BUTTON_NODE_BEFORE -> pick(node - 1, plan);
             case DesignerData.BUTTON_NODE_AFTER -> pick(node + 1, plan);
             default -> {
-                RidePlan next = adjust(plan, id, report == null || work.working() ? null : report.path());
+                Vec by = shift(id);
+                RidePlan next = by != null ? PlanMoves.shifted(plan, by) : adjust(plan, id, report == null || work.working() ? null : report.path());
                 yield next != null && work.edit(next, sp);
             }
         };
@@ -454,6 +530,81 @@ public class DesignerMenu extends AbstractContainerMenu {
         });
         return true;
     }
+
+    /** How far button {@code id} moves the whole ride; null for any other button. */
+    static @Nullable Vec shift(int id) {
+        int at = id - DesignerData.BUTTON_SHIFT;
+        return at < 0 || at >= 2 * MOVES.length ? null
+                : MOVES[at % MOVES.length].times(at < MOVES.length ? 1 : DesignerData.FAR);
+    }
+
+    // ---- blueprints and codes ---------------------------------------------------------------------------------
+
+    private boolean save(ServerPlayer player, Ride ride, RidePlan plan) {
+        if (!blueprint().is(ModItems.RIDE_BLUEPRINT.get())) {
+            PlanWork.say(player, "no_blueprint");
+            return false;
+        }
+        ItemStack drawn = BlueprintItem.withPlan(blueprint(), ride.name(), plan);
+        if (drawn == null) {
+            PlanWork.say(player, "too_big");
+            return false;
+        }
+        paper.setItem(0, drawn);
+        PlanWork.say(player, "saved");
+        return true;
+    }
+
+    /** {@code sender} pasted a share code at the Ride Designer they have open. */
+    public static void pasted(RidePayloads.PlanCode sent, ServerPlayer sender) {
+        if (!(sender.containerMenu instanceof DesignerMenu menu) || menu.containerId != sent.menu()
+                || menu.pos() == null || !menu.stillValid(sender) || !menu.clicks.allows(System.nanoTime())) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) sender.level();
+        Ride ride = menu.ride(level);
+        if (ride != null && !TrackWork.mayEdit(sender, ride)) {
+            TrackWork.say(sender, "not_yours");
+            return;
+        }
+        PlanCode.Shared shared = PlanCode.read(sent.code());
+        if (shared == null) {
+            PlanWork.say(sender, "bad_code");
+            return;
+        }
+        menu.bring(level, sender, shared);
+    }
+
+    /** Puts a plan from elsewhere in front of the designer, as one step to undo. A ride without a name takes its name. */
+    private boolean bring(ServerLevel level, ServerPlayer player, PlanCode.Shared shared) {
+        RidePlan plan = shared.plan();
+        if (plan.nodes().isEmpty()) {
+            return false;
+        }
+        BlockPos pos = pos();
+        BlockState state = level.getBlockState(pos);
+        Vec at = PlanWork.stationAt(state, pos, STATION_LENGTH)
+                .plus(new Vec(0, Elements.lift(plan.livery().family()), 0));
+        if (!PlanWork.start(level, pos, PlanMoves.placed(plan, at, PlanWork.stationYaw(state)), player)) {
+            return false;
+        }
+        node = 0;
+        Ride ride = ride(level);
+        if (ride != null && ride.name().isEmpty() && !shared.name().isEmpty()) {
+            RideStore.get(level).setName(ride, shared.name());
+        }
+        return true;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (player instanceof ServerPlayer) {
+            clearContainer(player, paper);
+        }
+    }
+
+    // ---- changing one node ------------------------------------------------------------------------------------
 
     /** {@code plan} with the picked node changed; null for a button that changes nothing. */
     private @Nullable RidePlan adjust(RidePlan plan, int id, @Nullable TrackPath path) {
@@ -533,7 +684,8 @@ public class DesignerMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
-        boolean moved = index < SLOTS ? moveItemStackTo(stack, SLOTS, slots.size(), true)
+        boolean moved = index < SLOTS || index == BLUEPRINT ? moveItemStackTo(stack, SLOTS, INVENTORY_END, true)
+                : stack.is(ModItems.RIDE_BLUEPRINT.get()) ? moveItemStackTo(stack, BLUEPRINT, BLUEPRINT + 1, false)
                 : slots.get(0).mayPlace(stack) && moveItemStackTo(stack, 0, SLOTS, false);
         if (!moved) {
             return ItemStack.EMPTY;

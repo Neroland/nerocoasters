@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "nerocoasters_gametest:effects_follow_their_signal",
+  "environment": "minecraft:default",
+  "structure": "nerocoasters_gametest:ride_field",
+  "max_ticks": 4000
+}

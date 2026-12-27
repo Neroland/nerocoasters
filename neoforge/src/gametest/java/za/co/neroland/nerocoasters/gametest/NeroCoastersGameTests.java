@@ -39,6 +39,10 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("a_turntable_stops_and_goes_on", () -> TrainTests::aTurntableStopsAndGoesOn);
         FUNCTIONS.register("a_launch_waits_for_power", () -> TrainTests::aLaunchWaitsForPower);
         FUNCTIONS.register("a_train_is_stored_and_comes_back", () -> TrainTests::aTrainIsStoredAndComesBack);
+        FUNCTIONS.register("tickets_and_gates", () -> ParkTests::ticketsAndGates);
+        FUNCTIONS.register("sensor_camera_and_sign", () -> ParkTests::sensorCameraAndSign);
+        FUNCTIONS.register("animals_ride", () -> ParkTests::animalsRide);
+        FUNCTIONS.register("effects_follow_their_signal", () -> ParkTests::effectsFollowTheirSignal);
     }
 
     public NeroCoastersGameTests(IEventBus modEventBus) {

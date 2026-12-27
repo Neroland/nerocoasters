@@ -194,16 +194,22 @@ final class BuiltRide {
 
     /** The player takes a seat in the front car. */
     void board() {
-        frontCar().interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        car().interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
         check(player.getVehicle() instanceof CarEntity, "the car takes no rider");
     }
 
     /** Where the front car is, seen from the gallery origin. */
     Vec3 front() {
-        return frontCar().position().subtract(Vec3.atLowerCornerOf(origin));
+        return car().position().subtract(Vec3.atLowerCornerOf(origin));
     }
 
-    private CarEntity frontCar() {
+    /** {@code guest} clicks a block with an empty hand. */
+    void use(ServerPlayer guest, BlockPos pos) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false);
+        guest.gameMode.useItemOn(guest, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+    }
+
+    CarEntity car() {
         AABB field = new AABB(origin).inflate(90, 40, 60);
         List<CarEntity> cars = level.getEntitiesOfClass(CarEntity.class, field,
                 car -> car.ride() == ride().id() && car.index() == 0);

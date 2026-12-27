@@ -93,6 +93,8 @@ public final class DesignerData {
     public static final int FLAG_WORKING = 2048;
     /** The ride was tested and a train comes round. */
     public static final int FLAG_RIDEABLE = 4096;
+    /** The viewer may run this ride, which lets them start repairs. */
+    public static final int FLAG_RUNNABLE = 8192;
 
     public static final int BUTTON_ADD = 0;
     public static final int BUTTON_UNDO = 1;
@@ -134,12 +136,24 @@ public final class DesignerData {
     public static final int BUTTON_NODE_DELETE = 83;
     /** Six buttons: east, west, up, down, south, north; one block each. */
     public static final int BUTTON_MOVE = 84;
+    /** Writes the plan on the blueprint in the slot, and puts the plan of that blueprint in. */
+    public static final int BUTTON_SAVE = 90;
+    public static final int BUTTON_LOAD = 91;
+    /** Asks for the plan's share code. */
+    public static final int BUTTON_COPY = 92;
+    /** Turn the whole ride a quarter about the start of its station. */
+    public static final int BUTTON_TURN_LEFT = 93;
+    public static final int BUTTON_TURN_RIGHT = 94;
     /** From here, {@link NodeMenu}'s own buttons for the node being adjusted. */
     public static final int BUTTON_NODE = 100;
     /** From here, one button for each {@link za.co.neroland.nerocoasters.ride.Family}. */
     public static final int BUTTON_FAMILY = 150;
     /** From here, every paint for the track, then for the supports, then for the cars. */
     public static final int BUTTON_PAINT = 160;
+    /** The whole ride one block east, west, up, down, south, north, then as many buttons for {@link #FAR} blocks. */
+    public static final int BUTTON_SHIFT = 211;
+    public static final int BUTTON_SHIFT_FAR = 217;
+    public static final int FAR = 10;
     /** Older Minecraft sends a button as one byte, so none is above this. */
     public static final int LAST_BUTTON = 255;
 

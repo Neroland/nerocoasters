@@ -9,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,13 +35,23 @@ class AssetsTest {
     /** Every block id. */
     private static final List<String> BLOCKS =
             List.of("track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
-                    "steel_support", "timber_support");
+                    "steel_support", "timber_support", "entrance_gate", "exit_gate", "queue_fence", "ride_sign",
+                    "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light",
+                    "ride_speaker");
+
+    /** What stands up, lies on its back or hangs: anything bolted to a block from any side. */
+    private static final List<String> EFFECTS = List.of("fog_jet", "flame_jet", "confetti_cannon", "show_light", "ride_speaker");
+
+    /** Never crafted: it only ever comes out of a Photo Booth. */
+    private static final String PHOTO = "ride_photo";
 
     /** Every item id: the items of the blocks that have one, then the plain items. */
     private static final List<String> ITEMS = List.of("track_node", "power_inlet", "ride_generator", "control_desk",
             "ride_designer", "steel_support", "timber_support", "track_wrench", "timber_track", "steel_track",
             "alloy_track", "starsteel_track", "mine_train_car", "timber_car", "steel_car", "spinner_car", "inverted_car",
-            "wing_car", "single_rail_car", "mag_car", "builder_cart");
+            "wing_car", "single_rail_car", "mag_car", "builder_cart", "entrance_gate", "exit_gate",
+            "queue_fence", "ride_sign", "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet",
+            "confetti_cannon", "show_light", "ride_speaker", "ride_blueprint", PHOTO);
 
     private static final Path ASSETS = Resources.assets();
     private static final Path MAIN = ASSETS.getParent().getParent();
@@ -51,24 +62,64 @@ class AssetsTest {
         Set<String> states = names(ASSETS.resolve("blockstates"));
         assertEquals(new HashSet<>(BLOCKS), states, "one blockstate file for each block");
         for (String block : BLOCKS) {
-            JsonObject variants =
-                    Resources.object(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonObject("variants");
-            assertFalse(variants.entrySet().isEmpty(), block + " has no variants");
-            for (Map.Entry<String, JsonElement> variant : variants.entrySet()) {
-                checkModel(variant.getValue().getAsJsonObject().get("model").getAsString(), true);
+            JsonObject file = Resources.object(ASSETS.resolve("blockstates/" + block + ".json"));
+            List<JsonElement> shown = new ArrayList<>();
+            if (file.has("multipart")) {
+                file.getAsJsonArray("multipart").forEach(part -> shown.add(part.getAsJsonObject().get("apply")));
+            } else {
+                file.getAsJsonObject("variants").entrySet().forEach(variant -> shown.add(variant.getValue()));
             }
+            assertFalse(shown.isEmpty(), block + " shows nothing");
+            shown.forEach(model -> checkModel(model.getAsJsonObject().get("model").getAsString(), true));
         }
     }
 
     @Test
     void machinesTurnToAllFourSides() {
-        for (String block : List.of("power_inlet", "ride_generator", "control_desk")) {
+        for (String block : List.of("power_inlet", "ride_generator", "control_desk", "entrance_gate", "exit_gate",
+                "track_sensor", "ride_camera")) {
             JsonObject variants =
                     Resources.object(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonObject("variants");
             assertEquals(8, variants.size(), block + ": four sides, on and off");
             for (String facing : List.of("north", "east", "south", "west")) {
                 long count = variants.keySet().stream().filter(k -> k.startsWith("facing=" + facing + ",")).count();
                 assertEquals(2, count, block + " facing " + facing);
+            }
+        }
+    }
+
+    @Test
+    void effectsPointAllSixWaysAndChangeWithTheirSignal() {
+        for (String block : EFFECTS) {
+            JsonObject variants =
+                    Resources.object(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonObject("variants");
+            assertEquals(block.equals("show_light") ? 6 * 2 * 16 : 6 * 2, variants.size(), block);
+            for (String facing : List.of("up", "down", "north", "east", "south", "west")) {
+                assertTrue(variants.keySet().stream().anyMatch(k -> k.contains("facing=" + facing + ",powered=true")),
+                        block + " facing " + facing);
+            }
+        }
+    }
+
+    @Test
+    void queuePostsJoinUp() {
+        for (String kind : List.of("block", "item")) {
+            assertTrue(values(MAIN.resolve("data/minecraft/tags/" + kind + "/fences.json")).contains(NS + ":queue_fence"));
+        }
+    }
+
+    @Test
+    void whatRidesAlongIsSmall() {
+        for (String tag : List.of("guests", "passengers")) {
+            JsonArray mobs = Resources.object(Resources.data().resolve("tags/entity_type/" + tag + ".json"))
+                    .getAsJsonArray("values");
+            assertFalse(mobs.isEmpty(), tag);
+            for (JsonElement mob : mobs) {
+                String id = mob.isJsonObject() ? mob.getAsJsonObject().get("id").getAsString() : mob.getAsString();
+                boolean everywhere = id.startsWith("minecraft:") && !id.equals("minecraft:armadillo");
+                assertEquals(everywhere, !mob.isJsonObject(), id + " has to be optional where it may be missing");
+                assertFalse(List.of("minecraft:horse", "minecraft:iron_golem", "minecraft:warden", "minecraft:wither",
+                        "minecraft:ravager", "minecraft:camel").contains(id), id + " does not fit in a car");
             }
         }
     }
@@ -147,13 +198,14 @@ class AssetsTest {
     @Test
     void everyItemHasARecipeAndItsUnlock() {
         Path recipes = Resources.data().resolve("recipe");
-        assertEquals(new HashSet<>(ITEMS), names(recipes), "one recipe for each item");
+        List<String> crafted = ITEMS.stream().filter(item -> !item.equals(PHOTO)).toList();
+        assertEquals(new HashSet<>(crafted), names(recipes), "one recipe for each item but the photo");
         Set<String> unlocked = new HashSet<>();
         for (Path file : Resources.jsonFiles(Resources.data().resolve("advancement/recipes"))) {
             JsonArray rewards = Resources.object(file).getAsJsonObject("rewards").getAsJsonArray("recipes");
             rewards.forEach(r -> unlocked.add(r.getAsString()));
         }
-        for (String item : ITEMS) {
+        for (String item : crafted) {
             JsonObject recipe = Resources.object(recipes.resolve(item + ".json"));
             assertEquals(NS + ":" + item, recipe.getAsJsonObject("result").get("id").getAsString());
             Set<Character> used = new HashSet<>();
@@ -192,9 +244,11 @@ class AssetsTest {
     }
 
     @Test
-    void theFirstFamiliesTakeVanillaMaterials() {
+    void theFirstFamiliesAndTheParkTakeVanillaMaterials() {
         for (String item : List.of("steel_track", "timber_track", "steel_support", "timber_support", "steel_car",
-                "mine_train_car", "timber_car", "spinner_car")) {
+                "mine_train_car", "timber_car", "spinner_car", "entrance_gate", "exit_gate", "queue_fence", "ride_sign",
+                "track_sensor", "ride_camera", "photo_booth", "fog_jet", "flame_jet", "confetti_cannon", "show_light",
+                "ride_speaker", "ride_blueprint")) {
             JsonObject key = Resources.object(Resources.data().resolve("recipe/" + item + ".json")).getAsJsonObject("key");
             key.entrySet().forEach(e -> assertTrue(e.getValue().getAsString().replace("#", "").startsWith("minecraft:"),
                     item + " needs " + e.getValue()));
@@ -205,7 +259,9 @@ class AssetsTest {
     void everySoundIsVanillasAndHasASubtitle() {
         JsonObject sounds = Resources.object(ASSETS.resolve("sounds.json"));
         for (String id : List.of("rolling_steel", "rolling_wood", "rolling_mag", "lift_chain", "brake_hiss", "ride_wind",
-                "launch_whoosh", "cable_hum", "booster_wheels", "block_clunk", "track_drops", "track_motor")) {
+                "launch_whoosh", "cable_hum", "booster_wheels", "block_clunk", "track_drops", "track_motor", "gate_open",
+                "camera_flash", "confetti", "fog", "flame", "tune_0", "tune_1", "tune_2", "tune_3", "tune_4", "tune_5",
+                "tune_6", "tune_7")) {
             JsonObject sound = sounds.getAsJsonObject(id);
             assertNotNull(sound, id);
             assertTrue(Resources.lang().has(sound.get("subtitle").getAsString()), id + " has no subtitle");

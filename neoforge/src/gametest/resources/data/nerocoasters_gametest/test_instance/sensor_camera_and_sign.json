@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "nerocoasters_gametest:sensor_camera_and_sign",
+  "environment": "minecraft:default",
+  "structure": "nerocoasters_gametest:ride_field",
+  "max_ticks": 4000
+}

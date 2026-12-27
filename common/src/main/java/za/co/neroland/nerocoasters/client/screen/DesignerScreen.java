@@ -18,6 +18,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 //?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 
 import za.co.neroland.nerocoasters.client.ClientRides;
 import za.co.neroland.nerocoasters.client.mesh.RideLines;
@@ -25,13 +26,17 @@ import za.co.neroland.nerocoasters.client.mesh.SeatColour;
 import za.co.neroland.nerocoasters.client.screen.DesignerLayout.Box;
 import za.co.neroland.nerocoasters.design.Elements;
 import za.co.neroland.nerocoasters.design.Part;
+import za.co.neroland.nerocoasters.design.PlanCode;
 import za.co.neroland.nerocoasters.design.Presets;
 import za.co.neroland.nerocoasters.design.Problem;
+import za.co.neroland.nerocoasters.item.BlueprintItem;
 import za.co.neroland.nerocoasters.menu.DesignerData;
 import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.Halves;
 import za.co.neroland.nerocoasters.menu.Names;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
+import za.co.neroland.nerocoasters.network.CoasterNetwork;
+import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
@@ -41,7 +46,7 @@ import za.co.neroland.nerocoasters.track.Section;
 public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
     private static final String KEY = "nerocoasters.plan.";
-    private static final String[] TABS = {"build", "node", "ride", "look"};
+    private static final String[] TABS = {"build", "node", "ride", "look", "share"};
     private static final String[] MOVES = {"east", "west", "up", "down", "south", "north"};
     private static final String[] TURNS = {"yaw", "pitch", "lean"};
     private static final int[] TURN_FIRST = {NodeMenu.BUTTON_YAW, NodeMenu.BUTTON_PITCH, NodeMenu.BUTTON_LEAN};
@@ -53,6 +58,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     /** The most pixels of the picture to one of the screen's; more costs time and shows no more. */
     private static final int FINEST = 4;
     private static final int BLINK_MS = 400;
+    private static final int NOTE_MS = 4000;
+    private static final int SHARE = 4;
     /** Tenths of a rider's weight at the ends of the key to the colours. */
     private static final int LIGHTEST = -10;
     private static final int HEAVIEST = 60;
@@ -94,6 +101,17 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     private Flat.Push takeCart;
     private Flat.Push finishNow;
     private Flat.Push readyMade;
+    private Flat.Push save;
+    private Flat.Push load;
+    private Flat.Push copy;
+    private Flat.Push paste;
+    private final List<Flat.Push> shifts = new ArrayList<>();
+    /** A blueprint was in the slot when it was last looked at. */
+    private boolean drawn;
+    /** What came of the last copy or paste, shown for a moment. */
+    private @Nullable Component note;
+    private boolean noteBad;
+    private long noteUntil;
     private int tab;
     /** The ready-made rides are shown in place of the plan. */
     private boolean choosing;
@@ -137,7 +155,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     @Override
     protected void build() {
         for (List<?> list : List.of(tabs, tabButtons, actions, starts, parts, sizes, nodeButtons, turns, settings,
-                families, paints, bills, sections, trainBills)) {
+                families, paints, bills, sections, trainBills, shifts)) {
             list.clear();
         }
         for (int i = 0; i < TABS.length; i++) {
@@ -152,6 +170,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         buildNode();
         buildRide();
         buildLook();
+        buildShare();
         for (int i = 0; i < BILL.length; i++) {
             bills.add(reading(DesignerLayout.bill(i)));
         }
@@ -308,6 +327,49 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         }
     }
 
+    private void buildShare() {
+        save = on(SHARE, push(DesignerLayout.SAVE, "save", DesignerData.BUTTON_SAVE));
+        load = on(SHARE, push(DesignerLayout.LOAD, "load", DesignerData.BUTTON_LOAD));
+        copy = on(SHARE, push(DesignerLayout.COPY, "copy", DesignerData.BUTTON_COPY));
+        paste = on(SHARE, own(DesignerLayout.PASTE, say("paste"), hover("paste"), this::paste));
+        for (int i = 0; i < MOVES.length; i++) {
+            int way = i;
+            shifts.add(on(SHARE, own(DesignerLayout.shift(i), say("move." + MOVES[i]), say("shift"),
+                    () -> press((shift() ? DesignerData.BUTTON_SHIFT_FAR : DesignerData.BUTTON_SHIFT) + way))));
+        }
+        shifts.add(on(SHARE, push(DesignerLayout.TURN_LEFT, "turn_left", DesignerData.BUTTON_TURN_LEFT)));
+        shifts.add(on(SHARE, push(DesignerLayout.TURN_RIGHT, "turn_right", DesignerData.BUTTON_TURN_RIGHT)));
+    }
+
+    private void note(boolean bad, String key) {
+        note = say(key);
+        noteBad = bad;
+        noteUntil = System.currentTimeMillis() + NOTE_MS;
+    }
+
+    private boolean noted() {
+        return note != null && System.currentTimeMillis() < noteUntil;
+    }
+
+    /** Puts the share code the player asked for in their clipboard once it is there. */
+    private void copied() {
+        String code = menu.takeCode();
+        if (code != null) {
+            Minecraft.getInstance().keyboardHandler.setClipboard(code);
+            note(false, "copied");
+        }
+    }
+
+    private void paste() {
+        String code = PlanCode.tidy(Minecraft.getInstance().keyboardHandler.getClipboard());
+        if (PlanCode.read(code) == null) {
+            note(true, "no_code");
+            return;
+        }
+        CoasterNetwork.sendToServer(new RidePayloads.PlanCode(menu.containerId, code));
+        note(false, "pasted");
+    }
+
     private Family family() {
         return Family.byNumber(menu.value(DesignerData.FAMILY));
     }
@@ -356,6 +418,16 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             tabs.get(i).forEach(widget -> widget.there(here));
             tabButtons.get(i).show(true, here);
         }
+        copied();
+        // A blueprint also comes in with a shift-click, while its slot is not shown.
+        boolean paper = !menu.blueprint().isEmpty();
+        if (paper && !drawn && tab != SHARE) {
+            drawn = true;
+            turnTo(SHARE);
+            return;
+        }
+        drawn = paper;
+        menu.showBlueprint(tab == SHARE);
         choosing &= tab == 2 && works;
         picking &= tab == 1 && any;
         for (int i = 0; i < sections.size(); i++) {
@@ -375,7 +447,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         actions.get(5).show(any && flag(DesignerData.FLAG_PLAN) && !problem().stopsBuilding(), false);
         stop.there(building);
         stop.show(works, false);
-        repairs.show(works, flag(DesignerData.FLAG_REPAIRS));
+        repairs.show(works || flag(DesignerData.FLAG_RUNNABLE), flag(DesignerData.FLAG_REPAIRS));
         takeCart.show(works && flag(DesignerData.FLAG_CART) && !building, false);
         finishNow.there(flag(DesignerData.FLAG_CREATIVE));
         finishNow.show(works && (building || flag(DesignerData.FLAG_PLAN)), false);
@@ -404,6 +476,11 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
                 .append(Component.translatable("nerocoasters.node.section.hover").withStyle(ChatFormatting.GRAY)));
         sectionName.show(any, picking);
         settings.forEach(button -> button.show(any && section().adjustable(), false));
+        save.show(any && paper, false);
+        load.show(works && BlueprintItem.read(menu.blueprint()) != null, false);
+        copy.show(any, false);
+        paste.show(works, false);
+        shifts.forEach(button -> button.show(any, false));
         fewerCars.show(works && menu.value(DesignerData.CARS) > 1, false);
         moreCars.show(works && menu.value(DesignerData.CARS) < family().mostCars(), false);
         int trains = menu.value(DesignerData.TRAINS);
@@ -435,7 +512,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
     @Override
     protected void plates(GuiGraphicsExtractor graphics, int x, int y) {
-        menu.slots.forEach(slot -> Flat.well(graphics, x + slot.x - 1, y + slot.y - 1, 18, 18));
+        menu.slots.stream().filter(Slot::isActive)
+                .forEach(slot -> Flat.well(graphics, x + slot.x - 1, y + slot.y - 1, 18, 18));
         Box view = DesignerLayout.VIEW;
         Flat.well(graphics, x + view.x() - 1, y + view.y() - 1, view.w() + 2, view.h() + 2);
         if (!covered()) {
@@ -521,6 +599,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             paintNode(graphics);
         } else if (tab == 2) {
             paintRide(graphics);
+        } else if (tab == SHARE) {
+            small(graphics, say("whole"), DesignerLayout.WHOLE, Flat.SUBTLE, Flat.Align.LEFT);
         } else {
             for (Livery.Coat coat : Livery.Coat.values()) {
                 small(graphics, Names.coat(coat), DesignerLayout.coat(coat.ordinal()), Flat.SUBTLE, Flat.Align.LEFT);
@@ -585,6 +665,9 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
     /** The one thing to know now: what is wrong and where, or what to do next. */
     private Component message(boolean none) {
+        if (noted()) {
+            return note;
+        }
         if (!flag(DesignerData.FLAG_EDITABLE)) {
             return Component.translatable("nerocoasters.screen.read_only");
         }
@@ -605,6 +688,9 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     }
 
     private int messageColor(boolean none) {
+        if (noted()) {
+            return noteBad ? Flat.DANGER : Flat.GOOD;
+        }
         Problem problem = problem();
         if (none || !flag(DesignerData.FLAG_EDITABLE) || flag(DesignerData.FLAG_WORKING)) {
             return Flat.SUBTLE;

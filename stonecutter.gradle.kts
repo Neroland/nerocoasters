@@ -106,6 +106,10 @@ neroland {
     rename("1.21.11", """\bOctahedralGroup\.BLOCK_ROT_Y_90\b""", "OctahedralGroup.ROT_90_Y_NEG")
     rename("1.21.11", """\bRenderTypes\.(lines|secondaryBlockOutline|waterMask)\(""", "RenderType.\$1(")
     // 1.21.8 and older: a comparator reads a block without the side it reads from.
+    // entityInside gained isPrecise in 1.21.10 and its effects in 1.21.5.
+    rename("1.21.10", """,\s*boolean isPrecise\)""", ")")
+    rename("1.21.5", """import net\.minecraft\.world\.entity\.InsideBlockEffectApplier;\r?\n""", "")
+    rename("1.21.5", """,\s*InsideBlockEffectApplier \w+\)""", ")")
     rename("1.21.10", """(getAnalogOutputSignal\(BlockState \w+, Level \w+, BlockPos \w+), Direction \w+\)""", "\$1)")
     // 1.21.4 and older: a tooltip is a list (no TooltipDisplay), and click and hover events are built from an action.
     rename("1.21.5", """import net\.minecraft\.world\.item\.component\.TooltipDisplay;\r?\n""", "")

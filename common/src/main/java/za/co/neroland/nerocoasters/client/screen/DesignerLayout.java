@@ -73,6 +73,16 @@ final class DesignerLayout {
     static final Box MORE_TRAINS = new Box(RIGHT_X + 64, TOP + ROW, 14, ROW_H);
     static final Box READY_MADE = new Box(RIGHT_X + 82, TOP + ROW, RIGHT_W - 82, ROW_H);
 
+    /** The blueprint's slot with its edge, and what is done with it. */
+    static final Box BLUEPRINT = new Box(DesignerMenu.BLUEPRINT_X - 1, DesignerMenu.BLUEPRINT_Y - 1, 18, 18);
+    static final Box SAVE = new Box(RIGHT_X + 22, TOP, 69, 18);
+    static final Box LOAD = new Box(RIGHT_X + 93, TOP, 69, 18);
+    static final Box COPY = new Box(RIGHT_X, TOP + 21, 80, 14);
+    static final Box PASTE = new Box(RIGHT_X + 82, TOP + 21, 80, 14);
+    static final Box WHOLE = new Box(RIGHT_X, TOP + 39, RIGHT_W, 7);
+    static final Box TURN_LEFT = new Box(RIGHT_X, TOP + 60, 80, ROW_H);
+    static final Box TURN_RIGHT = new Box(RIGHT_X + 82, TOP + 60, 80, ROW_H);
+
     private static final int PAINT_ROW = 10;
     private static final int SWATCH = 8;
     private static final int PAINT_X = RIGHT_X + RIGHT_W - Livery.PAINTS * SWATCH;
@@ -92,7 +102,7 @@ final class DesignerLayout {
     }
 
     static Box tab(int i) {
-        return new Box(RIGHT_X + i * 41, 6, 39, 15);
+        return new Box(RIGHT_X + i * 33, 6, 30, 15);
     }
 
     static Box part(int i) {
@@ -106,6 +116,11 @@ final class DesignerLayout {
 
     static Box move(int i) {
         return new Box(RIGHT_X + i * 27, TOP + ROW, i == 5 ? 27 : 26, ROW_H);
+    }
+
+    /** Moves the whole ride: the ways of {@link #move}. */
+    static Box shift(int i) {
+        return new Box(RIGHT_X + i * 27, TOP + 48, i == 5 ? 27 : 26, ROW_H);
     }
 
     /** What a row of steps changes: turn, slope or lean. */

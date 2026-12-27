@@ -20,10 +20,13 @@ import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
- * The payloads on {@code nerocoasters:main}, all clientbound, sent only to players near the ride. None carries a player:
- * not the owner, not a rider.
+ * The payloads on {@code nerocoasters:main}. What is sent to the players near a ride names nobody: not the owner, not a
+ * rider. Only {@link DeskInfo} has names, for the one who runs the ride and has its Control Desk open.
  */
 public final class RidePayloads {
+
+    /** The most characters of a name on the wire. */
+    private static final int TEXT = 64;
 
     private RidePayloads() {
     }
@@ -188,6 +191,99 @@ public final class RidePayloads {
 
         @Override
         public Type<RideFinished> type() {
+            return TYPE;
+        }
+    }
+
+    /** The share code of the plan at the Ride Designer the player has open, for their clipboard. */
+    public record PlanText(String code) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<PlanText> TYPE = payloadType("plan_text");
+        public static final StreamCodec<FriendlyByteBuf, PlanText> STREAM_CODEC =
+                StreamCodec.of((b, p) -> b.writeUtf(p.code, za.co.neroland.nerocoasters.design.PlanCode.LONGEST),
+                        b -> new PlanText(b.readUtf(za.co.neroland.nerocoasters.design.PlanCode.LONGEST)));
+
+        @Override
+        public Type<PlanText> type() {
+            return TYPE;
+        }
+    }
+
+    /** Serverbound: put the plan of this share code in at the Ride Designer the sender has open. */
+    public record PlanCode(int menu, String code) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<PlanCode> TYPE = payloadType("plan_code");
+        public static final StreamCodec<FriendlyByteBuf, PlanCode> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.menu);
+            b.writeUtf(p.code, za.co.neroland.nerocoasters.design.PlanCode.LONGEST);
+        }, b -> new PlanCode(b.readVarInt(), b.readUtf(za.co.neroland.nerocoasters.design.PlanCode.LONGEST)));
+
+        @Override
+        public Type<PlanCode> type() {
+            return TYPE;
+        }
+    }
+
+    /** Serverbound: what the ride of the Control Desk the sender has open is called from now on. */
+    public record RideName(int menu, String name) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<RideName> TYPE = payloadType("ride_name");
+        public static final StreamCodec<FriendlyByteBuf, RideName> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.menu);
+            b.writeUtf(p.name, TEXT);
+        }, b -> new RideName(b.readVarInt(), b.readUtf(TEXT)));
+
+        @Override
+        public Type<RideName> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A player as the one who runs a ride sees them.
+     *
+     * @param number what a button of this one open screen calls them; it means nothing anywhere else
+     */
+    public record Person(int number, String name) {
+    }
+
+    /**
+     * The words on an open Control Desk.
+     *
+     * @param menu      the open screen it is for
+     * @param name      what the ride is called, or an empty string
+     * @param operators who may run the ride; empty for anybody but its owner and the operators of the server
+     * @param near      who could be added, under the same rule
+     */
+    public record DeskInfo(int menu, String name, List<Person> operators, List<Person> near)
+            implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<DeskInfo> TYPE = payloadType("desk_info");
+        public static final StreamCodec<FriendlyByteBuf, DeskInfo> STREAM_CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.menu);
+            b.writeUtf(p.name, TEXT);
+            writePeople(b, p.operators);
+            writePeople(b, p.near);
+        }, b -> new DeskInfo(b.readVarInt(), b.readUtf(TEXT), readPeople(b), readPeople(b)));
+
+        private static void writePeople(FriendlyByteBuf b, List<Person> people) {
+            b.writeVarInt(people.size());
+            for (Person person : people) {
+                b.writeByte(person.number);
+                b.writeUtf(person.name, TEXT);
+            }
+        }
+
+        private static List<Person> readPeople(FriendlyByteBuf b) {
+            List<Person> people = new ArrayList<>();
+            for (int left = b.readVarInt(); left > 0; left--) {
+                people.add(new Person(b.readUnsignedByte(), b.readUtf(TEXT)));
+            }
+            return people;
+        }
+
+        @Override
+        public Type<DeskInfo> type() {
             return TYPE;
         }
     }
@@ -370,6 +466,19 @@ public final class RidePayloads {
 
         @Override
         public Type<RideForget> type() {
+            return TYPE;
+        }
+    }
+
+    /** A rider lifts their arms or takes them down. The server knows which car they sit in. */
+    public record Arms(boolean up) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<Arms> TYPE = payloadType("arms");
+        public static final StreamCodec<FriendlyByteBuf, Arms> STREAM_CODEC =
+                StreamCodec.of((b, p) -> b.writeBoolean(p.up), b -> new Arms(b.readBoolean()));
+
+        @Override
+        public Type<Arms> type() {
             return TYPE;
         }
     }

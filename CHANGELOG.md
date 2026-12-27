@@ -6,6 +6,39 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0-beta.1] - 2026-12-27
+
+### Added
+
+- **Gates and queues.** An Entrance Gate with a turnstile, an Exit Gate that opens for whoever comes from the ride, and Queue Fence
+  with ropes that joins up by itself.
+- **Tickets.** Set a price on the Control Desk. Guests see it, take a ticket and pay as the train leaves. This needs a mod that keeps
+  credits; without one every ride is free.
+- **Ride Signs** with the name, ratings, price and wait of a ride.
+- **Two new ways to send a train:** on a timer, or when it is full.
+- **Operators.** Let up to 16 friends run your ride. They can't change its track.
+- **Villagers and animals ride too.** Lead them to the train, or let them come by themselves.
+- **Track Sensors** that give a redstone signal as a train passes, and its speed through a comparator.
+- **A show around the ride:** Fog Jets, Flame Jets, Confetti Cannons, Show Lights in 16 colours and Ride Speakers with eight tunes.
+- **On-ride photos.** A Ride Camera takes a picture of every rider, and a Photo Booth hands it out.
+- **A ride panel** with speed, G-force, height and airtime, and arms that go up while you hold Space.
+- **Comfort settings:** a level horizon, a softer roll, no wider view at speed and reduced effects.
+- **Ride Blueprints and share codes** to keep a ride, build it again or give it to a friend.
+- `/nerocoasters gallery` and the Nero Mods Demo world have a small park with all of it.
+- `/nerocoasters-client settings` opens your own ride settings.
+- Server settings `ticketsEnabled`, `maxTicketPrice` and `mobRiders`.
+- Six wiki pages: Park, Gates and tickets, Sensors and effects, On-ride photos, Riding, and Blueprints and share codes.
+
+### Changed
+
+- The Control Desk has a second tab, Park, for the price, the timer, the operators and the ride's totals.
+
+### Privacy
+
+- A ride can now also keep who helps run it. The owner chooses them, and they are exported and erased like the owner.
+- Tickets and pictures are kept in memory only, for 10 minutes. A Ride Photo carries your name only if you choose that.
+- A ride counts its runs and guests, and never who they were.
+
 ## [0.3.0-beta.1] - 2026-12-27
 
 ### Added

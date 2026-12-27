@@ -54,7 +54,7 @@ public final class RideRenderer {
 
     /** Makes what is only planned paler than what stands. */
     private static final int PALE = OverlayTexture.pack(OverlayTexture.u(0.6F), OverlayTexture.v(false));
-    private static final Identifier TEXTURE =
+    public static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(NeroCoastersCommon.MOD_ID, "textures/entity/ride.png");
     /** Ticks after which a stretch looks up its light again. */
     private static final int LIGHT_EVERY = 40;
@@ -93,8 +93,8 @@ public final class RideRenderer {
         }
     }
 
-    /** What is drawn this frame: solid things, and those that are seen through. */
-    private record Frame(List<Draw> solid, List<Draw> clear) {
+    /** What is drawn this frame: solid things, those that are seen through, and light. */
+    private record Frame(List<Draw> solid, List<Draw> clear, List<Draw> glow) {
     }
 
     private RideRenderer() {
@@ -109,6 +109,7 @@ public final class RideRenderer {
         Frame frame = collect(state.cameraRenderState.pos, state.cameraRenderState.orientation, partialTicks(state));
         submit(collector, RenderTypes.entitySolid(TEXTURE), frame.solid);
         submit(collector, RenderTypes.entityTranslucent(TEXTURE), frame.clear);
+        submit(collector, glow(), frame.glow);
     }
 
     private static void submit(SubmitNodeCollector collector, RenderType type, List<Draw> draws) {
@@ -127,6 +128,7 @@ public final class RideRenderer {
         Frame frame = collect(view.getPosition(), view.rotation(), partialTick);
         render(poseStack, buffers, RenderTypes.entitySolid(TEXTURE), frame.solid);
         render(poseStack, buffers, RenderTypes.entityTranslucent(TEXTURE), frame.clear);
+        render(poseStack, buffers, glow(), frame.glow);
     }
 
     private static void render(PoseStack poseStack, MultiBufferSource.BufferSource buffers, RenderType type,
@@ -150,7 +152,7 @@ public final class RideRenderer {
     *///?}
 
     private static boolean nothing() {
-        return ClientRides.rides().isEmpty() && ClientRides.plans().isEmpty();
+        return ClientRides.rides().isEmpty() && ClientRides.plans().isEmpty() && !ShowEffects.drawn();
     }
 
     /** For a small model that glows. */
@@ -210,7 +212,7 @@ public final class RideRenderer {
 
     private static Frame collect(Vec3 camera, Quaternionf turned, float partial) {
         List<Draw> draws = new ArrayList<>();
-        Frame frame = new Frame(draws, new ArrayList<>());
+        Frame frame = new Frame(draws, new ArrayList<>(), new ArrayList<>());
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -232,6 +234,7 @@ public final class RideRenderer {
         for (ClientPlan plan : ClientRides.plans()) {
             ghost(plan, camera, cone, partial, frame.clear);
         }
+        ShowEffects.draw(level, camera, cone, partial, draws, frame.glow);
         return frame;
     }
 
@@ -475,7 +478,7 @@ public final class RideRenderer {
         }
     }
 
-    private static Vec from(Vec at, Vec3 camera) {
+    static Vec from(Vec at, Vec3 camera) {
         return new Vec(at.x() - camera.x, at.y() - camera.y, at.z() - camera.z);
     }
 
@@ -573,7 +576,7 @@ public final class RideRenderer {
     }
 
     /** The light at a place or just above it, whichever is brighter: a track half inside a block is not black. */
-    private static int light(ClientLevel level, Vec at) {
+    static int light(ClientLevel level, Vec at) {
         BlockPos pos = BlockPos.containing(at.x(), at.y(), at.z());
         int here = lightOf(level, pos);
         int above = lightOf(level, pos.above());
@@ -629,7 +632,8 @@ public final class RideRenderer {
         int[] ints = draw.mesh.ints();
         int[] light = draw.light;
         int clear = Math.round(draw.alpha * 255) << 24;
-        int overlay = draw.alpha < 0.9F ? PALE : OverlayTexture.NO_OVERLAY;
+        boolean fades = draw.mesh.fades();
+        int overlay = !fades && draw.alpha < 0.9F ? PALE : OverlayTexture.NO_OVERLAY;
         for (int i = 0, f = 0, k = 0; i < draw.mesh.count(); i++, f += Mesh.FLOATS, k += Mesh.INTS) {
             float x = floats[f];
             float y = floats[f + 1];
@@ -637,6 +641,9 @@ public final class RideRenderer {
             float nx = floats[f + 5];
             float ny = floats[f + 6];
             float nz = floats[f + 7];
+            if (fades) {
+                clear = Math.round(draw.alpha * (ints[k] >>> 24)) << 24;
+            }
             vertex(out, m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31,
                     m02 * x + m12 * y + m22 * z + m32, ints[k] & 0xFFFFFF | clear, floats[f + 3], floats[f + 4] + draw.shift,
                     light[Math.min(ints[k + 1], light.length - 1)], overlay, n00 * nx + n10 * ny + n20 * nz,

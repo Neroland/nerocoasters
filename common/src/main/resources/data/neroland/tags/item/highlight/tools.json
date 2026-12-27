@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "nerocoasters:track_wrench",
-    "nerocoasters:builder_cart"
+    "nerocoasters:builder_cart",
+    "nerocoasters:ride_blueprint"
   ]
 }

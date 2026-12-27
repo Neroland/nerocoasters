@@ -82,12 +82,29 @@ class DesignerMenuTest {
         assertTrue(DesignerData.BUTTON_SIZE + DesignerData.SIZE_STEPS.length <= DesignerData.BUTTON_PART);
         assertTrue(DesignerData.BUTTON_PART + Part.values().length <= DesignerData.BUTTON_PRESET);
         assertTrue(DesignerData.BUTTON_PRESET + Presets.IDS.size() <= DesignerData.BUTTON_NODE_BEFORE);
-        assertTrue(DesignerData.BUTTON_MOVE + 6 <= DesignerData.BUTTON_NODE);
+        assertTrue(DesignerData.BUTTON_MOVE + 6 <= DesignerData.BUTTON_SAVE);
         assertTrue(DesignerData.BUTTON_NODE + NodeMenu.BUTTON_SECTION + Section.values().length <= DesignerData.BUTTON_FAMILY);
         assertTrue(DesignerData.BUTTON_FAMILY + Family.values().length <= DesignerData.BUTTON_PAINT);
-        assertTrue(DesignerData.BUTTON_PAINT + PAINTS - 1 <= DesignerData.LAST_BUTTON);
+        assertTrue(DesignerData.BUTTON_TURN_RIGHT < DesignerData.BUTTON_NODE);
+        assertTrue(DesignerData.BUTTON_PAINT + PAINTS <= DesignerData.BUTTON_SHIFT);
+        assertEquals(DesignerData.BUTTON_SHIFT + 6, DesignerData.BUTTON_SHIFT_FAR);
+        assertTrue(DesignerData.BUTTON_SHIFT_FAR + 5 <= DesignerData.LAST_BUTTON);
         assertEquals(DesignerData.TIME_LEFT + 2, DesignerData.FAMILY);
         assertEquals(DesignerData.NODE_SETTING, DesignerData.PAINT + Livery.Coat.values().length);
         assertEquals(DesignerData.COUNT, DesignerData.MOST_TRAINS + 1);
+    }
+
+    @Test
+    void theWholeRideMovesEveryWayByOneOrTen() {
+        Vec sum = new Vec(0, 0, 0);
+        for (int i = 0; i < 6; i++) {
+            Vec near = DesignerMenu.shift(DesignerData.BUTTON_SHIFT + i);
+            assertEquals(1, near.length(), 1e-9);
+            assertEquals(near.times(DesignerData.FAR), DesignerMenu.shift(DesignerData.BUTTON_SHIFT_FAR + i));
+            sum = sum.plus(near);
+        }
+        assertEquals(0, sum.length(), 1e-9);
+        assertNull(DesignerMenu.shift(DesignerData.BUTTON_SHIFT - 1));
+        assertNull(DesignerMenu.shift(DesignerData.BUTTON_SHIFT_FAR + 6));
     }
 }

@@ -1,13 +1,16 @@
 package za.co.neroland.nerocoasters.block;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 
 /**
  * A show effect that goes off while it has a redstone signal. Its state says so to every client, which draws it; it
@@ -44,5 +47,14 @@ public class EffectBlock extends Block {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace())
                 .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, Orientation orientation,
+            boolean movedByPiston) {
+        boolean signal = level.hasNeighborSignal(pos);
+        if (!level.isClientSide() && signal != state.getValue(POWERED)) {
+            level.setBlock(pos, state.setValue(POWERED, signal), Block.UPDATE_CLIENTS);
+        }
     }
 }

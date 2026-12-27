@@ -8,8 +8,10 @@
     "PlayerMixin"
   ],
   "client": [
+    "client.AbstractClientPlayerMixin",
     "client.CameraMixin",
     "client.GameRendererMixin",
+    "client.HumanoidModelMixin",
     "client.LevelRendererMixin",
     "client.LivingEntityRenderStateMixin",
     "client.LivingEntityRendererMixin"

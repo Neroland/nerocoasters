@@ -1,5 +1,6 @@
 package za.co.neroland.nerocoasters.server;
 
+import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -22,6 +23,9 @@ public final class RideServer {
     }
 
     public static void tick(MinecraftServer server) {
+        Tickets.tick(server.getTickCount());
+        PhotoBook.tick(server.getTickCount());
+        MobRiders.tick(server.getTickCount());
         for (ServerLevel level : server.getAllLevels()) {
             RideStore store = RideStore.get(level);
             Map<Integer, RideRun> runs = RUNS.computeIfAbsent(level, l -> new TreeMap<>());
@@ -66,6 +70,11 @@ public final class RideServer {
         return run;
     }
 
+    /** Every running ride of {@code level}. */
+    static Collection<RideRun> runs(ServerLevel level) {
+        return RUNS.getOrDefault(level, Map.of()).values();
+    }
+
     static void changed(ServerLevel level, Ride ride) {
         RideRun run = run(level, ride);
         if (run != null) {
@@ -97,5 +106,8 @@ public final class RideServer {
         RidePower.clear();
         TrackWork.clear();
         PlanWork.clear();
+        Tickets.clear();
+        PhotoBook.clear();
+        MobRiders.clear();
     }
 }

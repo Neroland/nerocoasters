@@ -7,6 +7,18 @@
     "nerocoasters:ride_generator",
     "nerocoasters:control_desk",
     "nerocoasters:ride_designer",
-    "nerocoasters:steel_support"
+    "nerocoasters:steel_support",
+    "nerocoasters:entrance_gate",
+    "nerocoasters:exit_gate",
+    "nerocoasters:queue_fence",
+    "nerocoasters:ride_sign",
+    "nerocoasters:track_sensor",
+    "nerocoasters:ride_camera",
+    "nerocoasters:photo_booth",
+    "nerocoasters:fog_jet",
+    "nerocoasters:flame_jet",
+    "nerocoasters:confetti_cannon",
+    "nerocoasters:show_light",
+    "nerocoasters:ride_speaker"
   ]
 }

@@ -12,18 +12,21 @@
 - A car seats four, a Single Rail Car two. Use a car to sit down.
 - A ride can have several trains. See [Running several trains](Running-Several-Trains.md).
 - The front car looks different from the rest. You don't need a special item for it.
+- Hold Space to put your arms up. [Riding](Riding.md) tells you more.
 - When the train leaves, the lap bars lock. Nobody can get in or out until it is back in the station.
 - A rider who leaves the server is set down at the station first.
 
 ## When the train leaves
 
-A ride has three ways to send a train:
+A ride has five ways to send a train. Choose one on the [Control Desk](Control-Desk.md):
 
 | Mode | What happens |
 |------|--------------|
 | With riders | The train waits for riders. It leaves 10 seconds after the first one sits down, or 3 seconds after it is full. This is how a new ride starts out. |
 | By hand | The train waits until somebody sends it from the Control Desk. |
 | Non-stop | The train leaves again after every stop, with or without riders. |
+| On a timer | A train leaves every so many seconds, with or without riders. The desk's Park tab sets how many. |
+| When full | The train waits until every seat is taken. |
 
 A ride that nobody is near stands still, so an empty park costs nothing.
 

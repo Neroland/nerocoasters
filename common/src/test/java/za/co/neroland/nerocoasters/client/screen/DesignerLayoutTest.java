@@ -29,7 +29,7 @@ class DesignerLayoutTest {
         for (int i = 0; i < 6; i++) {
             out.add(DesignerLayout.action(i));
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             out.add(DesignerLayout.tab(i));
         }
         for (int i = 0; i < 3; i++) {
@@ -114,6 +114,18 @@ class DesignerLayoutTest {
         }
         for (int i = 0; i < 6; i++) {
             all.add(DesignerLayout.fact(i));
+        }
+        apart(all);
+    }
+
+    @Test
+    void blueprintsAndCodesAreApart() {
+        List<Box> all = always();
+        all.addAll(List.of(DesignerLayout.VIEW, DesignerLayout.BLUEPRINT, DesignerLayout.SAVE, DesignerLayout.LOAD,
+                DesignerLayout.COPY, DesignerLayout.PASTE, DesignerLayout.WHOLE, DesignerLayout.TURN_LEFT,
+                DesignerLayout.TURN_RIGHT));
+        for (int i = 0; i < 6; i++) {
+            all.add(DesignerLayout.shift(i));
         }
         apart(all);
     }

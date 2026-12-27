@@ -27,6 +27,21 @@ public final class TextFit {
         return smaller >= SMALLEST ? new Fit(text, smaller) : new Fit(cut(text, (int) (room / SMALLEST), width), SMALLEST);
     }
 
+    /** A name somebody else may have made up, without colour codes and signs that show nothing. */
+    static String clean(String name) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char letter = name.charAt(i);
+            if (letter == '\u00A7') {
+                // The letter behind it belongs to the colour code.
+                i++;
+            } else if (letter >= ' ' && letter != '\u007F') {
+                out.append(letter);
+            }
+        }
+        return out.toString().strip();
+    }
+
     /** {@code text} cut to {@code room} with dots at the end, or as it is when it fits. */
     static String cut(String text, int room, ToIntFunction<String> width) {
         if (width.applyAsInt(text) <= room) {

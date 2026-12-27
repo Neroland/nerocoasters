@@ -1016,7 +1016,7 @@ public final class TrackWork {
 
     /** The running trains of a ride for somebody who may run it; tells them when there are none. */
     private static @Nullable Traffic traffic(ServerLevel level, Ride ride, ServerPlayer player) {
-        if (!mayEdit(player, ride)) {
+        if (!mayRun(player, ride)) {
             say(player, "not_yours");
             return null;
         }

@@ -15,6 +15,8 @@
     "nerocoasters:inverted_car",
     "nerocoasters:wing_car",
     "nerocoasters:single_rail_car",
-    "nerocoasters:mag_car"
+    "nerocoasters:mag_car",
+    "nerocoasters:queue_fence",
+    "nerocoasters:ride_photo"
   ]
 }

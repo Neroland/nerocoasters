@@ -183,20 +183,24 @@ public final class BuildRun {
     // ---- what the buttons do ----------------------------------------------------------------------------------
 
     private boolean refused(ServerPlayer player) {
-        if (!TrackWork.mayEdit(player, ride)) {
+        return refused(player, TrackWork.mayEdit(player, ride));
+    }
+
+    private static boolean refused(ServerPlayer player, boolean may) {
+        if (!may) {
             TrackWork.say(player, "not_yours");
-            return true;
         }
-        return false;
+        return !may;
     }
 
     /**
-     * Starts building: the plan if there is one, else what was left when a build was stopped.
+     * Starts building: the plan if there is one, else what is missing, which an operator of the ride may ask for too.
      *
      * @param now lay everything that is loaded at once; for creative players only
      */
     public boolean start(ServerPlayer player, boolean now) {
-        if (refused(player) || now && !player.hasInfiniteMaterials()) {
+        boolean may = ride.works().plan() == null ? TrackWork.mayRun(player, ride) : TrackWork.mayEdit(player, ride);
+        if (refused(player, may) || now && !player.hasInfiniteMaterials()) {
             return false;
         }
         if (run.busy()) {
@@ -259,7 +263,7 @@ public final class BuildRun {
 
     public boolean switchRepairs(ServerPlayer player) {
         Works works = ride.works();
-        if (!works.cart() || refused(player)) {
+        if (!works.cart() || refused(player, TrackWork.mayRun(player, ride))) {
             return false;
         }
         RideStore.get(level).setWorks(ride, works.withCart(true, !works.repairs()));

@@ -19,6 +19,17 @@ public final class Mesh {
     private int[] ints = new int[4 * INTS * 64];
     private int count;
     private int slot;
+    private boolean fades;
+
+    /** From here on the colours say how clear each vertex is; otherwise a mesh is as clear as it is drawn. */
+    Mesh fading() {
+        fades = true;
+        return this;
+    }
+
+    public boolean fades() {
+        return fades;
+    }
 
     public float[] floats() {
         return floats;

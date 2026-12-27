@@ -5,7 +5,7 @@
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Neroland Core**. Draw smooth, free-form
 track in the world, let a cart build it from your materials, power it, and ride it.
 
-**Status: 0.3.0-beta.1.** Pick it, plan it, build it, ride it:
+**Status: 0.4.0-beta.1.** Pick it, plan it, build it, ride it, and open a park around it:
 
 - **Eight coaster families:** Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail and Mag, each with its own track,
   supports and train. Paint the track, the supports and the cars in 16 colours.
@@ -22,20 +22,25 @@ track in the world, let a cart build it from your materials, power it, and ride 
   track runs through them. Each block of track costs one item; four iron ingots make sixteen Steel Track.
 - **Node settings:** make a stretch a station, a lift, brakes or moving track, and steer the track by heading, pitch and lean,
   far enough for loops. The ride leans into its curves by itself.
-- **A train to ride:** cars with lap bars, up to eight to a train, sent with riders, by hand or
-  non-stop.
+- **A train to ride:** cars with lap bars, up to eight to a train, sent with riders, by hand, non-stop, on a timer or when
+  full. Put your arms up, watch your speed and G-force, and keep the horizon level if loops make you queasy.
+- **A park:** gates, queue ropes, tickets paid in credits, signs with the ride's ratings, and villagers who ride along.
+- **A show:** track sensors that start fog, flames, confetti, lights and music as the train passes.
+- **On-ride photos:** a camera at the drop and a booth at the exit.
+- **Blueprints and share codes:** keep a ride, build it again or give it to a friend.
+- **Friends who help:** let others run your ride without letting them change it.
 - **Power:** the Power Inlet feeds a ride with Neroland energy and the Ride Generator makes it from furnace fuel.
 - **The Control Desk:** send trains, add or store them, stop them in an emergency, or let a redstone signal send it.
-- `/nerocoasters gallery` builds a big show ride, one of every family and three with moving track for operators in creative mode, and the Nero Mods Demo
+- `/nerocoasters gallery` builds a big show ride, one of every family, three with moving track and a small park for operators in creative mode, and the Nero Mods Demo
   world (Minecraft 26.3 and newer) has them all to try.
 
 ![A train leaving the station](art/gallery/nerocoasters_gallery_01_train.png)
 
 ## Planned for 1.0.0
 
-- **A park around it:** stations, queues, tickets, guests and flat rides.
-- **Better with other Nero mods,** none of them required: other planets' gravity, tickets paid in credits, music on the
-  ride and more.
+- **A bigger park:** flat rides and more.
+- **Better with other Nero mods,** none of them required: other planets' gravity, your own music on
+  the ride and more.
 
 ## Requirements
 
@@ -44,8 +49,8 @@ track in the world, let a cart build it from your materials, power it, and ride 
 
 ## Privacy
 
-NeroCoasters keeps the owner of each ride and nothing else about players. Plans and builds hold no player, and it never
-records who rode. See
+NeroCoasters keeps the owner of each ride and the people who help run it, and nothing else about players. It never records
+who rode. See
 [PRIVACY.md](PRIVACY.md).
 
 ## Links

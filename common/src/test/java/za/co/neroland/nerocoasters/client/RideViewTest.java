@@ -71,4 +71,21 @@ class RideViewTest {
             last = view;
         }
     }
+
+    @Test
+    void aSofterFrameLeansHalfAsMuch() {
+        Quaternionf leaning = new Quaternionf().rotateY(0.7F).rotateZ((float) Math.toRadians(40));
+        assertEquals(20, Math.abs(Math.toDegrees(Math.asin(RideView.softer(leaning).transform(new Vector3f(1, 0, 0)).y))), 0.01);
+        Quaternionf upright = new Quaternionf().rotateY(1.2F);
+        assertEquals(1, Math.abs(upright.dot(RideView.softer(upright))), 1.0E-5);
+    }
+
+    @Test
+    void theLevelViewNeverLeans() {
+        for (int pitch = -90; pitch <= 90; pitch += 30) {
+            Quaternionf view = RideView.upright(50, new Vec(0.6, -0.7, 0.4).unit(), pitch);
+            assertEquals(0, view.transform(new Vector3f(1, 0, 0)).y, 1.0E-5);
+            assertTrue(view.transform(new Vector3f(0, 1, 0)).y >= -1.0E-5);
+        }
+    }
 }

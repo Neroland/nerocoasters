@@ -5,6 +5,8 @@ import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.entity.CarEntity;
@@ -51,17 +53,32 @@ final class RideTrains {
         private final List<CarEntity> cars = new ArrayList<>();
         /** Ticks since there was a reason for it to leave. */
         private int waited;
+        /** Whether it left a station and has not come to the next. */
+        private boolean out;
 
         private Crew(Traffic.Train train) {
             this.train = train;
         }
 
-        private int riders() {
+        /** The seats that are taken, by whomever. */
+        private int aboard() {
             int count = 0;
             for (CarEntity car : cars) {
                 count += car.getPassengers().size();
             }
             return count;
+        }
+
+        private List<ServerPlayer> players() {
+            List<ServerPlayer> out = new ArrayList<>();
+            for (CarEntity car : cars) {
+                for (Entity rider : car.getPassengers()) {
+                    if (rider instanceof ServerPlayer player) {
+                        out.add(player);
+                    }
+                }
+            }
+            return out;
         }
     }
 
@@ -149,18 +166,19 @@ final class RideTrains {
         return most;
     }
 
+    /** The players in it; mobs do not count. */
     int riders() {
         int count = 0;
         for (Crew crew : crews) {
-            count += crew.riders();
+            count += crew.players().size();
         }
         return count;
     }
 
-    /** Whether somebody sits in a train that is out on the track. */
+    /** Whether a player sits in a train that is out on the track. */
     boolean busy() {
         for (Crew crew : crews) {
-            if (crew.train.state() != TrainState.BOARDING && crew.riders() > 0) {
+            if (crew.train.state() != TrainState.BOARDING && !crew.players().isEmpty()) {
                 return true;
             }
         }
@@ -181,7 +199,7 @@ final class RideTrains {
     boolean send() {
         boolean any = false;
         for (Traffic.Train train : List.copyOf(traffic.trains())) {
-            any |= traffic.send(train);
+            any |= depart(crew(train), true);
         }
         return any;
     }
@@ -202,12 +220,29 @@ final class RideTrains {
             if (powered && fit) {
                 dispatch();
             }
-            traffic.tick(powered, train -> crew(train).riders() > 0 && !ahead(train), train -> crew(train).riders() > 0);
+            for (Crew crew : crews) {
+                // A train with players waits for the world ahead; mobs alone are not worth the wait.
+                if (crew.aboard() > 0 && crew.train.state() != TrainState.BOARDING && crew.players().isEmpty()
+                        && !ahead(crew.train)) {
+                    crew.cars.forEach(MobRiders::off);
+                }
+            }
+            traffic.tick(powered, train -> crew(train).aboard() > 0 && !ahead(train), train -> crew(train).aboard() > 0);
             settle();
         }
         for (Crew crew : crews) {
             changed |= crew.train.takeChanged();
             place(crew);
+            if (crew.out && crew.train.state() == TrainState.BOARDING) {
+                arrive(crew);
+            }
+        }
+        if (powered && fit && !held && lap < 0 && ride.open()) {
+            for (Crew crew : crews) {
+                if (crew.train.state() == TrainState.BOARDING) {
+                    MobRiders.look(level, ride, crew.cars);
+                }
+            }
         }
         for (Traffic.Moving moving : traffic.movers()) {
             changed |= moving.takeChanged();
@@ -235,8 +270,9 @@ final class RideTrains {
             if (ride.open()) {
                 reopen(true);
             } else if (lap < 0 && riders() == 0) {
-                for (Traffic.Train train : traffic.trains()) {
-                    if (traffic.send(train)) {
+                for (Traffic.Train train : List.copyOf(traffic.trains())) {
+                    crew(train).cars.forEach(MobRiders::off);
+                    if (depart(crew(train), true)) {
                         lap = train.number();
                         break;
                     }
@@ -250,7 +286,7 @@ final class RideTrains {
                 crew.waited = 0;
                 continue;
             }
-            int riders = crew.riders();
+            int riders = crew.aboard();
             boolean full = riders >= crew.cars.size() * ride.livery().family().seats().size();
             Dispatch when = ride.dispatch();
             boolean goes = ride.open() && (when == Dispatch.NON_STOP || when == Dispatch.TIMER
@@ -260,12 +296,50 @@ final class RideTrains {
             crew.waited = goes || pressed ? crew.waited + 1 : 0;
             if (when == Dispatch.TIMER && goes && !pressed) {
                 if (crew.waited >= ride.park().every() * 20) {
-                    traffic.send(train);
+                    depart(crew, false);
                 }
                 continue;
             }
             if (crew.waited >= WAIT || crew.waited >= WAIT_FULL && (full || pressed && riders == 0)) {
-                traffic.send(train);
+                depart(crew, pressed);
+            }
+        }
+    }
+
+    /**
+     * Sends a train out if it can go. The guests in it pay now, and who cannot gets off; a train that waited for them
+     * then stays, unless {@code anyway}.
+     */
+    private boolean depart(Crew crew, boolean anyway) {
+        if (crew.train.state() != TrainState.BOARDING || !traffic.clear(crew.train)) {
+            return false;
+        }
+        boolean taken = crew.aboard() > 0;
+        for (ServerPlayer player : crew.players()) {
+            if (!Tickets.pay(player, ride)) {
+                player.stopRiding();
+            }
+        }
+        boolean waits = ride.dispatch() == Dispatch.WITH_RIDERS || ride.dispatch() == Dispatch.WHEN_FULL;
+        if (taken && crew.aboard() == 0 && waits && !anyway || !traffic.send(crew.train)) {
+            crew.waited = 0;
+            return false;
+        }
+        crew.out = true;
+        int guests = crew.players().size();
+        if (guests > 0) {
+            RideStore.get(level).setPark(ride, ride.park().withRun(guests));
+        }
+        return true;
+    }
+
+    /** A train came into a station: the mobs get off, and guests whose ticket was for one ride. */
+    private void arrive(Crew crew) {
+        crew.out = false;
+        crew.cars.forEach(MobRiders::off);
+        for (ServerPlayer player : crew.players()) {
+            if (!Tickets.covered(player, ride)) {
+                player.stopRiding();
             }
         }
     }
@@ -273,7 +347,7 @@ final class RideTrains {
     /** Whether somebody sits in a train that waits out on the track. */
     private boolean behind() {
         for (Crew crew : crews) {
-            if (crew.train.state() == TrainState.WAITING && crew.riders() > 0) {
+            if (crew.train.state() == TrainState.WAITING && crew.aboard() > 0) {
                 return true;
             }
         }
@@ -383,6 +457,55 @@ final class RideTrains {
         Crew crew = car.train() < crews.size() ? crews.get(car.train()) : null;
         return crew == null || crew.train.state() == TrainState.BOARDING ? car.at()
                 : track.stops()[0] - car.index() * track.forces().spacing();
+    }
+
+    /** Whether {@code car} stands in a station with the bars up. */
+    boolean boarding(CarEntity car) {
+        return car.train() < crews.size() && crews.get(car.train()).train.state() == TrainState.BOARDING;
+    }
+
+    /** The train that has any part of it over {@code s} blocks of track, or passed there since the last tick; or -1. */
+    int over(double s) {
+        double length = track.path().length();
+        for (Traffic.Train train : traffic.trains()) {
+            TrainMotion motion = train.motion();
+            double half = track.forces().spacing() / 2;
+            double lead = motion.car(motion.reversed() ? track.forces().cars() - 1 : 0, track.forces());
+            double from = lead - track.forces().reach() - half - Math.max(0, motion.speed) / 20;
+            double to = lead + half + Math.max(0, -motion.speed) / 20;
+            if (track.path().closed() ? Math.floorMod((long) Math.floor((s - from) * 1000), (long) (length * 1000))
+                    <= (to - from) * 1000 : s >= from && s <= to) {
+                return train.number();
+            }
+        }
+        return -1;
+    }
+
+    /** How fast train {@code number} goes, in blocks a second; below 0 it rolls back. */
+    double speedOf(int number) {
+        return crews.get(number).train.motion().speed;
+    }
+
+    /** The cars of train {@code number} that are in the world. */
+    List<CarEntity> cars(int number) {
+        return crews.get(number).cars;
+    }
+
+    /** About how many seconds until the next train can leave with a guest. */
+    double seconds() {
+        int count = Math.max(1, traffic.trains().size());
+        double lap = track.test() == null ? 0 : track.test().seconds();
+        double most = lap / count;
+        if (ride.dispatch() == Dispatch.TIMER) {
+            most = Math.max(most, ride.park().every());
+        }
+        for (Crew crew : crews) {
+            if (crew.train.state() == TrainState.BOARDING) {
+                most = Math.min(most, ride.dispatch() == Dispatch.TIMER
+                        ? ride.park().every() - crew.waited / 20.0 : 0);
+            }
+        }
+        return Math.max(0, most);
     }
 
     /** Takes every car out of the world. */

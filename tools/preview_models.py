@@ -139,35 +139,46 @@ def placeable():
     return [name for name in content.BLOCK_MODELS if "elements" in content.BLOCK_MODELS[name]]
 
 
-def sheet(path):
-    names = placeable()
-    cell = 256
-    flats = sorted(TEXTURES.glob("block/*.png"))
-    width = cell * len(names)
+def whole(name):
+    """A model as the game sees it: one that only swaps its parent's textures gets the parent's elements."""
+    own = content.BLOCK_MODELS[name]
+    if "elements" in own:
+        return own
+    parent = content.BLOCK_MODELS[own["parent"].rsplit("/", 1)[1]]
+    return {**parent, "textures": {**parent["textures"], **own["textures"]}}
+
+
+def sheet(path, only=()):
+    """Every model from front and back, twelve to a row, then the item sprites, the slot views and the flat textures."""
+    names = [name for name in placeable() + ["show_light_red_on"] if not only or any(name.startswith(o) for o in only)]
+    cell, per_row = 256, 12
+    flats = [flat for flat in sorted(TEXTURES.glob("block/*.png")) if "_lens_" not in flat.name]
+    width = cell * per_row
     across = width // 240
     rows = -(-len(content.ITEMS) // across)
-    slots = cell * 2 + 16 + rows * 240
-    out = Image.new("RGBA", (width, slots + 266), (92, 100, 112, 255))
+    models = cell * 2 * -(-len(names) // per_row)
+    slots = models + 16 + rows * 240
+    out = Image.new("RGBA", (width, slots + 116 + 72 * -(-len(flats) // 42)), (92, 100, 112, 255))
     for i, name in enumerate(names):
         for row, yaw in enumerate((45, 225)):
-            img = render(content.BLOCK_MODELS[name], yaw, cell)
-            out.alpha_composite(img, (i * cell, row * cell))
+            img = render(whole(name), yaw, cell)
+            out.alpha_composite(img, (i % per_row * cell, (i // per_row * 2 + row) * cell))
     for i, name in enumerate(content.ITEMS):
         tile = Image.new("RGBA", (224, 224), (198, 198, 198, 255) if i % 2 else (56, 60, 68, 255))
         tile.alpha_composite(sprite(name, 192), (16, 16))
-        out.alpha_composite(tile, (16 + i % across * 240, cell * 2 + 16 + i // across * 240))
+        out.alpha_composite(tile, (16 + i % across * 240, models + 16 + i // across * 240))
         small = Image.new("RGBA", (40, 40), (139, 139, 139, 255))
         small.alpha_composite(sprite(name, 32), (4, 4))
         out.alpha_composite(small, (16 + i * 48, slots))
     for i, name in enumerate(names):                # the slot view, at the size the game draws it
         small = Image.new("RGBA", (40, 40), (139, 139, 139, 255))
-        small.alpha_composite(render(content.BLOCK_MODELS[name], 45, 256, 9.5).resize((32, 32), Image.LANCZOS), (4, 4))
+        small.alpha_composite(render(whole(name), 45, 256, 9.5).resize((32, 32), Image.LANCZOS), (4, 4))
         out.alpha_composite(small, (16 + i * 48, slots + 56))
     for i, flat in enumerate(flats):
         img = Image.open(flat).convert("RGBA").resize((64, 64), Image.NEAREST)
         back = Image.new("RGBA", (64, 64), (150, 60, 150, 255))
         back.alpha_composite(img)
-        out.alpha_composite(back, (8 + (i % 28) * 72, slots + 116 + (i // 28) * 72))
+        out.alpha_composite(back, (8 + (i % 42) * 72, slots + 116 + (i // 42) * 72))
     out.save(path)
 
 
@@ -176,14 +187,19 @@ FIRST_RIDE = ("track_node", "track_node_linked", "control_desk", "control_desk_p
               "ride_generator", "ride_generator_lit", "track_wrench", "steel_track", "steel_car")
 
 
+# Pieces of a block that say nothing by themselves; the whole block's picture is its item's.
+PIECES = ("queue_fence_post", "queue_fence_side")
+
+
 def picture(name):
+    name = name.replace("_inventory", "")
     return IMAGES / ("%s%s.png" % ("first-ride-" if name in FIRST_RIDE else "", name.replace("_", "-")))
 
 
 def wiki_images():
     IMAGES.mkdir(parents=True, exist_ok=True)
     written = []
-    for name in placeable():
+    for name in (n for n in placeable() if n not in PIECES):
         img = render(content.BLOCK_MODELS[name], 45, 256, 13.0 if name.startswith("track_node") else 9.5)
         target = picture(name)
         img.save(target)
@@ -198,11 +214,12 @@ def wiki_images():
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sheet", help="also write one sheet with every model and sprite to this file")
+    parser.add_argument("--only", nargs="*", default=(), help="put only models whose names start like this on the sheet")
     args = parser.parse_args()
     for path in wiki_images():
         print(path.relative_to(REPO).as_posix())
     if args.sheet:
-        sheet(Path(args.sheet))
+        sheet(Path(args.sheet), args.only)
         print(args.sheet)
     return 0
 

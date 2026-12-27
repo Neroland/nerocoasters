@@ -12,6 +12,7 @@ import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.menu.GeneratorMenu;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
+import za.co.neroland.nerocoasters.menu.PhotoBoothMenu;
 
 /** NeroCoasters' menu types. Each loader registers the matching screens in its client setup. */
 public final class ModMenus {
@@ -30,6 +31,9 @@ public final class ModMenus {
 
     public static final RegistryEntry<MenuType<DesignerMenu>> DESIGNER =
             MENUS.register("designer", key -> new MenuType<>(DesignerMenu::new, FeatureFlags.VANILLA_SET));
+
+    public static final RegistryEntry<MenuType<PhotoBoothMenu>> PHOTO_BOOTH =
+            MENUS.register("photo_booth", key -> new MenuType<>(PhotoBoothMenu::new, FeatureFlags.VANILLA_SET));
 
     private ModMenus() {
     }

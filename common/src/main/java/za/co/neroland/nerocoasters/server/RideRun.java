@@ -14,10 +14,14 @@ import net.minecraft.world.phys.Vec3;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.design.Part;
+import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
+import za.co.neroland.nerocoasters.physics.Rating;
 import za.co.neroland.nerocoasters.physics.RideForces;
+import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -28,6 +32,7 @@ import za.co.neroland.nerocoasters.ride.Traffic;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
@@ -68,6 +73,8 @@ public final class RideRun {
     private final Set<ServerPlayer> viewers = new HashSet<>();
     private Vec low = Vec.ZERO;
     private Vec high = Vec.ZERO;
+    /** How it feels; null until somebody asks. */
+    private @Nullable Rating rating;
 
     RideRun(ServerLevel level, Ride ride) {
         this.level = level;
@@ -227,6 +234,65 @@ public final class RideRun {
         return ready() && trains.send();
     }
 
+    /** Whether {@code car} stands in a station with the bars up. */
+    public boolean boarding(CarEntity car) {
+        return trains != null && trains.boarding(car);
+    }
+
+    /** Its trains, for what watches the track; null while none run. */
+    @Nullable RideTrains trains() {
+        return trains;
+    }
+
+    /** About how many seconds until a guest can leave with a train; 0 when one stands ready or none run. */
+    public int wait(int step) {
+        return trains == null || !ride.open() ? 0 : (int) Math.ceil(trains.seconds() / step) * step;
+    }
+
+    /** What a sign says of it: a ride that is not open is closed, unless something is wrong with it. */
+    public RideStatus signStatus() {
+        RideStatus now = status();
+        return now.well() && now != RideStatus.BUILDING && !ride.open() ? RideStatus.CLOSED : now;
+    }
+
+    /** How the ride as it stands feels. */
+    public Rating rating() {
+        if (rating == null) {
+            TestRun test = track == null ? null : track.test();
+            rating = test == null ? Rating.NONE
+                    : Rating.of(track.path(), test, kinds(), track.forces().gravity() / RideForces.EARTH);
+        }
+        return rating;
+    }
+
+    /** How many different parts it has: those of its plan, or the kinds of its track when it was laid by hand. */
+    private int kinds() {
+        RidePlan drawn = ride.works().plan();
+        return drawn != null ? (int) drawn.parts().stream().filter(part -> part != Part.STRAIGHT).distinct().count()
+                : (int) ride.nodes().stream().map(TrackNode::section).distinct().count();
+    }
+
+    /** The block of track nearest to {@code at} and no further than {@code reach}; NaN when there is none. */
+    double nearest(Vec at, double reach) {
+        if (track == null || at.x() < low.x() - reach || at.x() > high.x() + reach || at.y() < low.y() - reach
+                || at.y() > high.y() + reach || at.z() < low.z() - reach || at.z() > high.z() + reach) {
+            return Double.NaN;
+        }
+        TrackPath path = track.path();
+        Vec local = at.minus(path.origin());
+        double best = reach * reach;
+        double found = Double.NaN;
+        for (int i = 0; i < path.size(); i++) {
+            Vec off = path.localOf(i).minus(local);
+            double d = off.dot(off);
+            if (d <= best) {
+                best = d;
+                found = i * path.step();
+            }
+        }
+        return found;
+    }
+
     /** Asks for the next empty train to be stored on a transfer track, or takes that back. */
     public boolean store() {
         return trains != null && trains.traffic().store();
@@ -315,6 +381,7 @@ public final class RideRun {
 
     private void take(@Nullable RideTrack next) {
         track = next;
+        rating = null;
         if (next != null && next.longest() > 0) {
             TrackWork.fewerTrains(level, ride, next.mostTrains());
         }

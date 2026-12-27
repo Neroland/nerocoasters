@@ -22,6 +22,7 @@ import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.MachineBlock;
 import za.co.neroland.nerocoasters.command.FamilyRow;
 import za.co.neroland.nerocoasters.command.MovingRow;
+import za.co.neroland.nerocoasters.command.ParkCorner;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Family;
@@ -31,7 +32,7 @@ import za.co.neroland.nerocoasters.server.TrackWork;
 import za.co.neroland.nerocoasters.track.TrackNode;
 
 // NeroCoasters' exhibit in a Neroland Core Nero Mods Demo world: a small ride of every family north of the path, and
-// south of it a coaster with a loop, its station and machines, a chest of parts, and three rides with moving track. They
+// south of it a coaster with a loop, its station and machines, a small park, barrels of parts, and three rides with moving track. They
 // are show rides, so they have no owner and nothing about a visitor is stored.
 public final class NeroCoastersDemoModule implements DemoModule {
 
@@ -87,6 +88,8 @@ public final class NeroCoastersDemoModule implements DemoModule {
         station(ctx);
         TrackWork.showDesigner(ctx.level(), ride, at(ctx, 23, 1, 28), Direction.NORTH);
         sign(ctx, "designer", 23, 5, 28);
+        // A row further out than in the gallery: the machines here stand at the edge of the platform.
+        park(ctx, Ride.at(ride.nodes().get(0)).north());
         workshop(ctx);
         sign(ctx, "loop", 52, 5, 14);
     }
@@ -121,6 +124,24 @@ public final class NeroCoastersDemoModule implements DemoModule {
         sign(ctx, "station", 16, 4, 29);
         sign(ctx, "desk", 20, 4, 28);
         sign(ctx, "power", 26, 4, 28);
+    }
+
+    // The queue and the gates along the platform, and the sensor with its show past the station.
+    private static void park(DemoBuildContext ctx, BlockPos base) {
+        ParkCorner.build(ctx.level(), base, ctx::set);
+        ctx.guide(base.offset(4, 3, -8), stop("gates"));
+        ctx.guide(base.offset(12, 3, -7), stop("photos"));
+        ctx.guide(base.offset(24, 4, -6), stop("effects"));
+        BlockPos barrel = at(ctx, 35, 1, 21);
+        ctx.set(barrel, Blocks.BARREL.defaultBlockState());
+        fill(ctx, barrel, new ItemStack(ModBlocks.ENTRANCE_GATE.get()), new ItemStack(ModBlocks.EXIT_GATE.get()),
+                new ItemStack(ModBlocks.QUEUE_FENCE.get(), 64), new ItemStack(ModBlocks.RIDE_SIGN.get()),
+                new ItemStack(ModBlocks.TRACK_SENSOR.get(), 4), new ItemStack(ModBlocks.RIDE_CAMERA.get(), 2),
+                new ItemStack(ModBlocks.PHOTO_BOOTH.get()), new ItemStack(ModBlocks.FOG_JET.get(), 8),
+                new ItemStack(ModBlocks.FLAME_JET.get(), 8), new ItemStack(ModBlocks.CONFETTI_CANNON.get(), 4),
+                new ItemStack(ModBlocks.SHOW_LIGHT.get(), 8), new ItemStack(ModBlocks.RIDE_SPEAKER.get(), 2),
+                new ItemStack(ModItems.RIDE_BLUEPRINT.get(), 4), new ItemStack(Items.REDSTONE, 64),
+                new ItemStack(Items.DYE.cyan()), new ItemStack(Items.DYE.magenta()), new ItemStack(Items.LEAD, 4));
     }
 
     // What a visitor needs to build a ride of their own in the middle of the plot.
@@ -161,8 +182,12 @@ public final class NeroCoastersDemoModule implements DemoModule {
     }
 
     private static void sign(DemoBuildContext ctx, String stop, int x, int y, int z) {
-        ctx.guide(at(ctx, x, y, z), List.of(Component.translatable("demo.nerocoasters." + stop + ".title"),
-                Component.translatable("demo.nerocoasters." + stop + ".try")));
+        ctx.guide(at(ctx, x, y, z), stop(stop));
+    }
+
+    private static List<Component> stop(String stop) {
+        return List.of(Component.translatable("demo.nerocoasters." + stop + ".title"),
+                Component.translatable("demo.nerocoasters." + stop + ".try"));
     }
 }
 //?}

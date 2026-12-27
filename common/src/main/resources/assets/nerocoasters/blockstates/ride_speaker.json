@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,powered=false": {
+      "model": "nerocoasters:block/ride_speaker"
+    },
+    "facing=up,powered=true": {
+      "model": "nerocoasters:block/ride_speaker_on"
+    },
+    "facing=down,powered=false": {
+      "model": "nerocoasters:block/ride_speaker",
+      "x": 180
+    },
+    "facing=down,powered=true": {
+      "model": "nerocoasters:block/ride_speaker_on",
+      "x": 180
+    },
+    "facing=north,powered=false": {
+      "model": "nerocoasters:block/ride_speaker",
+      "x": 90
+    },
+    "facing=north,powered=true": {
+      "model": "nerocoasters:block/ride_speaker_on",
+      "x": 90
+    },
+    "facing=south,powered=false": {
+      "model": "nerocoasters:block/ride_speaker",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "nerocoasters:block/ride_speaker_on",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "nerocoasters:block/ride_speaker",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "nerocoasters:block/ride_speaker_on",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,powered=false": {
+      "model": "nerocoasters:block/ride_speaker",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "nerocoasters:block/ride_speaker_on",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

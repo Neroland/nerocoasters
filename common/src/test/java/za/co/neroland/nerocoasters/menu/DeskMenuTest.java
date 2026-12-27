@@ -5,10 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Livery;
+import za.co.neroland.nerocoasters.ride.Park;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.ride.Traffic;
 import za.co.neroland.nerocoasters.ride.TrainState;
@@ -89,5 +93,65 @@ class DeskMenuTest {
         }
         assertFalse(clicks.allows(start + 999_999_999L));
         assertTrue(clicks.allows(start + 1_000_000_000L));
+    }
+
+    @Test
+    void everyStepHasItsButton() {
+        for (int step : DeskMenu.PRICE_STEPS) {
+            int button = DeskMenu.price(step);
+            assertTrue(DeskMenu.runs(button));
+            assertEquals(500 + step, DeskMenu.stepped(button, 500, DeskMenu.BUTTON_PRICE, DeskMenu.PRICE_STEPS, 0, 1000));
+            assertEquals(60, DeskMenu.stepped(button, 60, DeskMenu.BUTTON_EVERY, DeskMenu.EVERY_STEPS, Park.SHORTEST,
+                    Park.LONGEST));
+        }
+        for (int step : DeskMenu.EVERY_STEPS) {
+            int button = DeskMenu.every(step);
+            assertTrue(DeskMenu.runs(button));
+            assertEquals(60 + step, DeskMenu.stepped(button, 60, DeskMenu.BUTTON_EVERY, DeskMenu.EVERY_STEPS, Park.SHORTEST,
+                    Park.LONGEST));
+        }
+        assertEquals(-1, DeskMenu.price(7));
+        assertEquals(-1, DeskMenu.every(0));
+    }
+
+    @Test
+    void stepsStopAtTheEnds() {
+        assertEquals(0, DeskMenu.stepped(DeskMenu.price(-100), 30, DeskMenu.BUTTON_PRICE, DeskMenu.PRICE_STEPS, 0, 50));
+        assertEquals(50, DeskMenu.stepped(DeskMenu.price(100), 30, DeskMenu.BUTTON_PRICE, DeskMenu.PRICE_STEPS, 0, 50));
+        assertEquals(Park.SHORTEST, DeskMenu.stepped(DeskMenu.every(-30), 20, DeskMenu.BUTTON_EVERY, DeskMenu.EVERY_STEPS,
+                Park.SHORTEST, Park.LONGEST));
+        assertEquals(Park.LONGEST, DeskMenu.stepped(DeskMenu.every(30), Park.LONGEST - 5, DeskMenu.BUTTON_EVERY,
+                DeskMenu.EVERY_STEPS, Park.SHORTEST, Park.LONGEST));
+    }
+
+    @Test
+    void operatorsRunTheRideButDoNotChangeIt() {
+        for (int button : new int[] {DeskMenu.BUTTON_SEND, DeskMenu.BUTTON_OPEN, DeskMenu.BUTTON_STOP,
+                DeskMenu.BUTTON_DISPATCH, DeskMenu.BUTTON_STORE, DeskMenu.BUTTON_BRING_BACK, DeskMenu.BUTTON_MOBS}) {
+            assertTrue(DeskMenu.runs(button));
+        }
+        for (int button : new int[] {DeskMenu.BUTTON_TAKE_CAR, DeskMenu.BUTTON_FEWER_TRAINS, DeskMenu.BUTTON_MORE_TRAINS,
+                DeskMenu.BUTTON_PAINT, DeskMenu.BUTTON_REMOVE, DeskMenu.BUTTON_ADD, 255}) {
+            assertFalse(DeskMenu.runs(button));
+        }
+    }
+
+    @Test
+    void theButtonsDoNotOverlapAndFitAByte() {
+        assertTrue(DeskMenu.BUTTON_PAINT + Livery.Coat.values().length * Livery.PAINTS <= DeskMenu.BUTTON_PRICE);
+        assertTrue(DeskMenu.BUTTON_PRICE + DeskMenu.PRICE_STEPS.length <= DeskMenu.BUTTON_EVERY);
+        assertTrue(DeskMenu.BUTTON_EVERY + DeskMenu.EVERY_STEPS.length <= DeskMenu.BUTTON_MOBS);
+        assertTrue(DeskMenu.BUTTON_MOBS < DeskMenu.BUTTON_REMOVE);
+        assertTrue(DeskMenu.BUTTON_ADD + DeskPeople.MOST <= 256);
+    }
+
+    @Test
+    void aPlayerKeepsTheirNumber() {
+        DeskPeople people = new DeskPeople();
+        for (int i = 0; i < DeskPeople.MOST; i++) {
+            assertEquals(i, people.number(new UUID(1, i)));
+        }
+        assertEquals(-1, people.number(new UUID(2, 0)));
+        assertEquals(5, people.number(new UUID(1, 5)));
     }
 }

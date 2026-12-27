@@ -775,6 +775,564 @@ def timber_brace():
     return t.image()
 
 
+# ---- The park -------------------------------------------------------------------------------------------------
+
+@block("park_body")
+def park_body():
+    """Painted graphite plate, for every housing and foot."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    t.plate(0, 0, 15, 15, GR, 3)
+    t.plate(3, 3, 12, 12, GR, 2)
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        t.set(x, y, ST[2])
+    t.grain(31, 5, (ST[2],))
+    return t.image()
+
+
+@block("park_steel")
+def park_steel():
+    """Round steel tube: lit on the left, in shade on the right, once every four texels."""
+    t = Tex()
+    for x in range(16):
+        t.col(x, 0, 15, (ST[3], ST[4], ST[2], ST[1])[x % 4])
+    t.grain(33, 6)
+    return t.image()
+
+
+@block("park_parts")
+def park_parts():
+    """The small parts all park blocks share; ``tools/content.py`` lists where each one is."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+
+    def light(x, ramp, on):
+        a, b, c = (4, 5, 3) if on else (1, 2, 0)
+        t.rect(x, 0, x + 3, 3, ramp[a])
+        t.rect(x + 1, 1, x + 2, 2, ramp[b])
+        t.set(x + 1, 1, WH[3] if on else ramp[3])
+        for px, py in ((x, 0), (x + 3, 0), (x, 3), (x + 3, 3)):
+            t.set(px, py, ramp[c])
+
+    light(0, LI, True)
+    light(4, LI, False)
+    light(8, RD, True)
+    light(12, RD, False)
+    for y in (4, 5):
+        for x in range(16):
+            t.set(x, y, YE[1 + (y == 4)] if (x + y) % 4 < 2 else INK)
+    t.row(6, 0, 15, LI[3])
+    t.row(7, 0, 15, ST[3])
+    t.row(8, 0, 15, GR[4])
+    t.row(9, 0, 15, GR[1])
+    for x in range(8):
+        t.col(x, 10, 13, GR[0] if x % 2 else GR[4])
+    t.plate(8, 10, 11, 13, ST, 2)
+    t.rect(9, 11, 10, 12, ST[1])
+    t.set(9, 11, ST[5])
+    t.rect(12, 10, 15, 13, GR[0])
+    t.row(10, 12, 15, INK)
+    t.row(14, 0, 15, GR[4])
+    t.row(15, 0, 15, GR[1])
+    return t.image()
+
+
+@block("entrance_gate_side")
+def entrance_side():
+    """The turnstile's cabinet, 12 long and 11 high: a dark panel with a big lime ticket."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    t.plate(2, 4, 13, 14, GR, 3)
+    t.rect(3, 5, 12, 12, GR[1])
+    t.row(5, 3, 12, GR[0])
+    # a ticket: notched at both ends, with its tear lines
+    t.rect(4, 6, 11, 11, LI[3])
+    t.row(6, 4, 11, LI[4])
+    t.row(11, 4, 11, LI[2])
+    for x in (4, 11):
+        t.rect(x, 8, x, 9, GR[1])
+    for x in (6, 9):
+        for y in (7, 9, 11):
+            t.set(x, y, LI[1])
+    t.row(13, 3, 12, ST[1])
+    for x in (3, 12):
+        t.set(x, 13, ST[4])
+    t.grain(35, 4, GLOW)
+    return t.image()
+
+
+@block("entrance_gate_top")
+def entrance_top():
+    """The lid (left), the ticket reader (7..9, 2..5) and the go and wait lights (12..15, 0..2 and 4..6)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(0, 1, 5, 14, GR, 3)
+    t.rect(1, 11, 4, 12, GR[1])
+    for y in (11, 12):
+        t.set(2, y, LI[1])
+        t.set(3, y, LI[1])
+    t.rect(7, 2, 9, 5, TE[1])
+    t.row(2, 7, 9, TE[3])
+    t.rect(8, 3, 8, 4, TE[4])
+    t.row(5, 7, 9, GR[0])
+    # wait: a red bar; go: a lime arrow
+    t.rect(12, 0, 15, 2, RD[0])
+    t.row(1, 12, 15, RD[4])
+    t.rect(12, 4, 15, 6, LI[0])
+    t.set(13, 4, LI[4])
+    t.set(14, 4, LI[4])
+    t.row(5, 12, 15, LI[4])
+    t.set(13, 6, LI[4])
+    t.set(14, 6, LI[4])
+    t.grain(36, 3, GLOW + tuple(TE))
+    return t.image()
+
+
+@block("exit_gate_front")
+def exit_front():
+    """The two leaves from outside, ten by ten: no entry. The post lights are at 12..14, 4..6 and 8..10."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    for x in (0, 5):
+        t.plate(x, 0, x + 4, 9, GR, 3)
+    centre = 4.5
+    for y in range(10):
+        for x in range(10):
+            d = (x - centre) ** 2 + (y - centre) ** 2
+            if d <= 13.5:
+                t.set(x, y, RD[3] if y < 6 else RD[2])
+            if 13.5 < d <= 17.5:
+                t.set(x, y, WH[2])
+    t.rect(2, 4, 7, 5, WH[3])
+    t.col(4, 0, 0, GR[1])
+    t.rect(12, 4, 14, 6, RD[0])
+    t.row(5, 12, 14, RD[4])
+    t.rect(12, 8, 14, 10, LI[0])
+    t.set(13, 8, LI[4])
+    t.row(9, 12, 14, LI[4])
+    t.set(13, 10, LI[3])
+    t.grain(37, 3, GLOW + tuple(WH))
+    return t.image()
+
+
+@block("exit_gate_back")
+def exit_back():
+    """The two leaves from the ride's side: a lime arrow that says this way out."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    for x in (0, 5):
+        t.plate(x, 0, x + 4, 9, GR, 3)
+    for i in range(4):
+        t.set(1 + i, 4 - i, LI[4])
+        t.set(8 - i, 4 - i, LI[4])
+        t.set(1 + i, 5 - i, LI[3])
+        t.set(8 - i, 5 - i, LI[3])
+    t.rect(4, 2, 5, 8, LI[3])
+    t.row(8, 4, 5, LI[2])
+    t.grain(38, 3, GLOW)
+    return t.image()
+
+
+@block("queue_fence_rope")
+def fence_rope():
+    """Lime rope, twisted along u and along v."""
+    t = Tex()
+    for y in range(16):
+        for x in range(16):
+            t.set(x, y, (LI[3], LI[4], LI[2], LI[1])[(x + y) % 4])
+    return t.image()
+
+
+@block("ride_sign_face")
+def sign_face():
+    """The board, 14 by 12: near black, with a thin edge. The game writes on it."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.rect(1, 1, 14, 12, GR[0])
+    t.row(1, 1, 14, INK)
+    t.col(1, 1, 12, INK)
+    t.row(12, 1, 14, GR[1])
+    t.col(14, 1, 12, GR[1])
+    return t.image()
+
+
+@block("ride_sign_back")
+def sign_back():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(1, 1, 14, 12, GR, 3)
+    t.plate(5, 3, 10, 8, GR, 2)
+    for y in (4, 5, 6, 7):
+        t.row(y, 6, 9, GR[0] if y % 2 else GR[4])
+    t.row(10, 2, 13, LI[1])
+    t.grain(39, 4, GLOW)
+    return t.image()
+
+
+@block("track_sensor_front")
+def sensor_front():
+    """The eyes, alight (9, 0) and dark (9, 6), and the plate between them."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    for y, on in ((0, True), (6, False)):
+        t.rect(9, y, 13, y + 4, GR[1])
+        for x, py in ((9, y), (13, y), (9, y + 4), (13, y + 4)):
+            t.set(x, py, GR[4])
+        t.rect(10, y + 1, 12, y + 3, LI[4] if on else TE[0])
+        t.set(11, y + 2, LI[5] if on else TE[1])
+        t.set(10, y + 1, WH[3] if on else TE[3])
+    t.plate(2, 12, 13, 15, GR, 3)
+    t.grain(40, 3, GLOW + tuple(TE) + tuple(WH))
+    return t.image()
+
+
+@block("track_sensor_back")
+def sensor_back():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    t.plate(2, 5, 13, 10, GR, 3)
+    t.row(6, 4, 11, GR[1])
+    t.row(8, 4, 11, GR[1])
+    t.set(3, 6, ST[3])
+    t.set(12, 8, ST[3])
+    t.grain(41, 4)
+    return t.image()
+
+
+@block("ride_camera_front")
+def camera_front():
+    """Front (0, 0), back (0, 6), side (10, 0), glass (11, 6) and the flash, lit (0, 12) and dark (0, 14)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(0, 0, 9, 4, GR, 4)
+    t.row(3, 0, 9, LI[3])
+    t.rect(8, 1, 8, 1, RD[4])
+    t.plate(0, 6, 9, 10, GR, 4)
+    t.rect(2, 7, 6, 9, TE[0])
+    t.row(7, 2, 6, TE[1])
+    for x, y in ((3, 9), (4, 8), (5, 8), (6, 9)):
+        t.set(x, y, TE[3])
+    t.set(8, 7, LI[3])
+    t.set(8, 9, ST[3])
+    t.plate(10, 0, 15, 4, GR, 4)
+    t.row(3, 10, 15, LI[3])
+    t.rect(11, 6, 14, 9, BU[1])
+    for x, y in ((11, 6), (14, 6), (11, 9), (14, 9)):
+        t.set(x, y, GR[1])
+    t.rect(12, 7, 13, 8, BU[0])
+    t.set(12, 7, WH[3])
+    t.set(13, 8, PU[2])
+    t.rect(0, 12, 7, 13, WH[3])
+    t.row(13, 1, 6, FI[5])
+    t.rect(0, 14, 7, 15, WH[0])
+    t.row(14, 1, 6, WH[2])
+    t.grain(42, 4, GLOW + tuple(WH) + tuple(TE) + tuple(BU) + tuple(PU))
+    return t.image()
+
+
+@block("photo_booth_front")
+def booth_front():
+    """The curtain (0..7) and the wall with the screen (8..15)."""
+    t = Tex()
+    for x in range(8):
+        t.col(x, 0, 15, (RD[3], RD[2], RD[1], RD[2])[x % 4])
+    t.row(12, 0, 7, GO[1])
+    t.row(13, 0, 7, RD[0])
+    t.rect(8, 0, 15, 15, GR[3])
+    t.col(8, 0, 15, GR[1])
+    t.row(3, 8, 15, GR[5])
+    t.row(12, 9, 15, LI[3])
+    t.row(15, 8, 15, GR[1])
+    t.grain(43, 4, GLOW)
+    return t.image()
+
+
+@block("photo_booth_side")
+def booth_side():
+    """A strip of three pictures painted large on a dark wall."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    t.row(3, 0, 15, GR[5])
+    t.row(14, 0, 15, LI[3])
+    t.row(15, 0, 15, GR[1])
+    t.rect(4, 4, 11, 13, WH[2])
+    t.col(11, 4, 13, WH[0])
+    for y, sky in ((5, BU[2]), (8, OR[2]), (11, TE[2])):
+        t.rect(5, y, 10, y + 1, sky)
+        t.set(7, y, FI[4])
+        t.set(8, y, FI[4])
+        t.row(y + 1, 6, 9, LI[2])
+    t.grain(44, 3, GLOW + tuple(WH) + tuple(BU) + tuple(OR) + tuple(TE))
+    return t.image()
+
+
+@block("photo_booth_panel")
+def booth_panel():
+    """The screen (0, 0, 6x5), the photos in the slot (7, 0, 3x4) and the lit roof's edges (rows 6 and 10)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    t.rect(0, 0, 5, 4, ST[1])
+    t.rect(1, 1, 4, 3, BU[2])
+    t.set(2, 1, FI[4])
+    t.set(3, 1, FI[4])
+    t.row(3, 1, 4, LI[3])
+    t.set(2, 2, FI[3])
+    t.set(3, 2, FI[3])
+    t.rect(7, 0, 9, 3, WH[3])
+    t.set(8, 0, BU[2])
+    t.set(8, 2, OR[2])
+    for y, lit in ((6, True), (10, False)):
+        t.rect(0, y, 15, y + 2, GR[2])
+        t.row(y, 0, 15, GR[4])
+        for x in range(16):
+            t.set(x, y + 1, (LI[4] if x % 3 == 0 else LI[0]) if lit else LI[3] if x % 5 == 0 else GR[1])
+        t.row(y + 2, 0, 15, LI[2])
+    return t.image()
+
+
+@block("photo_booth_top")
+def booth_top():
+    t = Tex()
+    t.plate(0, 0, 15, 15, GR, 3)
+    t.rect(3, 3, 12, 12, GR[1])
+    # a camera, seen on the roof from the ride
+    t.rect(4, 6, 11, 11, WH[2])
+    t.rect(6, 5, 9, 5, WH[2])
+    t.rect(6, 7, 9, 10, GR[2])
+    t.rect(7, 8, 8, 9, LI[3])
+    t.row(11, 4, 11, WH[0])
+    t.grain(45, 3, GLOW + tuple(WH))
+    return t.image()
+
+
+@block("fog_jet")
+def fog_side():
+    """The tank with its window (0, 0, 9x5), the neck (row 6), the ring (row 8) and the hose (10, 0)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(0, 0, 8, 4, ST, 2)
+    t.rect(2, 1, 6, 3, BU[0])
+    t.row(2, 2, 6, BU[2])
+    t.row(3, 2, 6, BU[1])
+    t.set(3, 2, BU[3])
+    t.row(6, 0, 9, GR[4])
+    t.row(7, 0, 9, GR[1])
+    t.row(8, 0, 9, WH[2])
+    t.row(9, 0, 9, WH[0])
+    for y in range(7):
+        t.row(y, 10, 11, GR[4] if y % 2 else GR[1])
+    t.grain(46, 4, tuple(BU))
+    return t.image()
+
+
+def fog_vent(on):
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.rect(0, 0, 8, 8, WH[1])
+    t.rect(1, 1, 7, 7, WH[2] if on else GR[0])
+    for y in (2, 4, 6):
+        t.row(y, 1, 7, WH[3] if on else GR[4])
+    return t.image()
+
+
+BLOCK["fog_jet_vent"] = lambda: fog_vent(False)
+BLOCK["fog_jet_vent_on"] = lambda: fog_vent(True)
+
+
+@block("flame_jet")
+def flame_side():
+    """The pipe (0, 0, 3x6), its collar (4, 0), the pilot (4, 2), the bowl's foot (row 7) and the bowl (row 10)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    for x, colour in enumerate((CU[2], CU[3], CU[1])):
+        t.col(x, 0, 5, colour)
+    t.row(0, 4, 7, GO[2])
+    t.rect(4, 2, 5, 3, CU[2])
+    t.row(2, 4, 5, CU[3])
+    t.row(7, 0, 9, GR[4])
+    t.row(8, 0, 9, GR[1])
+    t.row(10, 0, 9, CU[3])
+    t.row(11, 0, 9, CU[1])
+    t.row(12, 0, 9, CU[0])
+    for x in (1, 4, 5, 8):
+        t.set(x, 11, GR[0])
+    t.grain(47, 7, tuple(GO))
+    return t.image()
+
+
+def flame_bowl(on):
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    t.rect(0, 0, 9, 9, CU[1])
+    t.rect(1, 1, 8, 8, FI[1] if on else GR[0])
+    t.rect(2, 2, 7, 7, FI[3] if on else GR[2])
+    t.rect(3, 3, 6, 6, FI[4] if on else GR[0])
+    t.rect(4, 4, 5, 5, FI[5] if on else FI[0])
+    for x, y in ((3, 1), (6, 8), (1, 6), (8, 3)):
+        t.set(x, y, FI[2] if on else GR[3])
+    return t.image()
+
+
+BLOCK["flame_jet_bowl"] = lambda: flame_bowl(False)
+BLOCK["flame_jet_bowl_on"] = lambda: flame_bowl(True)
+
+
+@block("confetti_cannon")
+def cannon_side():
+    """The striped barrel (0, 0, 8x10), its rings (rows 11 and 13) and the air tank (10, 0, 3x7)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    for y in range(10):
+        for x in range(8):
+            stripe = ((x + y) // 2) % 4
+            t.set(x, y, (LI[3], WH[3], PU[2], WH[3])[stripe])
+        t.set(7, y, scaled(t.px[(7, y)], 0.82))
+    t.row(11, 0, 9, GO[2])
+    t.row(12, 0, 9, GO[1])
+    t.row(13, 0, 10, GO[2])
+    t.row(14, 0, 10, GO[1])
+    t.row(15, 0, 10, GO[0])
+    for x, colour in enumerate((RD[4], RD[3], RD[1])):
+        t.col(x + 10, 0, 6, colour)
+    t.row(3, 10, 12, ST[3])
+    return t.image()
+
+
+def cannon_muzzle(on):
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    t.plate(0, 0, 9, 9, GO, 1)
+    t.rect(1, 1, 8, 8, GR[0])
+    if on:
+        t.rect(3, 3, 6, 6, GR[2])
+        t.set(2, 6, PU[2])
+        t.set(7, 2, LI[3])
+    else:
+        bits = (LI[3], RD[4], BU[2], FI[3], PU[2], TE[3], WH[3])
+        for y in range(1, 9):
+            for x in range(1, 9):
+                n = int((jitter(x, y, 77) + 1) * 3.99)
+                if n < len(bits) and (x + y) % 5:
+                    t.set(x, y, bits[n])
+    return t.image()
+
+
+BLOCK["confetti_cannon_muzzle"] = lambda: cannon_muzzle(False)
+BLOCK["confetti_cannon_muzzle_on"] = lambda: cannon_muzzle(True)
+
+
+@block("show_light")
+def light_side():
+    """The housing with its cooling ribs (0, 0, 8x6), the rim (row 7) and the back cap (row 9)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    for y in range(6):
+        t.row(y, 0, 8, GR[5] if y % 2 == 0 else GR[1])
+    t.col(0, 0, 5, GR[3])
+    t.col(7, 0, 5, GR[1])
+    t.row(7, 0, 9, LI[3])
+    t.row(8, 0, 9, LI[1])
+    t.row(9, 0, 9, GR[4])
+    t.row(10, 0, 9, GR[1])
+    t.grain(48, 4, GLOW)
+    return t.image()
+
+
+# The glass in the game's sixteen dye colours.
+GLASS = {
+    "white": (240, 244, 246), "orange": (249, 128, 29), "magenta": (208, 84, 198), "light_blue": (72, 188, 226),
+    "yellow": (254, 216, 61), "lime": (150, 214, 36), "pink": (243, 139, 170), "gray": (92, 100, 104),
+    "light_gray": (164, 164, 158), "cyan": (28, 160, 164), "purple": (144, 60, 192), "blue": (66, 74, 184),
+    "brown": (142, 90, 54), "green": (100, 132, 28), "red": (186, 50, 42), "black": (44, 44, 52),
+}
+
+
+def light_lens(colour, on):
+    """The lens from the front: rings that brighten towards the middle, and its edge in rows 9 and 10."""
+    t = Tex()
+
+    def mix(k):
+        """0 is the colour in the dark, 1 the plain colour, 2 white."""
+        if k <= 1:
+            return scaled(colour, 0.35 + 0.65 * k)
+        return tuple(int(round(c + (255 - c) * (k - 1))) for c in colour)
+
+    levels = (0.8, 1.0, 1.45, 1.9) if on else (0.05, 0.3, 0.45, 0.25)
+    t.rect(0, 0, 15, 15, mix(levels[0]))
+    for ring in range(4):
+        t.rect(ring, ring, 7 - ring, 7 - ring, mix(levels[ring]))
+    if not on:
+        t.set(2, 1, mix(1.5))
+        t.set(1, 2, mix(1.3))
+    t.row(9, 0, 9, mix(levels[1]))
+    return t.image()
+
+
+for _dye, _colour in GLASS.items():
+    BLOCK["show_light_lens_" + _dye] = lambda c=_colour: light_lens(c, False)
+    BLOCK["show_light_lens_%s_on" % _dye] = lambda c=_colour: light_lens(c, True)
+
+
+@block("ride_speaker_front")
+def speaker_front():
+    """The front board, 14 by 15 from column 1: cloth over a dark plate."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    for y in range(16):
+        for x in range(16):
+            if (x + y) % 2:
+                t.set(x, y, GR[2])
+    t.plate(1, 0, 14, 14, GR, 3)
+    for y in range(1, 14):
+        for x in range(2, 14):
+            t.set(x, y, GR[2] if (x + y) % 2 else GR[0])
+    return t.image()
+
+
+@block("ride_speaker_side")
+def speaker_side():
+    """The cabinet: planks in a lime line and steel corners."""
+    t = Tex()
+    for y in range(9):
+        t.row(y, 0, 15, BR[2 if y % 4 else 1])
+    for x, y in ((3, 1), (9, 2), (6, 5), (12, 6), (2, 7)):
+        t.rect(x, y, x + 2, y, BR[3])
+    t.row(0, 0, 15, GR[4])
+    t.row(1, 0, 15, LI[3])
+    t.row(8, 0, 15, GR[1])
+    t.rect(0, 9, 15, 15, BR[1])
+    t.grain(49, 7, GLOW)
+    return t.image()
+
+
+def speaker_cone(on):
+    """The big cone (0, 0, 8x8) and the small one (9, 0, 4x4)."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    t.rect(0, 0, 7, 7, ST[2])
+    rings = ((3.9, ST[3]), (3.2, GR[0]), (2.9, GR[3]), (2.2, GR[4]), (1.5, LI[4] if on else LI[2]), (0.8, LI[5] if on else LI[3]))
+    for y in range(8):
+        for x in range(8):
+            d = ((x - 3.5) ** 2 + (y - 3.5) ** 2) ** 0.5
+            colour = GR[2]
+            for radius, ring in rings:
+                if d <= radius + 0.3:
+                    colour = ring
+            t.set(x, y, colour)
+    for x, y in ((0, 0), (7, 0), (0, 7), (7, 7)):
+        t.set(x, y, ST[4])
+    t.rect(9, 0, 12, 3, ST[2])
+    t.rect(10, 1, 11, 2, LI[4] if on else GR[0])
+    for x, y in ((10, 0), (11, 0), (9, 1), (9, 2)):
+        t.set(x, y, ST[3])
+    t.set(10, 1, LI[5] if on else GR[4])
+    return t.image()
+
+
+BLOCK["ride_speaker_cone"] = lambda: speaker_cone(False)
+BLOCK["ride_speaker_cone_on"] = lambda: speaker_cone(True)
+
+
 # ---- items ----------------------------------------------------------------------------------------------------
 
 KEY = {
@@ -1122,6 +1680,52 @@ def builder_cart():
         ".kSdSk....kSdSk.",
         "..kkk......kkk..",
     ])
+
+
+@item("ride_blueprint")
+def ride_blueprint():
+    """A blue plan, half unrolled, with a ride drawn on it in white."""
+    return sprite([
+        "................",
+        "..kkkkkkkkkkkk..",
+        ".knopnnnnnnnnmk.",
+        ".kmlllllllllllk.",
+        "..kkkkkkkkkkkk..",
+        "..kbbbbbbbbbbk..",
+        "..kbbbwwbbbbbk..",
+        "..kbbwbbwbbbbk..",
+        "..kbwbbbbwbwwk..",
+        "..kwbbbbbbwbbk..",
+        "..kbababababak..",
+        "..kwwwwwwwwwwk..",
+        ".kkkkkkkkkkkkkk.",
+        ".knopnnnnnnnnmk.",
+        ".kmlllllllllllk.",
+        "..kkkkkkkkkkkk..",
+    ], {**ramp("abcd", BU), **ramp("lmno", BU), "p": WH[3], "w": WH[3]})
+
+
+@item("ride_photo")
+def ride_photo():
+    """A photo in its white frame: two riders with their arms up in a lime car, against the sky."""
+    return sprite([
+        "................",
+        ".kkkkkkkkkkkkkk.",
+        ".kwwwwwwwwwwwwk.",
+        ".kwccccccccccqk.",
+        ".kwecceccecceqk.",
+        ".kweffecceffeqk.",
+        ".kwcffccccffcqk.",
+        ".kwkrrkkkkrrkqk.",
+        ".kwLLLLLLLLLLqk.",
+        ".kwLYYYYYYYYLqk.",
+        ".kwyyyyyyyyyyqk.",
+        ".kwSSSSSSSSSSqk.",
+        ".kwwwwwwwwwwwqk.",
+        ".kwwwwwwwwwwqqk.",
+        ".kkkkkkkkkkkkkk.",
+        "................",
+    ], {**ramp("abcd", BU), "e": FI[3], "f": FI[4], "w": WH[3], "q": WH[1]})
 
 
 # ---- writing --------------------------------------------------------------------------------------------------

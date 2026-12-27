@@ -4,8 +4,8 @@
 
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on Neroland Core.
 
-**Current version: 0.3.0-beta.1.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
-build it from your materials. Then give it power and take the front seat.
+**Current version: 0.4.0-beta.1.** Pick one of eight kinds of coaster, plan it in the Ride Designer, test it with a ghost train, and let the Builder Cart
+build it from your materials. Give it power, take the front seat, and open a park around it.
 
 ![A train of lime cars leaving the station](images/first-ride-train.jpg)
 
@@ -21,7 +21,13 @@ build it from your materials. Then give it power and take the front seat.
 - [Moving track](Moving-Track.md): launches, cable lifts, drop tracks, turntables, transfer tracks and spurs.
 - [Running several trains](Running-Several-Trains.md): blocks, and up to eight trains on one ride.
 - [Control Desk](Control-Desk.md): sending trains, storing them, the emergency stop and redstone.
-- [Demo world](Demo-World.md): a small ride of every kind, moving track and a big one with a loop.
+- [Park](Park.md): signs, gates, a waiting line and a show around your ride, and villagers who ride along.
+- [Gates and tickets](Gates-and-Tickets.md): letting guests in and out, and selling tickets.
+- [Sensors and effects](Sensors-and-Effects.md): fog, flames, confetti, lights and music as the train passes.
+- [On-ride photos](On-Ride-Photos.md): the Ride Camera and the Photo Booth.
+- [Riding](Riding.md): what you see on a ride, arms up, and settings for sensitive stomachs.
+- [Blueprints and share codes](Blueprints-and-Share-Codes.md): keep a ride, build it again or give it to a friend.
+- [Demo world](Demo-World.md): a small ride of every kind, moving track and a big one with a loop and a small park.
 - [Commands](Commands.md): the privacy export and the gallery rides.
 
 ## Requirements
@@ -39,8 +45,13 @@ build it from your materials. Then give it power and take the front seat.
 | `builderBlocksPerSecond` | `4` | How many blocks a Builder Cart lays in a second, from 1 to 40. The server decides. |
 | `mostTrains` | `8` | The most trains one ride may have, from 1 to 8. The server decides. |
 | `mostCars` | `8` | The most cars one train may have, from 1 to 8. Some families allow fewer. The server decides. |
+| `ticketsEnabled` | `true` | Whether rides can cost credits. The server decides. |
+| `maxTicketPrice` | `1000` | The highest price of a ticket, up to 10,000 credits. The server decides. |
+| `mobRiders` | `true` | Whether villagers and small animals can ride. The server decides. |
+
+What you see on a ride is set on your own computer. See [Riding](Riding.md#comfort).
 
 ## Privacy
 
-NeroCoasters keeps one thing about players: who owns each ride. It never records who rode. See the
+NeroCoasters keeps who owns each ride and who helps run it. It never records who rode. See the
 [privacy notice](https://github.com/Neroland/nerocoasters/blob/main/PRIVACY.md).

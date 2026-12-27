@@ -13,6 +13,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.platform.Services;
 
 /**
@@ -29,7 +31,7 @@ public final class CoasterNetwork {
             StreamCodec<? super FriendlyByteBuf, T> codec, BiConsumer<T, ServerPlayer> handler) { }
 
     public static final String CHANNEL = "main";
-    public static final String PROTOCOL_VERSION = "3";
+    public static final String PROTOCOL_VERSION = "4";
     private static final List<Clientbound<?>> CLIENTBOUND = new ArrayList<>();
     private static final List<Serverbound<?>> SERVERBOUND = new ArrayList<>();
     private static final AtomicBoolean DECLARED = new AtomicBoolean();
@@ -76,6 +78,11 @@ public final class CoasterNetwork {
         clientbound(RidePayloads.CartSync.TYPE, RidePayloads.CartSync.STREAM_CODEC, p -> ClientSink.Holder.get().cart(p));
         clientbound(RidePayloads.RideFinished.TYPE, RidePayloads.RideFinished.STREAM_CODEC,
                 p -> ClientSink.Holder.get().finished(p));
+        serverbound(RidePayloads.Arms.TYPE, RidePayloads.Arms.STREAM_CODEC, RiderIntents::arms);
+        clientbound(RidePayloads.PlanText.TYPE, RidePayloads.PlanText.STREAM_CODEC, p -> ClientSink.Holder.get().code(p));
+        clientbound(RidePayloads.DeskInfo.TYPE, RidePayloads.DeskInfo.STREAM_CODEC, p -> ClientSink.Holder.get().desk(p));
+        serverbound(RidePayloads.PlanCode.TYPE, RidePayloads.PlanCode.STREAM_CODEC, DesignerMenu::pasted);
+        serverbound(RidePayloads.RideName.TYPE, RidePayloads.RideName.STREAM_CODEC, DeskMenu::named);
     }
 
     /** Client only: sends to the server. Nothing is sent when the server has no matching channel. Never throws. */

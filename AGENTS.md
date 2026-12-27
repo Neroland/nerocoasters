@@ -6,7 +6,7 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Ne
 stations and the park around them. It never duplicates a sibling: item transport by rail is NeroLogistics' Freight Trains,
 and energy, the Field Repair Kit, batteries and the HUD notification stack are Core's.
 
-**Status: 0.3.0-beta.1** (`mod_version`; Core pin 1.39.0): the Ride Designer, the Builder Cart and eight coaster families
+**Status: 0.4.0-beta.1** (`mod_version`; Core pin 1.39.0): the Ride Designer, the Builder Cart and eight coaster families
 (Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail, Mag), each with its own track, supports, train and limits,
 and paint for all of them. A Ride Designer edits
 a ride's *plan* from twenty-seven parts or a ready-made ride, shows it as a ghost, sends a ghost train round it, rates it and
@@ -15,7 +15,8 @@ breaks (Auto Repair). Building by hand still works: Track Nodes joined with the 
 carry smooth track (one Steel, Timber, Alloy or Starsteel Track a block); a node's settings make a stretch a station, a lift, brakes or moving track and
 steer it by heading, pitch and lean. Cars form trains that players ride, up to eight on one ride, kept apart by blocks. A ride runs on Neroland energy from a
 Power Inlet (the Ride Generator burns furnace fuel) and is run from a Control Desk. A broken node, track or support closes the
-ride until it is mended. `/nerocoasters gallery` builds a show ride and a small one of every family
+ride until it is mended. A park stands around it: gates and tickets, ropes, a sign, sensors and effects, a camera and its booth,
+operators, mob riders, blueprints and share codes (`command/ParkCorner` shows them all, in the gallery and the demo plot). `/nerocoasters gallery` builds a show ride and a small one of every family
 (`command/FamilyRow`) and three with moving track (`command/MovingRow`), all shared with the demo plot, and plans another (`gallery build` sends the cart), `demo/NeroCoastersDemoModule` is the exhibit in Core's Nero
 Mods Demo world (`>=26.3` only) and `/nerocoasters privacy export` shows a player's own rows. Telemetry still has the placeholder DSN, so nothing is sent.
 
@@ -26,8 +27,9 @@ The rules of the ride code:
   in between; it never decides anything.
 - **`track/` and `physics/` are pure Java.** No Minecraft class, so the server, the client and the unit tests work out
   the same shape and the same motion. Keep them that way.
-- **The ride store names only a ride's owner** (`ride/RideStore`, through Core's `SavedDataRecovery`): a UUID and the
-  ride's name, erased and exported by `data/CoasterData`. Never who rode, and no player in a packet or a log line.
+- **The ride store names only a ride's owner and operators** (`ride/RideStore`, through Core's `SavedDataRecovery`): UUIDs and the
+  ride's name, erased and exported by `data/CoasterData`. Never who rode, and no player in a log line. The one packet with names is
+  the desk's list of operators, resolved for the owner's own open screen and kept nowhere.
 - **A plan is never the ride.** `design.RidePlan` is immutable and every edit makes a new one, so undo is a list of old
   plans (64 deep, session memory). The ride that stands changes only when a build starts. `design.PlanReport` (path,
   materials, test run, ratings, problems) is worked out away from the server thread.
@@ -45,6 +47,19 @@ The rules of the ride code:
   materials, and none is ever locked.
 - **A new family needs** its car item in `tools/content.py`, texts (with `demo.nerocoasters.<id>.*`), a car, track and support
   look, a sound (`ModSounds.rolling`), a ready-made ride and a wiki section. `FamilyRowTest` rides it and checks its lane.
+- **Who may do what.** `TrackWork.mayRun` (owner, server operators, the ride's operators, at most 16) covers the run buttons, the price and
+  repairs; `mayEdit` (no operators) covers the track, the designer, the operator list and taking a ride down.
+- **The park finds its ride by itself.** Every park block serves the nearest ride within 32 blocks, a Track Sensor and a Ride
+  Camera the nearest track within 6. `FACING` of gates, sign and booth looks at the guests, of sensor and camera at the track; effects face six ways.
+- **Tickets and photos are session memory** (`server/Tickets`, `server/PhotoBook`), never saved, logged or shown to anybody else. The price is
+  shown before a ticket is taken, and it is paid only when the train leaves with its holder aboard, through Core's
+  `CurrencyApi`. Never find out who pays by who stands nearest. A `ride.Photo` has a name only when its rider asked for it.
+- **A mob on board is never lost**, whatever ends the ride: unload, crash, stop or demolition. `nerocoasters:guests` come by themselves,
+  `nerocoasters:passengers` by lead or push; both are generated tags.
+- **Effects are looks.** They follow their redstone signal, hurt nothing and set nothing on fire. A light or flame changes at most three
+  times a second, and "Reduced effects" makes it steady.
+- **A blueprint and a share code hold a plan and a name**, no author, place or owner (`design/PlanCode`). A code comes from a stranger: cap every size
+  while reading it, and answer a bad one with a message.
 - **Moving track.** What a stretch does is its node's `track.Section` plus a number (0 = the usual one). Drops, turntables and transfer
   tracks are `track.Mover`s: the path is laid as if they had moved, so it jumps at a seam, and everything that places a car, a rider or
   a sound asks `Mover.place` and `turn` with the piece's phase. A `track.Spur` is ridden twice, the second time with the last car leading
@@ -54,7 +69,8 @@ The rules of the ride code:
   times trains in every bill and give-back. Keep a few blocks between a waiting place and a mover.
 - **A new section needs** its entry in `Section` (append), a look, a glyph, a card (`Part`), texts, a sound if it makes one, a place in
   `MovingRow` (`MovingRowTest` checks that all are shown) and in the wiki page Moving-Track.
-- **Enum orders are saved and sent.** `Section`, `Family`, `Part`, `Problem` and `CartState` are append only.
+- **Enum orders are saved and sent.** `Section`, `Family`, `Part`, `Problem`, `CartState` and `Dispatch` are append only.
+- **A new park block needs** its model, recipe and tags in `tools/content.py`, texts, a place in `ParkCorner` (`ParkCornerTest`) and in the wiki page Park.
 - **`ride.Works` holds no player**: plan, supports, build state and the cart, all world data. Undo steps, the ghost and
   test results are never saved.
 - **Limits:** 4,000 blocks a ride, twenty running trains under 0.5 ms a tick, and no mesh built per frame.
@@ -84,23 +100,23 @@ Common packages so far:
 | (root) | `NeroCoastersCommon`: `MOD_ID`, `LOGGER`, the numbered `init()` and the server lifecycle hooks |
 | `platform` | `PlatformInfo` (loader facts), `NetworkPlatform` (per-loader payload send) and `Services` (resolved once during init) |
 | `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them), `RidePayloads` (clientbound: a ride's track, supports and broken blocks, then only the blocks laid or broken since, where its train is, forget a ride, a designer's plan and its test, the Builder Cart, a finished ride; no player in any of them), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
-| `config` | `NeroCoastersConfig` (Core `ConfigSchema`, file `config/nerocoasters.properties`; `telemetryEnabled`, and the server keys `builderBlocksPerSecond`, 1 to 40, `mostTrains` and `mostCars`, 1 to 8) |
+| `config` | `NeroCoastersConfig` (Core `ConfigSchema`, file `config/nerocoasters.properties`; `telemetryEnabled`, and the server keys `builderBlocksPerSecond`, 1 to 40, `mostTrains` and `mostCars`, 1 to 8, `ticketsEnabled`, `maxTicketPrice` and `mobRiders`) |
 | `telemetry` | `NeroCoastersTelemetry` (opt-out Sentry, placeholder DSN), `SentryLogAppender`, `ForeignMixinFailure` |
-| `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse), `DeskMenu` (a Control Desk's readings as data slots and its buttons), `GeneratorMenu` (fuel slot and energy), `ClickLimit` (12 actions a second), `DesignerData` (the designer screen's slot and button numbers), `Halves` (an int as two data slots). Every button is checked again on the server: who may edit, reach, rate |
-| `registry` | `ModBlocks`, `ModItems`, `ModBlockEntities`, `ModEntities`, `ModSounds`, `ModMenus`, `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`), all through Core's `RegistrationProvider` |
-| `design` | Pure Java: `Part` (the cards), `Elements` (a part and a size to nodes, and the size that fits a speed), `RidePlan`, `Presets` (the ready-made rides), `Supports` (where they stand), `PlanReport` and `Problem` (what a test found) |
+| `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse), `DeskMenu` (a Control Desk's readings as data slots and its buttons, with the Park tab), `PhotoBoothMenu` (the viewer's own photos), `GeneratorMenu` (fuel slot and energy), `ClickLimit` (12 actions a second), `DesignerData` (the designer screen's slot and button numbers), `Halves` (an int as two data slots). Every button is checked again on the server: who may run or edit, reach, rate |
+| `registry` | `ModBlocks`, `ModItems`, `ModBlockEntities`, `ModEntities`, `ModSounds`, `ModMenus`, `ModDataComponents` (a blueprint's plan and a photo; a tag below 1.20.5), `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`), all through Core's `RegistrationProvider` |
+| `design` | Pure Java: `Part` (the cards), `Elements` (a part and a size to nodes, and the size that fits a speed), `RidePlan`, `PlanCode` (a plan as a share code), `Presets` (the ready-made rides), `Supports` (where they stand), `PlanReport` and `Problem` (what a test found) |
 | `track` | Pure Java: `TrackNode`, `Section` (what a stretch does), `Mover` and `Spur` (above), `TrackShape` and `TrackPath` (the smooth curve through the nodes, sampled), `TrackChain` (reversing and splitting a row of nodes), `TrackCells` and `Cell` (the blocks a track passes through), `Support` (a support block and the track it carries), `Vec` |
 | `physics` | Pure Java: `RideForces` (gravity, rolling resistance, drag, the train's length), `TrainMotion` (one step of the train), `TestRun` (a lap that tells whether the train gets round and how the track should lean), `Force`, `Rating` (excitement, intensity, nausea) |
-| `ride` | `Ride` (owner, name, nodes, sections, cars, dispatch, broken blocks), `RideStore` (the one `SavedData`), `RideTrack` (a ride's worked-out track; the most cars and trains it can have), `Hold` and `Traffic` (above), `TrainState`, `RideStatus`, `Dispatch`, `Family` and `Livery` (above), `Material` (the four kinds of track), `Spin` (how a Spinner's tubs turn), `CarPlaces` (where the seats are), `Missing` (what changed about the broken blocks), `Works` and `CartState` (what a designer adds to a ride: plan, supports, build and cart) |
-| `server` | `TrackWork` (the wrench, materials, repairs, cars, who may edit), `RideRun` (one ride's running side) with `RideTrains` (boarding, sending, power use, emergency stop, sync), `RidePower` (the inlet and desk that serve a station within 16 blocks), `RideServer` (the tick and the server's start and stop) |
-| `block` | `TrackNodeBlock` (`linked`, `waterlogged`), `TrackPieceBlock` (invisible: the ride draws the track), and the facing machines `power_inlet` (`lit`), `ride_generator` (`lit`), `control_desk` (`powered`) and `ride_designer`; `SupportBlock` for `steel_support` and `timber_support` (`ride`: true when a ride owns and draws it; `waterlogged`); `PowerInletBlockEntity`, `RideGeneratorBlockEntity` with `Burner` (furnace fuel) and the shared `PoweredMachine` |
-| `item` | `RideTool` (Track Wrench and the four kinds of track), `CarItem` (one for each family), `RideBlockItem`, `Tooltips` |
+| `ride` | `Ride` (owner, name, nodes, sections, cars, dispatch, broken blocks), `Park` (operators, price, timer, mobs, totals), `Photo` (one picture as numbers), `RideStore` (the one `SavedData`), `RideTrack` (a ride's worked-out track; the most cars and trains it can have), `Hold` and `Traffic` (above), `TrainState`, `RideStatus`, `Dispatch`, `Family` and `Livery` (above), `Material` (the four kinds of track), `Spin` (how a Spinner's tubs turn), `CarPlaces` (where the seats are), `Missing` (what changed about the broken blocks), `Works` and `CartState` (what a designer adds to a ride: plan, supports, build and cart) |
+| `server` | `TrackWork` (the wrench, materials, repairs, cars, who may edit), `RideRun` (one ride's running side) with `RideTrains` (boarding, sending, power use, emergency stop, sync), `RidePower` (the inlet and desk that serve a station within 16 blocks), `Tickets`, `PhotoBook`, `MobRiders`, `RideServer` (the tick and the server's start and stop) |
+| `block` | `TrackNodeBlock` (`linked`, `waterlogged`), `TrackPieceBlock` (invisible: the ride draws the track), and the facing machines `power_inlet` (`lit`), `ride_generator` (`lit`), `control_desk` (`powered`) and `ride_designer`; `SupportBlock` for `steel_support` and `timber_support` (`ride`: true when a ride owns and draws it; `waterlogged`); `RideGateBlock` (both gates: `open`), `QueueFenceBlock`, `RideSignBlock`, `TrackSensorBlock` and `RideCameraBlock` (`powered`), `PhotoBoothBlock`, `EffectBlock` (`powered`, six ways) with `ShowLightBlock` (`color`) and `RideSpeakerBlock`; `PowerInletBlockEntity`, `RideGeneratorBlockEntity` with `Burner` (furnace fuel) and the shared `PoweredMachine` |
+| `item` | `RideTool` (Track Wrench and the four kinds of track), `CarItem` (one for each family), `BlueprintItem`, `PhotoItem`, `RideBlockItem`, `Tooltips` |
 | `entity` | `CarEntity` (a car riders sit in; placed along the track by the ride, never moved by itself) |
 | `data` | `CoasterData` (Core `PlayerDataErasure` eraser and `PlayerDataExport` section over the ride store, `backupNow` after erasing) |
-| `command` | `CoasterCommands` (`/nerocoasters privacy export` for everyone), `GalleryCommands` and the pure `GalleryLayout`, `FamilyRow` (a small circuit for each family, in lanes of 12 by 32) and `MovingRow` (three with every moving piece, on 96 by 18) (`gallery`, `gallery build`, `gallery clear`: operators in creative) |
+| `command` | `CoasterCommands` (`/nerocoasters privacy export` for everyone), `GalleryCommands` and the pure `GalleryLayout`, `FamilyRow` (a small circuit for each family, in lanes of 12 by 32) and `MovingRow` (three with every moving piece, on 96 by 18), `ParkCorner` (every park block at the big ride's station) (`gallery`, `gallery build`, `gallery clear`: operators in creative) |
 | `demo` | `DemoLayout` (pure: the exhibit's nodes and places, 96 by 96, the most Core allows, with the path along the middle; `DemoLayoutTest` checks the lap and its forces) and `NeroCoastersDemoModule` |
 | `compat` | Small stand-ins for vanilla helpers that older Minecraft lines lack |
-| `client` | Client only: `CoasterClient` (the sink, screens, the client tick), `ClientRides`, `ClientRide` and `ClientTrain` (the rides sent, each train and moving piece carried on between syncs), `RideRenderer` (track and trains), `RideCamera` (the rider's view follows the car; whoever sits down looks ahead), `RideView`, `RideSounds` |
+| `client` | Client only: `CoasterClient` (the sink, screens, the client tick), `ClientRides`, `ClientRide` and `ClientTrain` (the rides sent, each train and moving piece carried on between syncs), `RideRenderer` (track and trains), `RideCamera` (the rider's view follows the car; whoever sits down looks ahead), `RideView`, `RideSounds`, `RideHud` (the rider's panel), `RideKeys`, `RideSettings` (comfort settings, `config/nerocoasters-client.properties`, never sent; opened by the mod list, a key or `/nerocoasters-client settings`, never a client root `nerocoasters`) |
 | `client.mesh` | Pure geometry: `TrackMesh` / `TrackModel` (rails, spine and ties by section), `CarMesh`, `Mesh`, `Skin` (texture places), `ViewCone` (culling) |
 | `client.screen` | `PanelScreen` (the flat base) with `NodeScreen`, `DeskScreen`, `GeneratorScreen`; `Flat` and `TextFit` helpers |
 | `mixin` | `PlayerMixin` (the lap bar: no sneaking out of a moving train), `PlayerListMixin` (a rider who leaves the server gets off at the station first); `mixin.client`: `CameraMixin` and `GameRendererMixin` (the rider's view), `LevelRendererMixin` (draws the rides), `LivingEntityRendererMixin` and `LivingEntityRenderStateMixin` (riders lean and turn over with their car) |
@@ -144,8 +160,8 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
 
 ## Ground rules
 
-- **POPIA/GDPR.** The one player-keyed store is the ride store: a ride's owner (UUID) and its name, until the ride is
-  removed or the owner's data is erased (plans, supports and builds on it are world data); exported by `/nerocoasters privacy export` and Core's export. Never who rode it.
+- **POPIA/GDPR.** The one player-keyed store is the ride store: a ride's owner and operators (UUIDs) and its name, until the ride is
+  removed, the owner takes an operator off or their data is erased (plans, supports and builds on it are world data); exported by `/nerocoasters privacy export` and Core's export. Never who rode it; tickets and photos live in memory only.
   Any further player-keyed store needs an owner decision and lands with its erasure, export, retention and `PRIVACY.md` entry in
   the same change. Logs, telemetry, alerts and pushes carry no personal data: no UUIDs, names, coordinates or free text.
 - **Neroland Core is the only hard dependency.** No sibling mod in any manifest and no reflection into a sibling.
@@ -176,7 +192,7 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
 - **On-screen notices go through Core's shared HUD notification stack** (`NeroNotifications`).
 - **Block-entity renderers cull by distance and frustum** and never return a blanket `true` from `shouldRender`.
 - **Item highlight tags** (`neroland:highlight/*`) on every item.
-- **Gallery.** The operator-only `/nerocoasters gallery` (`build`, `clear`) builds a show ride and plans one for the cart; update it in the
+- **Gallery.** The operator-only `/nerocoasters gallery` (`build`, `clear`) builds a show ride with a small park and plans one for the cart; update it in the
   same change as every later block, item or ride feature.
 - **Config through Core's `ConfigSchema`** (`config/nerocoasters.properties`).
 - **Opt-out Sentry telemetry** with no personal data. The DSN is a compile-time constant in

@@ -7,7 +7,8 @@ player who places it.
 
 ## Its screen
 
-Use the desk to open it. Everyone can read it; the buttons work for the ride's owner and server operators.
+Use the desk to open it. Everyone can read it; the buttons work for the ride's owner, the people who help
+run it and server operators.
 
 ![The Control Desk's screen](images/first-ride-desk-screen.jpg)
 
@@ -16,7 +17,7 @@ Use the desk to open it. Everyone can read it; the buttons work for the ride's o
 | Send | Sends the train that is waiting out of the station. This is how a ride set to "By hand" starts. On a closed ride it still works, for a test run. |
 | Emergency stop | Stops every train where it is, also with riders aboard, who can then get off. Press it again and they carry on. |
 | Open / Close | A closed ride sends no train by itself or by redstone. |
-| When the train leaves | By hand, with riders or non-stop. See [Trains and power](Trains-and-Power.md#when-the-train-leaves). |
+| When the train leaves | By hand, with riders, non-stop, on a timer or when full. See [Trains and power](Trains-and-Power.md#when-the-train-leaves). |
 | Paint | Paints the track, the supports and the cars of the finished ride, each in one of 16 colours or back in the family's own. See [Paint](Coaster-Families.md#paint). |
 | Take a car off | Takes the last car off every train and gives them to you. Not while riders are out on the ride. |
 
@@ -30,6 +31,37 @@ Use the desk to open it. Everyone can read it; the buttons work for the ride's o
 | Bring back | Puts a stored train back on the ride. |
 
 A line below shows the ride's blocks, and in which one each train is. See [Running several trains](Running-Several-Trains.md).
+
+## The Park tab
+
+![The desk's Park tab](images/park-desk.jpg)
+
+| Setting | What it does |
+|---------|--------------|
+| Name | What the ride is called. Signs, photos and blueprints show it. |
+| Ticket | What a seat costs, in credits. See [Gates and tickets](Gates-and-Tickets.md#tickets). |
+| Time between trains | How long a ride set to "On a timer" waits before it sends the next train, from 15 to 600. It starts at 60. |
+| Mobs may ride | Lets villagers walk to the train by themselves and small animals hop in. See [Park](Park.md#guests-who-are-not-players). |
+| Operators | The people who help run the ride. |
+
+Hold Shift or Ctrl for bigger steps. The page also shows two totals: how often a train has left with riders, and how many guests they were. Nobody's name is with
+them.
+
+### Operators
+
+The owner can let up to 16 others help. Pick somebody from the list of players who stand near the desk, and press the X behind a
+name to take them off again. Only the owner and server operators see the names.
+
+| | Owner | Operator | Everyone else |
+|-|-------|----------|---------------|
+| Read the desk | Yes | Yes | Yes |
+| Send, stop, open and close, and choose when the train leaves | Yes | Yes | No |
+| Set the price and start repairs | Yes | Yes | No |
+| Ride for free | Yes | Yes | No |
+| Rename the ride, change the track, use the Ride Designer or take the ride down | Yes | No | No |
+| Choose the operators | Yes | No | No |
+
+Server operators can do everything the owner can.
 
 ## Readings
 
