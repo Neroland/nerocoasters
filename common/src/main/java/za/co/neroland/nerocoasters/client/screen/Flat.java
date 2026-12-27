@@ -118,12 +118,19 @@ final class Flat {
         SWITCH
     }
 
+    /** Something on a screen that is not always there. */
+    interface Piece {
+
+        void there(boolean there);
+    }
+
     /** Vanilla's button (click, sound, keyboard, narration, hover text) with its own drawing. */
-    static final class Push extends Button {
+    static final class Push extends Button implements Piece {
 
         private final Kind kind;
         /** Chosen, or switched on. */
         private boolean on;
+        private Glyph glyph;
 
         Push(int x, int y, int w, int h, Kind kind, Component label, Component hover, Runnable press) {
             super(x, y, w, h, label, button -> press.run(), DEFAULT_NARRATION);
@@ -137,6 +144,17 @@ final class Flat {
             on = chosen;
         }
 
+        @Override
+        public void there(boolean there) {
+            visible = there;
+        }
+
+        /** Shows a drawing in place of its label. */
+        Push with(Glyph drawing) {
+            glyph = drawing;
+            return this;
+        }
+
         private void draw(GuiGraphicsExtractor graphics) {
             Font font = Minecraft.getInstance().font;
             boolean hot = active && (isHovered() || isFocused());
@@ -145,10 +163,15 @@ final class Flat {
                     : kind == Kind.STOP && !on ? hot ? RED_HOT : RED : hot ? PLATE_HOT : PLATE;
             int color = lime ? DARK : active ? TEXT : DIM;
             frame(graphics, getX(), getY(), getWidth(), getHeight(), fill, hot ? LIME : lime ? fill : EDGE);
+            if (glyph != null) {
+                glyph.draw(graphics, getX() + (getWidth() - Glyph.SIZE) / 2, getY() + (getHeight() - Glyph.SIZE) / 2, color);
+                return;
+            }
             int y = getY() + (getHeight() - 8) / 2;
             String label = getMessage().getString();
             if (kind != Kind.SWITCH) {
-                text(graphics, font, label, getX() + 3, y, getWidth() - 6, color, Align.MIDDLE);
+                int edge = getWidth() < 30 ? 1 : 3;
+                text(graphics, font, label, getX() + edge, y, getWidth() - 2 * edge, color, Align.MIDDLE);
                 return;
             }
             int track = getX() + getWidth() - SWITCH_W - 4;
@@ -183,13 +206,18 @@ final class Flat {
     }
 
     /** An area that only has a hover text; the screen draws what is there itself. */
-    static final class Reading extends Button {
+    static final class Reading extends Button implements Piece {
 
         private String said = "";
 
         Reading(int x, int y, int w, int h) {
             super(x, y, w, h, Component.empty(), button -> { }, DEFAULT_NARRATION);
             active = false;
+        }
+
+        @Override
+        public void there(boolean there) {
+            visible = there;
         }
 
         void say(Component hover) {

@@ -66,6 +66,13 @@ public final class RideRun {
     private int waited;
     private int still;
     private int clock;
+    /** Whether the train goes round empty to open the ride again after a repair. */
+    private boolean lap;
+    /** Whether blocks were laid or broke since the viewers were told. */
+    private boolean untold;
+    private boolean moved = true;
+    private final PlanWork plan;
+    private final BuildRun build;
     private final List<CarEntity> cars = new ArrayList<>();
     private List<RidePower.Inlet> inlets = List.of();
     private final Set<ServerPlayer> viewers = new HashSet<>();
@@ -76,10 +83,30 @@ public final class RideRun {
         this.level = level;
         this.ride = ride;
         this.clock = ride.id();
+        this.plan = new PlanWork(level, ride, this);
+        this.build = new BuildRun(level, ride, this);
     }
 
     public Ride ride() {
         return ride;
+    }
+
+    /** Its plan. */
+    public PlanWork plan() {
+        return plan;
+    }
+
+    /** Its Builder Cart. */
+    public BuildRun build() {
+        return build;
+    }
+
+    Set<ServerPlayer> viewers() {
+        return viewers;
+    }
+
+    boolean watched() {
+        return !viewers.isEmpty();
     }
 
     public @Nullable RideTrack track() {
@@ -105,7 +132,7 @@ public final class RideRun {
 
     /** Whether the train stands ready in the station and nothing keeps it there. */
     public boolean ready() {
-        return state == TrainState.BOARDING && status().well() && track != null;
+        return state == TrainState.BOARDING && status().well() && track != null && ride.broken().isEmpty();
     }
 
     public boolean halted() {
@@ -126,6 +153,9 @@ public final class RideRun {
     }
 
     public RideStatus status() {
+        if (BuildRun.building(ride)) {
+            return RideStatus.BUILDING;
+        }
         if (!ride.closed()) {
             return RideStatus.NO_CIRCUIT;
         }
@@ -165,11 +195,26 @@ public final class RideRun {
     /** The nodes, the lean or the number of cars changed: work the track out again and start from the station. */
     void changed() {
         stale = true;
+        plan.changed();
+        build.changed();
     }
 
     /** Only the broken blocks changed. */
     void brokenChanged() {
-        sendTrack(viewers);
+        untold = true;
+        plan.brokenChanged();
+        build.brokenChanged();
+    }
+
+    /** A block that was missing is there now. */
+    void laid() {
+        untold = true;
+        plan.brokenChanged();
+    }
+
+    /** The plan has another shape. */
+    void planChanged() {
+        moved = true;
     }
 
     /** Presses or releases the emergency stop. */
@@ -192,12 +237,20 @@ public final class RideRun {
         if (clock % LOOK_EVERY == 0) {
             look();
         }
-        plan();
+        rework();
+        plan.tick();
+        build.tick();
+        boolean building = BuildRun.building(ride);
+        // A build tells every half second how far it is; anything else is told at once.
+        if (untold && (!building || clock % SYNC_EVERY == 0)) {
+            untold = false;
+            sendTrack(viewers);
+        }
         if (viewers.isEmpty()) {
             rest();
             return;
         }
-        if (track == null || track.stops().length == 0 || ride.cars() == 0) {
+        if (track == null || track.stops().length == 0 || ride.cars() == 0 || building) {
             clearCars();
             setState(TrainState.NONE);
             return;
@@ -239,6 +292,9 @@ public final class RideRun {
             return;
         }
         if (Math.abs(train.distance - stopAt) < 0.05) {
+            if (lap) {
+                reopen(true);
+            }
             toStation();
             return;
         }
@@ -246,6 +302,9 @@ public final class RideRun {
         if (still > STALL_TICKS) {
             setState(powered ? TrainState.STALLED : TrainState.NO_POWER);
             if (state == TrainState.STALLED && still > STALL_RETURN && riders() == 0) {
+                if (lap) {
+                    reopen(false);
+                }
                 toStation();
             }
         }
@@ -259,6 +318,14 @@ public final class RideRun {
 
     private void board() {
         int riders = riders();
+        if (ride.works().reopen()) {
+            if (ride.open()) {
+                reopen(true);
+            } else if (riders == 0 && send()) {
+                lap = true;
+                return;
+            }
+        }
         boolean waiting = ride.dispatch() == Dispatch.NON_STOP || ride.dispatch() == Dispatch.WITH_RIDERS && riders > 0;
         if (!waiting || !ride.open()) {
             waited = 0;
@@ -267,6 +334,16 @@ public final class RideRun {
         waited++;
         if (waited >= WAIT || waited >= WAIT_FULL && riders >= cars.size() * CarEntity.SEATS) {
             send();
+        }
+    }
+
+    /** The empty lap after a repair is over: the ride opens again when the train came round. */
+    private void reopen(boolean round) {
+        lap = false;
+        RideStore store = RideStore.get(level);
+        store.setWorks(ride, ride.works().withReopen(false));
+        if (round) {
+            store.setOpen(ride, true);
         }
     }
 
@@ -324,11 +401,12 @@ public final class RideRun {
             clearCars();
         }
         state = TrainState.NONE;
+        lap = false;
     }
 
     // ---- the track --------------------------------------------------------------------------------------------
 
-    private void plan() {
+    private void rework() {
         if (planning != null && planning.isDone()) {
             RideTrack next = planning.isCompletedExceptionally() ? null : planning.join();
             planning = null;
@@ -358,18 +436,34 @@ public final class RideRun {
         track = next;
         clearCars();
         state = TrainState.NONE;
-        if (next == null) {
-            forget();
-            return;
-        }
+        lap = false;
+        moved = true;
+        look();
+        sendTrack(viewers);
+        sendTrain(viewers);
+    }
+
+    /** Whether there is anything to show of it. */
+    private boolean visible() {
+        return track != null || plan.shown();
+    }
+
+    /** Finds the box around the track and the plan. */
+    private void measure() {
         double x = Double.MAX_VALUE;
         double y = Double.MAX_VALUE;
         double z = Double.MAX_VALUE;
         double x2 = -Double.MAX_VALUE;
         double y2 = -Double.MAX_VALUE;
         double z2 = -Double.MAX_VALUE;
-        for (int i = 0; i < next.path().size(); i++) {
-            Vec at = next.path().localOf(i).plus(next.path().origin());
+        List<Vec> points = new ArrayList<>();
+        for (int i = 0; track != null && i < track.path().size(); i++) {
+            points.add(track.path().localOf(i).plus(track.path().origin()));
+        }
+        if (plan.shown()) {
+            plan.current().nodes().forEach(node -> points.add(node.pos()));
+        }
+        for (Vec at : points) {
             x = Math.min(x, at.x());
             y = Math.min(y, at.y());
             z = Math.min(z, at.z());
@@ -379,9 +473,6 @@ public final class RideRun {
         }
         low = new Vec(x, y, z);
         high = new Vec(x2, y2, z2);
-        look();
-        sendTrack(viewers);
-        sendTrain(viewers);
     }
 
     // ---- the cars ---------------------------------------------------------------------------------------------
@@ -438,8 +529,13 @@ public final class RideRun {
 
     private void look() {
         inlets = ride.show() ? List.of() : RidePower.feeding(level, ride);
-        if (track == null) {
+        if (!visible()) {
+            forget();
             return;
+        }
+        if (moved) {
+            moved = false;
+            measure();
         }
         List<ServerPlayer> fresh = new ArrayList<>();
         double reach = level.getServer().getPlayerList().getViewDistance() * 16.0;
@@ -464,6 +560,8 @@ public final class RideRun {
             viewers.addAll(fresh);
             sendTrack(fresh);
             sendTrain(fresh);
+            plan.greet(fresh);
+            build.greet(fresh);
         }
     }
 
@@ -475,18 +573,20 @@ public final class RideRun {
     }
 
     private void sendTrack(Iterable<ServerPlayer> to) {
-        if (track == null) {
-            return;
-        }
-        RidePayloads.RideSync sync = new RidePayloads.RideSync(ride.id(), ride.closed(), ride.nodes(), track.lean(),
-                ride.works().supports(), List.copyOf(ride.broken()), ride.works().building(), track.forces().cars(),
-                (float) (track.forces().gravity() / RideForces.EARTH));
+        // A ride that is only a plan has no track to send yet, but its plan and its cart need a ride to belong to.
+        RidePayloads.RideSync sync = new RidePayloads.RideSync(ride.id(), ride.closed(), ride.nodes(),
+                track == null ? new short[0] : track.lean(), ride.works().supports(), List.copyOf(ride.broken()),
+                ride.works().building(), track == null ? 1 : track.forces().cars(),
+                track == null ? 1 : (float) (track.forces().gravity() / RideForces.EARTH));
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);
         }
     }
 
     private void sendTrain(Iterable<ServerPlayer> to) {
+        if (track == null) {
+            return;
+        }
         RidePayloads.TrainSync sync = new RidePayloads.TrainSync(ride.id(), state, train.distance, train.speed, powered,
                 stopAt);
         for (ServerPlayer player : to) {

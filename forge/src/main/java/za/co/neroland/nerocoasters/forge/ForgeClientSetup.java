@@ -21,6 +21,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import za.co.neroland.nerocoasters.client.CoasterClient;
+import za.co.neroland.nerocoasters.client.HologramRenderer;
+import za.co.neroland.nerocoasters.registry.ModBlockEntities;
 
 /**
  * Forge client wiring: the client tick, the screens and the renderers. Forge 26.4 freezes the client registries before
@@ -84,6 +86,8 @@ final class ForgeClientSetup {
                         renderer);
             }
         });
+        registerClient(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.RIDE_DESIGNER.get()), hologram());
         //?}
     }
 
@@ -105,6 +109,16 @@ final class ForgeClientSetup {
                 event.registerEntityRenderer(type, renderer);
             }
         });
+        event.registerBlockEntityRenderer(ModBlockEntities.RIDE_DESIGNER.get(), context -> new HologramRenderer());
     }
     *///?}
+
+    //? if >=26.4 {
+    private static net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?> hologram() {
+        net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
+                za.co.neroland.nerocoasters.block.RideDesignerBlockEntity, HologramRenderer.State> provider =
+                context -> new HologramRenderer();
+        return provider;
+    }
+    //?}
 }

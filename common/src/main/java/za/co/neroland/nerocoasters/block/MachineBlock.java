@@ -19,6 +19,12 @@ public abstract class MachineBlock extends HorizontalDirectionalBlock {
                 .setValue(lamp, false));
     }
 
+    /** A machine without a lamp. */
+    protected MachineBlock(BlockBehaviour.Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
     //? if >=1.20.3 <26.3 {
     /*// Between 1.20.3 and 26.2 every block has a codec; nothing reads this one.
     @Override

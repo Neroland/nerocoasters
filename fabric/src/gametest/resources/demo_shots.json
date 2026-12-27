@@ -6,6 +6,7 @@
     { "slug": "station", "camera": [17, 3, 23], "target": [26, 1.5, 31] },
     { "slug": "loop", "camera": [40, 5, 20], "target": [53, 8, 7] },
     { "slug": "workshop", "camera": [30, 2, 17], "target": [35, 2, 23] },
-    { "slug": "desk_screen", "camera": [20.5, 1, 26], "target": [20.5, 1.4, 28.5], "open": [20, 1, 28] }
+    { "slug": "desk_screen", "camera": [20.5, 1, 26], "target": [20.5, 1.4, 28.5], "open": [20, 1, 28] },
+    { "slug": "ride_designer", "camera": [23.5, 2.2, 25.5], "target": [23.5, 1.4, 28.5] }
   ]
 }

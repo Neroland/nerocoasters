@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.track.TrackNode;
 
 class GalleryLayoutTest {
 
@@ -20,6 +21,13 @@ class GalleryLayoutTest {
         assertTrue(track.test().finished(), track.test()::toString);
         assertTrue(track.test().mostSeat() < 4.5, track.test()::toString);
         assertTrue(track.test().leastSeat() > -1, track.test()::toString);
+    }
+
+    @Test
+    void thePlannedRideKeepsClearOfTheFinishedOne() {
+        for (TrackNode node : GalleryLayout.site(0, 0, 0).nodes()) {
+            assertTrue(node.pos().z() < GalleryLayout.siteDesigner(0, 0, 0).getZ() - 1, () -> node.pos().toString());
+        }
     }
 
     @Test

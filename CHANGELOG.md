@@ -6,6 +6,43 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-27
+
+### Added
+
+- **The Ride Designer.** Plan a ride from ready-made parts and see it in the world as a see-through ghost, and small on
+  the designer's table. Your ride stays as it is until you build the plan. Every change can be undone and done again, up
+  to 64 steps back.
+- **Eighteen parts** to put a ride together: station, lift hill, drop, straight, turn, overbank, airtime hill, top hat,
+  helix, loop, corkscrew, zero-g roll, heartline roll, Immelmann, dive loop, cobra roll, brakes and a way home that closes
+  the circuit. Each has a size, and Fit picks the one that suits the train's speed.
+- **Three ready-made rides** to start from: First Flight, Loop and Screw, and Sky Serpent.
+- **Test runs.** A ghost train goes round the plan. The rails show what riders feel, from floating to heavy, and the
+  designer names what is wrong and where.
+- **Ratings** for excitement, intensity and nausea.
+- **The Builder Cart.** Dock it at a station and it builds the plan block by block from the materials in the designer or in
+  containers beside it. When something is missing or in the way it says so, waits and carries on by itself. In creative
+  mode building is free and can be finished at once.
+- **Fireworks** along the ride when it is finished.
+- **Steel Supports.** The designer places them under the track; they also work as pillars in your own buildings.
+- **Auto Repair.** A docked Builder Cart drives to each break and mends it from stock. A ride that was open opens again
+  after an empty test lap.
+- Broken Track Nodes and supports can be mended by hand with the matching item, and Neroland Core's Field Repair Kit
+  mends any part of a ride.
+- A server setting for the Builder Cart's pace: `builderBlocksPerSecond` (default 4, from 1 to 40).
+- Recipes for the Ride Designer, the Builder Cart and Steel Supports, and wiki pages for the designer, the cart and
+  every part.
+
+### Changed
+
+- On a ride with a Ride Designer, breaking a Track Node is a repair and no longer cuts the track. Rides without a designer
+  work as before.
+- A broken support closes the ride, as broken track does.
+
+### Privacy
+
+- Nothing new is kept about players. A plan, a build and the undo steps hold only the ride.
+
 ## [0.0.2-alpha.1] - 2026-12-27
 
 ### Added

@@ -17,7 +17,9 @@ public enum RideStatus {
     STALLED("stalled", false),
     CLOSED("closed", true),
     BOARDING("boarding", true),
-    RUNNING("running", true);
+    RUNNING("running", true),
+    /** A Builder Cart still has to lay some of its blocks. */
+    BUILDING("building", true);
 
     private static final RideStatus[] ALL = values();
 

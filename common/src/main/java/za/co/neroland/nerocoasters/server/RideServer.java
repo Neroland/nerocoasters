@@ -52,6 +52,20 @@ public final class RideServer {
         return run(level, RideStore.get(level).ride(id));
     }
 
+    /** The running side of {@code ride}, started now when it has not had a tick yet. */
+    public static RideRun runNow(ServerLevel level, Ride ride) {
+        Map<Integer, RideRun> runs = RUNS.computeIfAbsent(level, l -> new TreeMap<>());
+        RideRun run = runs.get(ride.id());
+        if (run == null || run.ride() != ride) {
+            if (run != null) {
+                run.end();
+            }
+            run = new RideRun(level, ride);
+            runs.put(ride.id(), run);
+        }
+        return run;
+    }
+
     static void changed(ServerLevel level, Ride ride) {
         RideRun run = run(level, ride);
         if (run != null) {

@@ -30,6 +30,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerolandcore.repair.FieldRepairable;
+
 import za.co.neroland.nerocoasters.item.RideTool;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
 import za.co.neroland.nerocoasters.server.TrackWork;
@@ -38,7 +40,7 @@ import za.co.neroland.nerocoasters.server.TrackWork;
  * A point the track runs through. Where it is and how it steers is kept in the ride store, not here. Once it is joined
  * to another node it shrinks to a joint, and the smooth track is drawn over it.
  */
-public class TrackNodeBlock extends Block implements SimpleWaterloggedBlock {
+public class TrackNodeBlock extends Block implements SimpleWaterloggedBlock, FieldRepairable {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     /** Whether track leaves or arrives here. */
@@ -133,6 +135,11 @@ public class TrackNodeBlock extends Block implements SimpleWaterloggedBlock {
         return InteractionResult.SUCCESS;
     }
     //?}
+
+    @Override
+    public Result fieldRepair(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+        return TrackWork.fieldRepair(level, pos, player);
+    }
 
     //? if >=1.21.5 {
     @Override

@@ -1,14 +1,26 @@
 package za.co.neroland.nerocoasters.design;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.physics.Force;
 import za.co.neroland.nerocoasters.physics.Rating;
+import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TestRun;
+import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackPath;
+import za.co.neroland.nerocoasters.track.TrackShape;
+import za.co.neroland.nerocoasters.track.Vec;
 
 /**
  * Everything the Ride Designer tells about a plan, worked out from the plan alone. Plain Java, so it runs in the
@@ -31,6 +43,16 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
 
     public static final short UNREACHED = Short.MIN_VALUE;
 
+    /** The longest ride, in blocks. */
+    public static final double LONGEST = 4000;
+    /** Beyond these a ride hurts. */
+    private static final double MOST_SEAT = 5.5;
+    private static final double LEAST_SEAT = -2;
+    private static final double MOST_SIDE = 1.8;
+    /** Two stretches of track closer than this run into each other, unless they are neighbours along the way. */
+    private static final double CLEAR = 1.5;
+    private static final double ELSEWHERE = 6;
+
     /**
      * A problem and where it is.
      *
@@ -42,7 +64,135 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
 
     /** @param gravity the share of Earth's gravity */
     public static PlanReport of(RidePlan plan, double gravity) {
-        throw new UnsupportedOperationException();
+        List<Found> found = new ArrayList<>();
+        TrackPath flat = TrackShape.of(plan.nodes(), plan.closed());
+        if (flat == null) {
+            found.add(new Found(Problem.NO_STATION, 0, 0));
+            found.add(new Found(Problem.OPEN, 0, 0));
+            return new PlanReport(null, new short[0], Set.of(), null, Rating.NONE, new short[0], 0, 0, List.copyOf(found));
+        }
+        RideForces forces = RideForces.steel(gravity, plan.cars());
+        List<double[]> stations = RideTrack.stations(flat);
+        if (!plan.closed()) {
+            found.add(new Found(Problem.OPEN, flat.length(), 0));
+        }
+        if (flat.length() > LONGEST) {
+            found.add(new Found(Problem.TOO_LONG, LONGEST, flat.length()));
+        }
+        Found crossing = crossing(flat);
+        if (crossing != null) {
+            found.add(crossing);
+        }
+        TrackPath path = flat;
+        short[] lean = new short[0];
+        TestRun run = null;
+        Rating rating = Rating.NONE;
+        short[] seat = new short[0];
+        double endSpeed = 0;
+        if (stations.isEmpty()) {
+            found.add(new Found(Problem.NO_STATION, 0, 0));
+        } else {
+            for (double[] station : stations) {
+                int longest = RideTrack.longest(station[1] - station[0], forces);
+                if (longest < plan.cars()) {
+                    found.add(new Found(Problem.STATION_TOO_SHORT, flat.onTrack(station[0]), longest));
+                    break;
+                }
+            }
+            double start = (stations.get(0)[0] + stations.get(0)[1]) / 2 + forces.reach() / 2;
+            lean = RideTrack.tenths(TestRun.lean(flat, forces, TestRun.reached(flat, forces, start),
+                    RideTrack.fixed(flat, plan.nodes())));
+            path = flat.leaned(RideTrack.degrees(lean));
+            run = TestRun.of(path, forces, start);
+            float[] speeds = run.finished() ? run.speeds() : TestRun.reached(path, forces, start);
+            endSpeed = plan.closed() ? 0 : speeds[speeds.length - 1];
+            if (!run.finished()) {
+                found.add(new Found(Problem.STALLS, run.stalledAt(), 0));
+            } else if (plan.closed()) {
+                rating = Rating.of(path, run, kinds(plan), gravity);
+            }
+            seat = seats(path, forces, speeds, found);
+        }
+        double low = Double.MAX_VALUE;
+        double high = -Double.MAX_VALUE;
+        for (int i = 0; i < path.size(); i++) {
+            double y = path.localOf(i).y();
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+        }
+        found.sort(Comparator.comparingInt((Found f) -> -f.problem().weight()).thenComparingDouble(Found::at));
+        return new PlanReport(path, lean, TrackCells.of(path, plan.nodes()), run, rating, seat, endSpeed, high - low,
+                List.copyOf(found));
+    }
+
+    /** The different parts of a plan; plain track does not count. */
+    private static int kinds(RidePlan plan) {
+        Set<Part> kinds = EnumSet.copyOf(plan.parts());
+        kinds.remove(Part.STRAIGHT);
+        return kinds.size();
+    }
+
+    /** How hard riders are pressed at every block, and the worst spots as problems. */
+    private static short[] seats(TrackPath path, RideForces forces, float[] speeds, List<Found> found) {
+        short[] seat = new short[(int) Math.ceil(path.length())];
+        Arrays.fill(seat, UNREACHED);
+        Found heavy = null;
+        Found light = null;
+        Found aside = null;
+        for (int i = 0; i < speeds.length; i++) {
+            if (speeds[i] <= 0) {
+                continue;
+            }
+            double at = i * path.step();
+            Force force = Force.at(path, at, speeds[i], forces.gravity());
+            int block = Math.min(seat.length - 1, (int) at);
+            if (seat[block] == UNREACHED) {
+                seat[block] = (short) Math.max(-32_000, Math.min(32_000, Math.round(force.seat() * 10)));
+            }
+            if (force.seat() > MOST_SEAT && (heavy == null || force.seat() > heavy.value())) {
+                heavy = new Found(Problem.TOO_HEAVY, at, force.seat());
+            }
+            if (force.seat() < LEAST_SEAT && (light == null || force.seat() < light.value())) {
+                light = new Found(Problem.TOO_LIGHT, at, force.seat());
+            }
+            double side = Math.abs(force.side());
+            if (side > MOST_SIDE && (aside == null || side > aside.value())) {
+                aside = new Found(Problem.TOO_SIDEWAYS, at, side);
+            }
+        }
+        for (Found one : new Found[] {heavy, light, aside}) {
+            if (one != null) {
+                found.add(one);
+            }
+        }
+        return seat;
+    }
+
+    /** The first spot where the track comes closer to an earlier part of itself than a train needs, or null. */
+    private static @Nullable Found crossing(TrackPath path) {
+        // Every point is only compared with those in the boxes around its own.
+        Map<Cell, List<Integer>> boxes = new HashMap<>();
+        double length = path.length();
+        for (int i = 0; i < path.size(); i += 2) {
+            Vec at = path.localOf(i);
+            Cell box = Cell.of(at.times(0.5));
+            for (int x = -1; x <= 1; x++) {
+                for (int y = -1; y <= 1; y++) {
+                    for (int z = -1; z <= 1; z++) {
+                        for (int j : boxes.getOrDefault(new Cell(box.x() + x, box.y() + y, box.z() + z), List.of())) {
+                            double along = (i - j) * path.step();
+                            along = path.closed() ? Math.min(along, length - along) : along;
+                            double off = path.localOf(j).minus(at).length();
+                            if (along > ELSEWHERE && off < CLEAR) {
+                                return new Found(Problem.CROSSES, i * path.step(), off);
+                            }
+                        }
+                    }
+                }
+            }
+            boxes.computeIfAbsent(box, b -> new ArrayList<>()).add(i);
+        }
+        return null;
     }
 
     /** Whether a train comes round and riders may be let on. */

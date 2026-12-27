@@ -5,17 +5,22 @@
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Neroland Core**. Draw smooth, free-form
 track in the world, let a cart build it from your materials, power it, and ride it.
 
-**Status: 0.0.2-alpha.1.** The first ride works from start to finish:
+**Status: 0.1.0-beta.1.** Plan it, build it, ride it:
 
-- **Track Nodes and the Track Wrench:** place nodes, join them with the wrench, and smooth steel track runs through
-  them. Each block of track costs one Steel Track; four iron ingots make sixteen.
+- **The Ride Designer:** put a ride together from eighteen parts, from a lift hill to a cobra roll, or start from a
+  ready-made ride. It appears in the world as a ghost, and nothing is built until you say so.
+- **Test runs and ratings:** a ghost train goes round the plan, the rails show the forces, and the designer rates the ride
+  for excitement, intensity and nausea.
+- **The Builder Cart:** it builds the plan block by block from your materials. Fireworks go up when it is finished.
+- **Repairs:** a broken block closes the ride until it is mended by hand, or by a docked Builder Cart on its own.
+- **Track Nodes and the Track Wrench:** build by hand if you like. Place nodes, join them with the wrench, and smooth
+  steel track runs through them. Each block of track costs one Steel Track; four iron ingots make sixteen.
 - **Node settings:** make a stretch a station, a chain lift or brakes, and steer the track by heading, pitch and lean,
   far enough for loops. The ride leans into its curves by itself.
 - **A train to ride:** Steel Cars with four seats and lap bars, up to eight to a train, sent with riders, by hand or
   non-stop.
 - **Power:** the Power Inlet feeds a ride with Neroland energy and the Ride Generator makes it from furnace fuel.
 - **The Control Desk:** send the train, stop it in an emergency, or let a redstone signal send it.
-- **Repairs:** a broken block of track closes the ride until it is mended with Steel Track.
 - `/nerocoasters gallery` builds a finished show ride for operators in creative mode, and the Nero Mods Demo
   world (Minecraft 26.3 and newer) has a ride with a loop to try.
 
@@ -23,12 +28,7 @@ track in the world, let a cart build it from your materials, power it, and ride 
 
 ## Planned for 1.0.0
 
-- **The Ride Designer:** plan a ride as a ghost, load the materials, and watch the **Builder Cart** build it one block at
-  a time. Fireworks go up when it is finished.
 - **Eight coaster families,** from a wooden classic to a magnetic launch coaster, each with its own track and cars.
-- **Rides that need looking after:** a coaster runs on Nero Energy, and a broken block closes it until it is repaired by
-  hand or by the Builder Cart.
-- **Test runs and ratings** for excitement, intensity and nausea, with the forces shown along the track.
 - **A park around it:** stations, queues, tickets, guests and flat rides.
 - **Better with other Nero mods,** none of them required: other planets' gravity, tickets paid in credits, music on the
   ride and more.
@@ -40,7 +40,8 @@ track in the world, let a cart build it from your materials, power it, and ride 
 
 ## Privacy
 
-NeroCoasters keeps the owner of each ride and nothing else about players. It never records who rode. See
+NeroCoasters keeps the owner of each ride and nothing else about players. Plans and builds hold no player, and it never
+records who rode. See
 [PRIVACY.md](PRIVACY.md).
 
 ## Links

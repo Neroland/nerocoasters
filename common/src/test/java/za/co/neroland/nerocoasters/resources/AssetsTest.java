@@ -32,11 +32,12 @@ class AssetsTest {
 
     /** Every block id. */
     private static final List<String> BLOCKS =
-            List.of("track_node", "track_piece", "power_inlet", "ride_generator", "control_desk");
+            List.of("track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
+                    "steel_support");
 
-    /** Every item id: the items of the four blocks that have one, then the plain items. */
+    /** Every item id: the items of the blocks that have one, then the plain items. */
     private static final List<String> ITEMS = List.of("track_node", "power_inlet", "ride_generator", "control_desk",
-            "track_wrench", "steel_track", "steel_car");
+            "ride_designer", "steel_support", "track_wrench", "steel_track", "steel_car", "builder_cart");
 
     private static final Path ASSETS = Resources.assets();
     private static final Path MAIN = ASSETS.getParent().getParent();
@@ -67,6 +68,17 @@ class AssetsTest {
                 assertEquals(2, count, block + " facing " + facing);
             }
         }
+    }
+
+    @Test
+    void theDesignerTurnsAndARidesSupportIsNotDrawnAsABlock() {
+        JsonObject designer = Resources.object(ASSETS.resolve("blockstates/ride_designer.json")).getAsJsonObject("variants");
+        assertEquals(Set.of("facing=north", "facing=east", "facing=south", "facing=west"), designer.keySet());
+        JsonObject support = Resources.object(ASSETS.resolve("blockstates/steel_support.json")).getAsJsonObject("variants");
+        assertEquals(Set.of("ride=false", "ride=true"), support.keySet());
+        String drawn = support.getAsJsonObject("ride=true").get("model").getAsString();
+        assertFalse(Resources.object(ASSETS.resolve("models/" + drawn.substring(NS.length() + 1) + ".json")).has("elements"),
+                "the ride draws its own supports");
     }
 
     @Test

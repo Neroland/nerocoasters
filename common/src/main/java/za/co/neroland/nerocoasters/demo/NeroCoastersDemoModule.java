@@ -22,6 +22,7 @@ import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.MachineBlock;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
+import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
 // NeroCoasters' exhibit in a Neroland Core Nero Mods Demo world: a coaster with a loop that runs round the plot and
@@ -69,8 +70,10 @@ public final class NeroCoastersDemoModule implements DemoModule {
     @Override
     public void build(DemoBuildContext ctx) {
         BlockPos o = ctx.origin();
-        TrackWork.buildShow(ctx.level(), DemoLayout.ride(o.getX(), o.getY(), o.getZ()), DemoLayout.CARS);
+        Ride ride = TrackWork.buildShow(ctx.level(), DemoLayout.ride(o.getX(), o.getY(), o.getZ()), DemoLayout.CARS);
         station(ctx);
+        TrackWork.showDesigner(ctx.level(), ride, ctx.at(23, 1, 28), Direction.NORTH);
+        sign(ctx, "designer", 23, 4, 28);
         workshop(ctx);
         sign(ctx, "loop", 52, 5, 14);
     }
@@ -100,7 +103,8 @@ public final class NeroCoastersDemoModule implements DemoModule {
         fill(ctx, chest, new ItemStack(ModItems.TRACK_WRENCH.get()), new ItemStack(ModBlocks.TRACK_NODE.get(), 64),
                 new ItemStack(ModItems.STEEL_TRACK.get(), 64), new ItemStack(ModItems.STEEL_TRACK.get(), 64),
                 new ItemStack(ModItems.STEEL_TRACK.get(), 64), new ItemStack(ModItems.STEEL_CAR.get(), 8),
-                new ItemStack(ModBlocks.CONTROL_DESK.get()), new ItemStack(ModBlocks.POWER_INLET.get()),
+                new ItemStack(ModItems.STEEL_SUPPORT.get(), 64), new ItemStack(ModItems.RIDE_DESIGNER.get()),
+                new ItemStack(ModItems.BUILDER_CART.get()), new ItemStack(ModBlocks.CONTROL_DESK.get()), new ItemStack(ModBlocks.POWER_INLET.get()),
                 new ItemStack(ModBlocks.RIDE_GENERATOR.get()), new ItemStack(Items.COAL, 64));
         sign(ctx, "workshop", 34, 4, 21);
     }

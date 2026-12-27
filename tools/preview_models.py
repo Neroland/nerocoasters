@@ -4,7 +4,7 @@
 Needs Pillow and numpy. Reads the models from ``tools/content.py`` and the textures ``gen_textures.py`` wrote.
 
 Usage, from the repo root:
-    python3 tools/preview_models.py                    # write wiki/images/first-ride-<name>.png
+    python3 tools/preview_models.py                    # write wiki/images/<name>.png, first-ride-<name>.png for the older ones
     python3 tools/preview_models.py --sheet sheet.png  # also one sheet with everything, from front and back
 
 A model is drawn the way the game draws a block in a slot: from above at 30 degrees, front (north) to the right.
@@ -164,16 +164,24 @@ def sheet(path):
     out.save(path)
 
 
+# Drawn after the first ride's pages were written: their pictures go by the plain name.
+LATER = ("ride_designer", "steel_support", "builder_cart")
+
+
+def picture(name):
+    return IMAGES / ("%s%s.png" % ("" if name in LATER else "first-ride-", name.replace("_", "-")))
+
+
 def wiki_images():
     IMAGES.mkdir(parents=True, exist_ok=True)
     written = []
     for name in placeable():
         img = render(content.BLOCK_MODELS[name], 45, 256, 13.0 if name.startswith("track_node") else 9.5)
-        target = IMAGES / ("first-ride-%s.png" % name.replace("_", "-"))
+        target = picture(name)
         img.save(target)
         written.append(target)
     for name in content.ITEMS:
-        target = IMAGES / ("first-ride-%s.png" % name.replace("_", "-"))
+        target = picture(name)
         sprite(name).save(target)
         written.append(target)
     return written

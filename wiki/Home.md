@@ -4,15 +4,18 @@
 
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on Neroland Core.
 
-**Current version: 0.0.2-alpha.1.** The first ride: free-form steel track, a train you can sit in, stations, chain
-lifts and brakes, power, and a Control Desk.
+**Current version: 0.1.0-beta.1.** Plan a ride in the Ride Designer, test it with a ghost train, and let the Builder Cart
+build it from your materials. Then give it power and take the front seat.
 
 ![A train of lime cars leaving the station](images/first-ride-train.jpg)
 
 ## Pages
 
 - [Your first ride](Your-First-Ride.md): step by step from crafting to riding.
-- [Track and nodes](Track-and-Nodes.md): laying track, node settings, loops, breaking and repairing.
+- [Ride Designer](Ride-Designer.md): plan a ride, test it and see what it costs.
+- [Ride elements](Ride-Elements.md): every part, from the lift hill to the cobra roll.
+- [Builder Cart](Builder-Cart.md): building block by block, and repairs.
+- [Track and nodes](Track-and-Nodes.md): laying track by hand, node settings, loops, breaking and repairing.
 - [Trains and power](Trains-and-Power.md): cars, how a train leaves, the Power Inlet and the Ride Generator.
 - [Control Desk](Control-Desk.md): sending the train, the emergency stop and redstone.
 - [Demo world](Demo-World.md): a ride with a loop, ready to try.
@@ -25,11 +28,12 @@ lifts and brakes, power, and a Control Desk.
 
 ## Configuration
 
-`config/nerocoasters.properties` holds one setting so far:
+`config/nerocoasters.properties` holds the settings:
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
 | `telemetryEnabled` | `true` | Allows anonymous crash reports. This version has nowhere to send them, so none leave your computer. |
+| `builderBlocksPerSecond` | `4` | How many blocks a Builder Cart lays in a second, from 1 to 40. The server decides. |
 
 ## Privacy
 

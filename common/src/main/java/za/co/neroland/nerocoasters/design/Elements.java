@@ -1,18 +1,33 @@
 package za.co.neroland.nerocoasters.design;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.jspecify.annotations.Nullable;
 
+import za.co.neroland.nerocoasters.physics.RideForces;
+import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /** Turns the cards of a Ride Designer into nodes. Plain Java. */
 public final class Elements {
+
+    /** A track that ends steeper than this, in degrees, is levelled out before the next part. */
+    private static final double LEVEL = 1;
 
     private Elements() {
     }
 
     /** A plan of only a station, {@code length} blocks long, that starts at {@code at} and runs towards {@code yaw}. */
     public static RidePlan station(Vec at, float yaw, int length, int cars) {
-        throw new UnsupportedOperationException();
+        TrackNode start = TrackNode.steered(at, yaw, 0, Section.STATION);
+        TrackNode end = Curve.node(at.plus(start.direction().times(Math.max(2, length))), start.direction(), Vec.UP, false,
+                yaw, Section.TRACK);
+        return new RidePlan(List.of(start, end), false, List.of(Part.STATION, Part.STRAIGHT), cars, true);
     }
 
     /**
@@ -22,21 +37,169 @@ public final class Elements {
      * @param left which way a part that can go either way goes
      */
     public static @Nullable RidePlan add(RidePlan plan, Part part, int size, boolean left) {
-        throw new UnsupportedOperationException();
+        if (plan.closed() || plan.nodes().size() < 2) {
+            return null;
+        }
+        TrackNode end = end(plan);
+        RidePlan from = plan;
+        if (Math.abs(end.pitch()) > LEVEL) {
+            if (part == Part.STATION) {
+                return null;
+            }
+            from = append(plan, end, levelling(end), Part.STRAIGHT, false);
+            if (from == null) {
+                return null;
+            }
+            end = end(from);
+        }
+        if (part == Part.FINISH) {
+            return WayHome.lay(from, end, Math.max(sizes(part)[0], Math.min(sizes(part)[2], size)));
+        }
+        int[] sizes = sizes(part);
+        double fitted = Math.max(sizes[0], Math.min(sizes[2], size));
+        return append(from, end, Shapes.of(part, fitted), part, left && part.sided());
+    }
+
+    /** A bend from the direction {@code end} has until the track is level. */
+    private static Curve levelling(TrackNode end) {
+        Curve c = new Curve();
+        c.point(Vec.ZERO, new Vec(0, end.direction().y(), Math.hypot(end.direction().x(), end.direction().z())),
+                TrackNode.steered(Vec.ZERO, 0, end.pitch(), Section.TRACK).up());
+        c.bend(-end.pitch(), 12, Math.abs(end.pitch()) > 60 ? 2 : 1);
+        return c;
+    }
+
+    /** The last node with the direction the track has there, whatever fixes it. */
+    static TrackNode end(RidePlan plan) {
+        List<TrackNode> nodes = plan.nodes();
+        TrackNode last = nodes.get(nodes.size() - 1);
+        TrackNode before = nodes.get(nodes.size() - 2);
+        if (last.steered() && !before.section().straight()) {
+            return last;
+        }
+        Vec along = last.pos().minus(before.pos()).unit();
+        double level = Math.hypot(along.x(), along.z());
+        float yaw = level < 1.0E-3 ? last.yaw() : Curve.tidy(Math.toDegrees(Math.atan2(-along.x(), along.z())));
+        return last.withDirection(true, yaw, Curve.tidy(Math.toDegrees(Math.atan2(along.y(), level))));
+    }
+
+    /** {@code plan} with a drawn part behind its last node, or null when a node would stand in another one's block. */
+    static @Nullable RidePlan append(RidePlan plan, TrackNode end, Curve curve, Part part, boolean left) {
+        List<TrackNode> nodes = new ArrayList<>(plan.nodes());
+        List<Part> parts = new ArrayList<>(plan.parts());
+        Set<Cell> taken = new HashSet<>();
+        nodes.forEach(n -> taken.add(Cell.of(n.pos())));
+        nodes.set(nodes.size() - 1, end);
+        int count = curve.marks.size();
+        for (int i = 0; i < count; i++) {
+            Curve.Mark mark = curve.marks.get(i);
+            int previous = nodes.size() - 1;
+            nodes.set(previous, nodes.get(previous).withSection(mark.section()));
+            parts.set(previous, part);
+            TrackNode node = null;
+            // A node in the block of another one moves a little along the track; the last one stays where it is.
+            int reach = i == count - 1 ? 0 : curve.last() / 12;
+            for (int k = 0; k <= 2 * reach && node == null; k++) {
+                int at = mark.index() + (k % 2 == 0 ? k / 2 : -(k + 1) / 2);
+                if (at > 0 && at < curve.at.size()) {
+                    TrackNode tried = curve.node(at, mark.fixed(), Section.TRACK, end.pos(), end.yaw(), left);
+                    node = taken.add(Cell.of(tried.pos())) ? tried : null;
+                }
+            }
+            if (node == null) {
+                return null;
+            }
+            nodes.add(node);
+            parts.add(Part.STRAIGHT);
+        }
+        return new RidePlan(nodes, false, parts, plan.cars(), plan.supports());
     }
 
     /** {@code plan} without its last part, or opened again when it is closed; null when only the station is left. */
     public static @Nullable RidePlan removeLast(RidePlan plan) {
-        throw new UnsupportedOperationException();
+        List<TrackNode> nodes = plan.nodes();
+        List<Part> parts = plan.parts();
+        int stretches = plan.closed() ? nodes.size() : nodes.size() - 1;
+        if (stretches < 1) {
+            return null;
+        }
+        Part last = parts.get(stretches - 1);
+        int run = 1;
+        while (run < stretches && parts.get(stretches - 1 - run) == last) {
+            run++;
+        }
+        int taken;
+        if (last == Part.FINISH) {
+            taken = run;
+        } else if (plan.closed()) {
+            // Closed by hand: only the last stretch goes.
+            taken = 1;
+        } else {
+            // Two parts of a kind behind each other look like one long one: every part has its own number of nodes.
+            int each = Shapes.of(last, sizes(last)[1]).marks.size();
+            taken = run < 2 * each ? run : each + run % each;
+        }
+        int left = stretches - taken + 1;
+        if (left < 2 || !plan.closed() && last == Part.STATION && run == stretches) {
+            return null;
+        }
+        List<TrackNode> rest = new ArrayList<>(nodes.subList(0, left));
+        rest.set(left - 1, rest.get(left - 1).withSection(Section.TRACK));
+        List<Part> kinds = new ArrayList<>(parts.subList(0, left));
+        kinds.set(left - 1, Part.STRAIGHT);
+        return new RidePlan(rest, false, kinds, plan.cars(), plan.supports());
     }
 
     /** The smallest, the usual and the biggest size of a card, in blocks: a height, a radius or a length. */
     public static int[] sizes(Part part) {
-        throw new UnsupportedOperationException();
+        return switch (part) {
+            case STRAIGHT -> new int[] {3, 10, 60};
+            case STATION -> new int[] {6, 18, 40};
+            case LIFT_HILL -> new int[] {8, 26, 100};
+            case DROP -> new int[] {6, 20, 100};
+            case TURN -> new int[] {6, 16, 60};
+            case OVERBANK -> new int[] {8, 14, 40};
+            case HILL -> new int[] {3, 10, 50};
+            case LOOP -> new int[] {8, 18, 60};
+            case CORKSCREW -> new int[] {5, 9, 24};
+            case ZERO_G_ROLL -> new int[] {6, 14, 50};
+            case HEARTLINE_ROLL -> new int[] {16, 30, 80};
+            case IMMELMANN, DIVE_LOOP -> new int[] {10, 20, 60};
+            case COBRA_ROLL -> new int[] {12, 20, 50};
+            case HELIX -> new int[] {8, 14, 40};
+            case TOP_HAT -> new int[] {14, 34, 120};
+            case BRAKES -> new int[] {6, 16, 40};
+            case FINISH -> new int[] {10, 16, 40};
+        };
     }
 
-    /** The size at which a train that arrives at {@code speed} blocks a second is pressed into its seats just right. */
+    /**
+     * The size at which a train that arrives at {@code speed} blocks a second is pressed into its seats just right.
+     *
+     * @param gravity the share of Earth's gravity
+     */
     public static int fitting(Part part, double speed, double gravity) {
-        throw new UnsupportedOperationException();
+        int[] sizes = sizes(part);
+        double g = Math.max(0.05, gravity) * RideForces.EARTH;
+        // How high the train would climb before it stopped.
+        double climb = speed * speed / (2 * g);
+        // The wind takes its share, more of it the longer the way up.
+        climb /= 1.02 + 0.0011 * climb;
+        double size = switch (part) {
+            case TURN, FINISH -> 0.72 * climb;
+            case OVERBANK -> 0.6 * climb;
+            case HELIX -> 0.75 * climb;
+            case HILL, ZERO_G_ROLL -> 0.5 * climb;
+            case LOOP -> 0.74 * climb;
+            case IMMELMANN -> 0.8 * climb;
+            case COBRA_ROLL -> 0.72 * climb;
+            case DIVE_LOOP -> 3 * climb;
+            case CORKSCREW -> 0.45 * climb;
+            case TOP_HAT -> 0.8 * climb;
+            // Its press depends on the time it takes, not on its size.
+            case HEARTLINE_ROLL -> 2.5 * speed;
+            default -> sizes[1];
+        };
+        return (int) Math.max(sizes[0], Math.min(sizes[2], Math.round(size)));
     }
 }

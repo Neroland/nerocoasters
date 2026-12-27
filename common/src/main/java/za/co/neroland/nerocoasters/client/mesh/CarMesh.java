@@ -17,18 +17,18 @@ public final class CarMesh {
     public static final double COUPLER_UP = 0.1;
     public static final double COUPLER_END = 1.2;
 
-    private static final int GRAPHITE = 0xFF545B67;
-    private static final int DARK = 0xFF3A3F48;
-    private static final int LIME = 0xFFC8F02E;
+    static final int GRAPHITE = 0xFF545B67;
+    static final int DARK = 0xFF3A3F48;
+    static final int LIME = 0xFFC8F02E;
     private static final int SEAT = 0xFFB4343C;
-    private static final int STEEL = 0xFFC3CAD2;
+    static final int STEEL = 0xFFC3CAD2;
 
-    private static final Vec RIGHT = new Vec(1, 0, 0);
+    static final Vec RIGHT = new Vec(1, 0, 0);
     private static final Vec AHEAD = new Vec(0, 0, -1);
 
-    private final Mesh mesh = new Mesh();
+    final Mesh mesh = new Mesh();
 
-    private CarMesh() {
+    CarMesh() {
     }
 
     /** The first car has a nose and a dash, the others a plain front. */
@@ -113,7 +113,7 @@ public final class CarMesh {
     }
 
     /** Three wheels around the rail on one side, on their carrier. */
-    private void wheels(int side, double ahead) {
+    void wheels(int side, double ahead) {
         double out = side * 0.62;
         double edge = side * 0.67;
         box(Math.min(out, edge), Math.max(out, edge), -0.32, 0.17, ahead - 0.24, ahead + 0.24, Skin.METAL, GRAPHITE);
@@ -154,7 +154,7 @@ public final class CarMesh {
         return new Vec(x, y, -ahead);
     }
 
-    private void box(double x0, double x1, double y0, double y1, double back, double front, Skin skin, int colour) {
+    void box(double x0, double x1, double y0, double y1, double back, double front, Skin skin, int colour) {
         mesh.box(Vec.ZERO, RIGHT, Vec.UP, AHEAD, new Vec(x0, y0, back), new Vec(x1, y1, front), skin, colour);
     }
 

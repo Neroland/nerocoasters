@@ -7,6 +7,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.jetbrains.annotations.Nullable;
+
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackPath;
@@ -32,6 +34,26 @@ public final class TrackMesh {
             this.longest = longest;
             this.sharpest = Math.cos(Math.toRadians(degrees));
         }
+    }
+
+    /** A colour for each place along the track. */
+    public interface Tint {
+        int at(double s);
+    }
+
+    /**
+     * How a whole track is to look.
+     *
+     * @param tint   what colour the rails have where; null for steel
+     * @param torn   whether an end where track is missing is bent and torn, rather than cleanly cut
+     * @param finest the finest a stretch is ever drawn
+     */
+    public record Style(@Nullable Tint tint, boolean torn, Detail finest) {
+
+        /** A ride as it stands. */
+        public static final Style STANDING = new Style(null, true, Detail.NEAR);
+        /** A ride being laid: what is not there yet is not broken. */
+        public static final Style LAYING = new Style(null, false, Detail.NEAR);
     }
 
     /** About how long a stretch is. */
@@ -60,6 +82,7 @@ public final class TrackMesh {
     private final double to;
     private final Detail detail;
     private final Vec base;
+    private final Style style;
     private final Mesh mesh = new Mesh();
     private final Mesh chain = new Mesh();
 
@@ -75,13 +98,15 @@ public final class TrackMesh {
         }
     }
 
-    private TrackMesh(TrackPath path, BitSet gone, double from, double to, Detail detail, Vec base) {
+    private TrackMesh(TrackPath path, BitSet gone, double from, double to, Detail detail, Vec base,
+            Style style) {
         this.path = path;
         this.gone = gone;
         this.from = from;
         this.to = to;
         this.detail = detail;
         this.base = base;
+        this.style = style;
     }
 
     /**
@@ -89,7 +114,12 @@ public final class TrackMesh {
      * the track's origin.
      */
     public static Built build(TrackPath path, BitSet gone, double from, double to, Detail detail, Vec base) {
-        return new TrackMesh(path, gone, from, to, detail, base).build();
+        return build(path, gone, from, to, detail, base, Style.STANDING);
+    }
+
+    public static Built build(TrackPath path, BitSet gone, double from, double to, Detail detail, Vec base,
+            Style style) {
+        return new TrackMesh(path, gone, from, to, detail, base, style).build();
     }
 
     /** The distances at which the stretches of a track start, and its length at the end. */
@@ -198,19 +228,21 @@ public final class TrackMesh {
         for (int i = 0; i + 1 < rings.size(); i++) {
             Ring a = rings.get(i);
             Ring b = rings.get(i + 1);
+            int before = style.tint == null ? STEEL : style.tint.at(a.s);
+            int after = style.tint == null ? STEEL : style.tint.at(b.s);
             for (int side = -1; side <= 1; side += 2) {
-                tube(a, b, side * GAUGE, -RAIL_DROP, RAIL, detail.railSides, Skin.RAIL, STEEL);
+                tube(a, b, side * GAUGE, -RAIL_DROP, RAIL, detail.railSides, Skin.RAIL, before, after);
             }
-            tube(a, b, 0, -SPINE_DROP, SPINE, detail.spineSides, Skin.METAL, GRAPHITE);
+            tube(a, b, 0, -SPINE_DROP, SPINE, detail.spineSides, Skin.METAL, GRAPHITE, GRAPHITE);
             section(a, b);
         }
         if (detail != Detail.FAR) {
             ties(first.s, last.s);
             if (brokenBefore) {
-                stubs(first, -1, first.s > from || path.closed());
+                stubs(first, -1, style.torn && (first.s > from || path.closed()));
             }
             if (brokenAfter) {
-                stubs(last, 1, broken || path.closed());
+                stubs(last, 1, style.torn && (broken || path.closed()));
             }
         }
     }
@@ -224,7 +256,8 @@ public final class TrackMesh {
         return ring.s >= path.length() - 1.0E-6 && (!path.closed() || gone.get(0));
     }
 
-    private void tube(Ring a, Ring b, double x, double y, double radius, int sides, Skin skin, int colour) {
+    private void tube(Ring a, Ring b, double x, double y, double radius, int sides, Skin skin, int before,
+            int after) {
         double length = (b.s - a.s) * Skin.SCALE;
         for (int k = 0; k < sides; k++) {
             // A flat side never points straight up, so a rail catches the light like a round one.
@@ -242,12 +275,12 @@ public final class TrackMesh {
             float v1 = skin.v(length);
             // Along, then around from right to up, runs anticlockwise from outside.
             slot(a);
-            mesh.vertex(ca.plus(na0.times(radius)), u0, v0, na0, colour);
+            mesh.vertex(ca.plus(na0.times(radius)), u0, v0, na0, before);
             slot(b);
-            mesh.vertex(cb.plus(nb0.times(radius)), u0, v1, nb0, colour);
-            mesh.vertex(cb.plus(nb1.times(radius)), u1, v1, nb1, colour);
+            mesh.vertex(cb.plus(nb0.times(radius)), u0, v1, nb0, after);
+            mesh.vertex(cb.plus(nb1.times(radius)), u1, v1, nb1, after);
             slot(a);
-            mesh.vertex(ca.plus(na1.times(radius)), u1, v0, na1, colour);
+            mesh.vertex(ca.plus(na1.times(radius)), u1, v0, na1, before);
         }
     }
 

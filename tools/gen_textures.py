@@ -550,13 +550,177 @@ def generator_parts():
     return t.image()
 
 
+# ---- Ride Designer --------------------------------------------------------------------------------------------
+
+@block("ride_designer_frame")
+def designer_frame():
+    """Every side at once: steel legs at the edges, the dark panel of the drawers between them."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.rect(3, 6, 12, 13, GR[3])
+    t.row(6, 3, 12, GR[1])
+    t.row(7, 3, 12, GR[5])
+    t.row(13, 3, 12, GR[0])
+    for x in (4, 11):
+        for y in (8, 12):
+            t.set(x, y, ST[1])
+    t.row(10, 3, 12, GR[1])
+    t.row(11, 3, 12, GR[4])
+    for x in (1, 13):
+        t.col(x, 0, 15, ST[3])
+        t.col(x + 1, 0, 15, ST[1])
+        t.set(x, 7, ST[5])
+        t.row(12, x, x + 1, LI[3])
+        t.row(13, x, x + 1, LI[0])
+    t.grain(21, 4, GLOW)
+    return t.image()
+
+
+@block("ride_designer_top")
+def designer_top():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.row(1, 0, 15, GR[4])
+    t.row(15, 0, 15, GR[1])
+    t.col(0, 1, 15, GR[4])
+    t.col(15, 1, 15, GR[1])
+    t.grain(22, 4)
+    return t.image()
+
+
+@block("ride_designer_glass")
+def designer_glass():
+    """Dark glass with the drawing grid; columns 1 to 14 and rows 5 to 14 are seen."""
+    t = Tex()
+    glass = (12, 20, 18)
+    t.rect(0, 0, 15, 15, glass)
+    grid, cross = (38, 58, 20), (66, 92, 24)
+    for x in range(1, 15):
+        for y in range(5, 15):
+            on_x, on_y = x % 3 == 1, y % 3 == 0
+            if on_x and on_y:
+                t.set(x, y, cross)
+            elif on_x or on_y:
+                t.set(x, y, grid)
+    # the ride on the board, seen from above
+    for x, y, c in ((4, 12, 3), (5, 12, 3), (6, 12, 3), (7, 12, 3), (8, 12, 3), (9, 12, 3), (10, 11, 3), (11, 10, 3),
+                    (11, 9, 3), (10, 8, 3), (9, 8, 3), (8, 9, 3), (7, 9, 3), (6, 8, 3), (5, 8, 3), (4, 9, 3),
+                    (3, 10, 3), (3, 11, 3)):
+        t.set(x, y, LI[c])
+    t.set(6, 12, LI[5])
+    t.set(7, 12, LI[5])
+    for x, y in ((12, 7), (13, 6), (11, 7), (12, 6)):      # a glint in the corner
+        t.set(x, y, (58, 78, 72))
+    t.row(5, 1, 14, ST[1])
+    t.row(14, 1, 14, ST[0])
+    t.col(1, 5, 14, ST[1])
+    t.col(14, 5, 14, ST[0])
+    return t.image()
+
+
+@block("ride_designer_console")
+def designer_console():
+    """The console from above (rows 0 to 4, the operator's edge first), then the trims of the table."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(0, 0, 15, 4, GR, 4)
+    t.rect(1, 1, 7, 3, GR[1])
+    t.rect(8, 1, 10, 1, ST[1])                              # labels, keys and lamps between dials and lever
+    for x, c in ((8, LI[3]), (9, YE[1]), (10, RD[3])):
+        t.set(x, 3, c)
+    t.set(8, 1, ST[3])
+    t.set(10, 1, ST[3])
+    t.rect(11, 1, 14, 3, GR[0])
+    # the table's edge: steel over lime
+    t.row(10, 0, 15, ST[4])
+    t.row(11, 0, 15, LI[3])
+    t.row(12, 0, 15, GR[4])                                 # the shelf's edge
+    t.row(13, 0, 15, ST[2])                                 # the glass's rim
+    t.grain(23, 4, GLOW)
+    return t.image()
+
+
+@block("ride_designer_parts")
+def designer_parts():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    for y in (0, 3):                                        # two drawer fronts
+        t.plate(0, y, 7, y + 2, ST, 1)
+        t.set(0, y + 1, LI[3])
+        t.set(7, y + 1, GR[1])
+    t.rect(0, 6, 7, 9, GR[3])
+    # a dial from above and from the side
+    t.rect(8, 0, 9, 1, ST[3])
+    t.set(8, 0, ST[5])
+    t.set(9, 0, LI[3])
+    t.set(9, 1, ST[2])
+    t.row(2, 8, 9, ST[1])
+    t.row(4, 8, 11, ST[4])                                  # a drawer handle
+    t.row(5, 8, 11, ST[1])
+    t.plate(8, 6, 10, 8, ST, 1)                             # a foot
+    t.row(9, 8, 10, ST[0])
+    t.rect(12, 0, 13, 1, LI[4])                             # a projector lamp at each corner of the glass
+    t.set(12, 0, LI[5])
+    t.row(2, 12, 13, LI[3])
+    t.row(3, 12, 13, ST[1])
+    t.rect(14, 0, 15, 2, LI[3])                             # the big key: build
+    t.row(0, 14, 15, LI[4])
+    t.set(14, 0, LI[5])
+    t.row(2, 14, 15, LI[2])
+    t.row(3, 14, 15, LI[1])
+    # two rolled plans: from the side, then from the end
+    white, dim, dark = (226, 232, 224), (196, 204, 198), (150, 160, 156)
+    t.row(10, 0, 8, white)
+    t.row(11, 0, 8, dim)
+    t.rect(4, 10, 4, 11, LI[2])
+    blue = [(120, 170, 206), (84, 132, 170), (52, 90, 124)]
+    t.row(12, 0, 8, blue[0])
+    t.row(13, 0, 8, blue[1])
+    t.rect(3, 12, 3, 13, white)
+    for y, ramp in ((10, (white, dim, dark)), (12, blue)):
+        t.set(10, y, ramp[0])
+        t.set(11, y, ramp[1])
+        t.set(10, y + 1, ramp[1])
+        t.set(11, y + 1, ramp[2])
+    t.grain(24, 3, GLOW)
+    return t.image()
+
+
+# ---- Steel Support --------------------------------------------------------------------------------------------
+
+@block("steel_support")
+def support_post():
+    """A round post: bright a little left of the middle, dark at its edges, the same from every side."""
+    t = Tex()
+    ramp = [ST[0], ST[1], ST[2], ST[3], ST[3], ST[4], ST[3], ST[2], ST[2], ST[1], ST[0], ST[0]]
+    for x in range(16):
+        t.col(x, 0, 15, ramp[max(0, min(11, x - 2))])
+    t.grain(25, 4)
+    return t.image()
+
+
+@block("steel_support_joint")
+def support_joint():
+    t = Tex()
+    t.rect(0, 0, 15, 15, ST[1])
+    t.plate(4, 4, 11, 11, ST, 2)
+    for x, y in ((6, 4), (9, 4), (4, 6), (4, 9), (11, 6), (11, 9), (6, 11), (9, 11)):
+        t.set(x, y, GR[2])
+    t.row(14, 0, 15, GR[5])
+    t.row(15, 0, 15, GR[3])
+    for x in (5, 8, 10):                                    # bolts round the rim
+        t.set(x, 14, ST[4])
+    t.grain(26, 4)
+    return t.image()
+
+
 # ---- items ----------------------------------------------------------------------------------------------------
 
 KEY = {
     "k": (14, 16, 20), "g": GR[2], "G": GR[4], "h": GR[5],
     "d": ST[0], "s": ST[1], "S": ST[2], "w": ST[4], "W": ST[5],
     "l": LI[1], "y": LI[2], "L": LI[3], "Y": LI[5],
-    "r": RD[1], "R": RD[3],
+    "r": RD[1], "R": RD[3], "z": YE[1], "Z": YE[2],
 }
 
 
@@ -636,6 +800,29 @@ def steel_car():
         "...kSSdk.kSSdk..",
         "....kkk...kkk...",
         "................",
+    ])
+
+
+@item("builder_cart")
+def builder_cart():
+    """A works cart from the side: a crane with a length of track on its hook, hazard stripes along the frame."""
+    return sprite([
+        ".kkkkkkkkkkkkk..",
+        "kZzzkkZzzkkZzLk.",
+        ".kkSkkkkkkkkLLk.",
+        "..kSk......kyLk.",
+        ".kkSkkk....kyLk.",
+        "kwwwwwwk...kyLk.",
+        "kLYLLLLk..kkyLkk",
+        "kSkSkSkk.kLYYYLk",
+        ".k.k.k.k.kLhhhLk",
+        "kkkkkkkkkkLhGGLk",
+        "kLLLLLLLLLLLLLyk",
+        "kzkkzzkkzzkkzzkk",
+        "kkkkkkkkkkkkkkkk",
+        ".kSwSk....kSwSk.",
+        ".kSdSk....kSdSk.",
+        "..kkk......kkk..",
     ])
 
 

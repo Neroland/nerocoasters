@@ -4,6 +4,9 @@ A ride is a row of **Track Nodes** with track running through them in one smooth
 itself: you place nodes, join them with the **Track Wrench**, and the game draws the track and fills the blocks it
 passes through.
 
+This page is about building by hand. The [Ride Designer](Ride-Designer.md) puts a ride together from ready-made parts and
+uses the same Track Nodes, so you can start in one and carry on in the other.
+
 ![A Track Node](images/first-ride-track-node.png) ![A Track Node with track through it](images/first-ride-track-node-linked.png)
 
 ## Laying track
@@ -60,11 +63,14 @@ Reverse turns the whole ride around, so the train runs the other way.
 
 ## Breaking and repairing
 
-- Breaking a Track Node removes the track on both sides of it and drops the Steel Track that was in it.
+- Breaking a Track Node removes the track on both sides of it and drops the Steel Track that was in it. On a ride with a
+  Ride Designer the track stays, and the node only has to be put back.
 - A broken block of track closes the ride: the train is held and the status is "The track is broken". The broken
   block drops its Steel Track.
 - To repair, use Steel Track within 6 blocks of the gap. Each use mends the nearest broken block and takes one Steel
-  Track.
+  Track. A missing node takes a Track Node and a missing support a Steel Support. Neroland Core's Field Repair Kit mends
+  any of them.
+- A docked [Builder Cart](Builder-Cart.md#repairs) can do the repairs for you.
 - Track cannot be changed while riders are out on the ride.
 
 ## Who may change a ride

@@ -23,6 +23,11 @@ The readings show the ride's status, its cars and riders, the train's speed and 
 the test lap measured: the length of the track, the time for a lap, the top speed and the hardest force in G. Riders
 feel 1 G standing still; much over 5 G is a rough ride.
 
+## While the ride is being built or repaired
+
+The desk holds the train while blocks are missing. With a docked [Builder Cart](Builder-Cart.md#repairs) and Auto Repair on,
+a ride that was open opens again by itself after an empty test lap.
+
 ## Redstone
 
 A redstone signal into the desk sends the train of an open ride. The desk lights up while it has a signal. Put a

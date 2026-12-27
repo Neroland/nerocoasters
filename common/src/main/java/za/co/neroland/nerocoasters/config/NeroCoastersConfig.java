@@ -27,6 +27,10 @@ public final class NeroCoastersConfig {
                     + "are scrubbed of your account name. Set false to opt out of all of it (takes effect "
                     + "on restart). See PRIVACY.md");
 
+    private static final ConfigValue<Integer> BUILDER_SPEED = SCHEMA.intRange(
+            "builderBlocksPerSecond", 4, 1, 40, true,
+            "how many blocks a Builder Cart lays in a second");
+
     private NeroCoastersConfig() {
     }
 
@@ -36,6 +40,11 @@ public final class NeroCoastersConfig {
      */
     public static boolean isTelemetryEnabled() {
         return TELEMETRY.get();
+    }
+
+    /** How many blocks a Builder Cart lays in a second. */
+    public static int builderBlocksPerSecond() {
+        return BUILDER_SPEED.get();
     }
 
     /** Registers the schema with Core's ConfigManager. Called once from common init. */

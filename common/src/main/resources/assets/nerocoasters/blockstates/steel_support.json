@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ride=false": {
+      "model": "nerocoasters:block/steel_support"
+    },
+    "ride=true": {
+      "model": "nerocoasters:block/steel_support_ride"
+    }
+  }
+}

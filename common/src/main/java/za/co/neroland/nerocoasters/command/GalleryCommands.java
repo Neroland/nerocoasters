@@ -1,5 +1,6 @@
 package za.co.neroland.nerocoasters.command;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.brigadier.context.CommandContext;
@@ -17,12 +18,14 @@ import za.co.neroland.nerocoasters.block.MachineBlock;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
+import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.server.TrackWork;
 import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
- * {@code /nerocoasters gallery} and {@code gallery clear}: a finished ride to try, for operators in creative mode. It
- * belongs to nobody, needs no power, and is built through free space only. There is one at a time in each dimension.
+ * {@code /nerocoasters gallery}, {@code gallery build} and {@code gallery clear}: a finished ride to try and a planned
+ * one with a Builder Cart to watch, for operators in creative mode. They belong to nobody, need no power, and are built
+ * through free space only. There is one gallery at a time in each dimension.
  */
 final class GalleryCommands {
 
@@ -42,15 +45,40 @@ final class GalleryCommands {
             c.getSource().sendFailure(Component.translatable("nerocoasters.gallery.no_room"));
             return 0;
         }
-        TrackWork.buildShow(level, nodes, GalleryLayout.CARS);
-        List<BlockPos> spots = GalleryLayout.machines(Ride.at(nodes.get(0)));
+        Ride ride = TrackWork.buildShow(level, nodes, GalleryLayout.CARS);
+        BlockPos first = Ride.at(nodes.get(0));
+        TrackWork.showDesigner(level, ride, GalleryLayout.designer(first), Direction.NORTH);
+        for (BlockPos pos : GalleryLayout.posts(first)) {
+            level.setBlock(pos, ModBlocks.STEEL_SUPPORT.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
+        List<BlockPos> spots = GalleryLayout.machines(first);
         for (int i = 0; i < spots.size(); i++) {
             // They face the player, who stands north of the station.
             level.setBlock(spots.get(i), machine(i).defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH),
                     Block.UPDATE_ALL);
         }
+        BlockPos table = GalleryLayout.siteDesigner(at.getX(), at.getY(), at.getZ());
+        if (free(level, table)) {
+            TrackWork.planShow(level, GalleryLayout.site(at.getX(), at.getY(), at.getZ()), table, Direction.SOUTH);
+        }
         c.getSource().sendSuccess(() -> Component.translatable("nerocoasters.gallery.built"), false);
         return 1;
+    }
+
+    /** Sends the Builder Cart off to build the ride that is only planned. */
+    static int start(CommandContext<CommandSourceStack> c) {
+        ServerPlayer player = creativePlayer(c.getSource());
+        if (player == null) {
+            return 0;
+        }
+        ServerLevel level = c.getSource().getLevel();
+        for (Ride ride : RideStore.get(level).rides()) {
+            if (ride.show() && ride.works().plan() != null && ride.works().cart()) {
+                return RideServer.runNow(level, ride).build().start(player, false) ? 1 : 0;
+            }
+        }
+        c.getSource().sendFailure(Component.translatable("nerocoasters.gallery.nothing_to_build"));
+        return 0;
     }
 
     static int clear(CommandContext<CommandSourceStack> c) {
@@ -68,10 +96,20 @@ final class GalleryCommands {
     private static int clear(ServerLevel level) {
         List<Ride> shows = RideStore.get(level).rides().stream().filter(Ride::show).toList();
         for (Ride ride : shows) {
-            List<BlockPos> spots = GalleryLayout.machines(Ride.at(ride.nodes().get(0)));
+            if (ride.nodes().isEmpty()) {
+                TrackWork.removeShow(level, ride);
+                continue;
+            }
+            BlockPos first = Ride.at(ride.nodes().get(0));
+            List<BlockPos> spots = GalleryLayout.machines(first);
             for (int i = 0; i < spots.size(); i++) {
                 if (level.getBlockState(spots.get(i)).is(machine(i))) {
                     level.setBlock(spots.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+            for (BlockPos pos : GalleryLayout.posts(first)) {
+                if (level.getBlockState(pos).equals(ModBlocks.STEEL_SUPPORT.get().defaultBlockState())) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
             }
             TrackWork.removeShow(level, ride);
@@ -89,7 +127,11 @@ final class GalleryCommands {
     }
 
     private static boolean free(ServerLevel level, List<TrackNode> nodes) {
-        for (BlockPos pos : GalleryLayout.machines(Ride.at(nodes.get(0)))) {
+        BlockPos first = Ride.at(nodes.get(0));
+        List<BlockPos> beside = new ArrayList<>(GalleryLayout.machines(first));
+        beside.addAll(GalleryLayout.posts(first));
+        beside.add(GalleryLayout.designer(first));
+        for (BlockPos pos : beside) {
             if (!free(level, pos)) {
                 return false;
             }

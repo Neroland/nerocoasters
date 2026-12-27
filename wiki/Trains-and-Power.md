@@ -55,12 +55,12 @@ The ride starts again once 400 energy is stored.
 | Boarding | The train is in the station with the bars open. |
 | Running | The train is out on the track. |
 | Closed | The ride is not taking riders. |
-| The track is not a closed circuit yet | Join the last node to the first. |
+| The track is not a closed circuit yet | Join the last node to the first, or add Way home in the Ride Designer. |
 | It needs a station | No stretch is set to Station. |
 | It needs a car | No car has been added. |
 | Working out the track | The ride is testing its track. This takes a moment after a change. |
 | The train would stop half way | A test run did not make it round. Raise the lift or lower the hills. |
-| The track is broken | A block of track is missing. Repair it with Steel Track. |
+| The track is broken | A block of the ride is missing. [Repair it](Builder-Cart.md#repairs) by hand or with a Builder Cart. |
 | Emergency stop | Somebody pressed the stop button on the Control Desk. |
 | No power | The ride has run out of energy. |
 | The train is stuck | The train came to rest where nothing moves it. |

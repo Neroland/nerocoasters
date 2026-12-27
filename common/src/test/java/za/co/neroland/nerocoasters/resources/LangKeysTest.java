@@ -15,6 +15,10 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.nerocoasters.design.Part;
+import za.co.neroland.nerocoasters.design.Presets;
+import za.co.neroland.nerocoasters.design.Problem;
+
 /** Every complete lang key written in the sources is in {@code en_us.json}. */
 class LangKeysTest {
 
@@ -60,5 +64,23 @@ class LangKeysTest {
             }
         }
         assertTrue(missing.isEmpty(), "missing lang keys: " + missing);
+    }
+
+    @Test
+    void everythingADesignerNamesIsTranslated() throws IOException {
+        Set<String> wanted = new TreeSet<>();
+        for (Part part : Part.values()) {
+            wanted.add("nerocoasters.part." + part.id());
+            wanted.add("nerocoasters.part." + part.id() + ".hint");
+        }
+        for (Problem problem : Problem.values()) {
+            wanted.add("nerocoasters.problem." + problem.id());
+        }
+        for (String preset : Presets.IDS) {
+            wanted.add("nerocoasters.preset." + preset);
+            wanted.add("nerocoasters.preset." + preset + ".hint");
+        }
+        wanted.removeAll(langKeys(root()));
+        assertTrue(wanted.isEmpty(), "missing lang keys: " + wanted);
     }
 }

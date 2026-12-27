@@ -3,13 +3,16 @@ package za.co.neroland.nerocoasters.client;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
+import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 
+import za.co.neroland.nerocoasters.client.mesh.RideLines;
+import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
@@ -20,6 +23,7 @@ import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.TrackShape;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -33,12 +37,20 @@ public final class ClientRide {
     private static final double EASE = 0.8;
 
     /** A track with its look, as the background work hands it over. */
-    private record Shape(RideSync sync, @Nullable TrackPath path, @Nullable TrackModel model) {
+    private record Shape(RideSync sync, @Nullable TrackPath path, @Nullable TrackModel model,
+            @Nullable SupportModel supports, @Nullable RideLines lines) {
+
+        static Shape none(RideSync sync) {
+            return new Shape(sync, null, null, null, null);
+        }
+    }
+
+    private record Ask(RideSync sync, Vec eye) {
     }
 
     private RideSync sync;
     private Shape shape;
-    private @Nullable CompletableFuture<Shape> building;
+    private final Newest<Ask, Shape> work;
     private RideForces forces;
 
     private @Nullable TrainSync last;
@@ -58,7 +70,8 @@ public final class ClientRide {
     private boolean braking;
 
     ClientRide(RideSync sync, Vec eye) {
-        this.shape = new Shape(sync, null, null);
+        this.shape = Shape.none(sync);
+        this.work = new Newest<>(shape, ClientRide::build);
         take(sync, eye);
     }
 
@@ -66,38 +79,44 @@ public final class ClientRide {
     void take(RideSync next, Vec eye) {
         sync = next;
         forces = RideForces.steel(next.gravity(), Math.max(1, next.cars()));
-        Shape old = shape;
-        building = CompletableFuture.supplyAsync(() -> build(next, old, eye));
+        work.ask(new Ask(next, eye));
     }
 
-    private static Shape build(RideSync sync, Shape old, Vec eye) {
+    private static Shape build(Ask ask, Shape old) {
+        RideSync sync = ask.sync;
         TrackPath path = old.path;
         if (path == null || !sameTrack(sync, old.sync)) {
             TrackPath bare = TrackShape.of(sync.nodes(), sync.closed());
             path = bare == null ? null : bare.leaned(RideTrack.degrees(sync.lean()));
         }
         if (path == null) {
-            return new Shape(sync, null, null);
+            return Shape.none(sync);
         }
-        List<Cell> broken = new ArrayList<>();
+        Set<Cell> broken = new HashSet<>();
         for (BlockPos pos : sync.broken()) {
             broken.add(new Cell(pos.getX(), pos.getY(), pos.getZ()));
         }
-        BitSet gone = TrackMesh.gone(path, broken);
-        return new Shape(sync, path, TrackModel.build(path, gone, old.model, eye));
+        // A missing block of a support leaves the track above it whole.
+        List<Cell> torn = new ArrayList<>(TrackCells.of(path, List.of()));
+        torn.retainAll(broken);
+        BitSet gone = TrackMesh.gone(path, torn);
+        TrackModel model = TrackModel.build(path, gone, old.model, ask.eye,
+                sync.building() ? TrackMesh.Style.LAYING : TrackMesh.Style.STANDING);
+        RideLines lines = path == old.path && old.lines != null && sync.supports().equals(old.sync.supports())
+                ? old.lines : RideLines.of(path, new short[0], sync.supports(), Double.NaN);
+        return new Shape(sync, path, model, SupportModel.build(path, sync.supports(), broken), lines);
     }
 
-    private static boolean sameTrack(RideSync a, RideSync b) {
+    static boolean sameTrack(RideSync a, RideSync b) {
         return a.closed() == b.closed() && a.nodes().equals(b.nodes()) && Arrays.equals(a.lean(), b.lean());
     }
 
     /** Swaps in a finished track. */
     private void swap() {
-        if (building == null || !building.isDone()) {
+        Shape next = work.poll();
+        if (next == null) {
             return;
         }
-        Shape next = building.isCompletedExceptionally() ? new Shape(sync, null, null) : building.join();
-        building = null;
         boolean other = next.path != shape.path;
         shape = next;
         if (other) {
@@ -185,6 +204,19 @@ public final class ClientRide {
 
     @Nullable TrackModel model() {
         return shape.model;
+    }
+
+    @Nullable SupportModel supports() {
+        return shape.supports;
+    }
+
+    @Nullable RideLines lines() {
+        return shape.lines;
+    }
+
+    /** What the server sent last, whether it is drawn yet or not. */
+    RideSync sync() {
+        return sync;
     }
 
     /** How many cars there are to draw. */

@@ -1,5 +1,6 @@
 package za.co.neroland.nerocoasters.data;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -17,6 +18,7 @@ import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.server.TrackWork;
+import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
  * NeroCoasters' player data, on Neroland Core's erasure and export (common init step 4). The mod keeps one thing about a
@@ -64,7 +66,11 @@ public final class CoasterData {
                 row.addProperty("ride", ride.id());
                 row.addProperty("name", ride.name());
                 row.addProperty("track_nodes", ride.nodes().size());
-                row.addProperty("first_node", Ride.at(ride.nodes().get(0)).toShortString());
+                List<TrackNode> nodes = ride.nodes().isEmpty() && ride.works().plan() != null
+                        ? ride.works().plan().nodes() : ride.nodes();
+                if (!nodes.isEmpty()) {
+                    row.addProperty("first_node", Ride.at(nodes.get(0)).toShortString());
+                }
                 rides.add(row);
             }
         }

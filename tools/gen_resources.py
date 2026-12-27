@@ -44,6 +44,9 @@ UNLOCKED_BY = {
     "power_inlet": NS + ":steel_track",
     "ride_generator": NS + ":steel_track",
     "control_desk": NS + ":steel_track",
+    "ride_designer": NS + ":steel_track",
+    "steel_support": "minecraft:iron_ingot",
+    "builder_cart": NS + ":steel_track",
 }
 
 # Folders this script owns: a file in one of them that it did not write is an orphan.

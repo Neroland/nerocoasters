@@ -10,17 +10,26 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 
+import za.co.neroland.nerocoasters.client.mesh.RideLines;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.network.ClientSink;
+import za.co.neroland.nerocoasters.network.RidePayloads.CartSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.PlanSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.PlanTest;
+import za.co.neroland.nerocoasters.network.RidePayloads.RideFinished;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.TrainSync;
+import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /** The rides of the world this client is in. Memory only; everything here runs on the client's own thread. */
 public final class ClientRides implements ClientSink {
 
     private static final Map<Integer, ClientRide> RIDES = new HashMap<>();
+    private static final Map<Integer, ClientPlan> PLANS = new HashMap<>();
+    /** Apart from the rides: a cart may be heard of before its ride. */
+    private static final Map<Integer, ClientCart> CARTS = new HashMap<>();
     private static @Nullable ClientLevel level;
 
     private ClientRides() {
@@ -40,6 +49,24 @@ public final class ClientRides implements ClientSink {
         return RIDES.get(id);
     }
 
+    static Collection<ClientPlan> plans() {
+        return PLANS.values();
+    }
+
+    static @Nullable ClientCart cart(int ride) {
+        return CARTS.get(ride);
+    }
+
+    /** A ride as a line: its plan while there is one, else what stands; null while neither is known. */
+    public static @Nullable RideLines lines(int id) {
+        ClientPlan plan = PLANS.get(id);
+        if (plan != null && plan.look().lines() != null) {
+            return plan.look().lines();
+        }
+        ClientRide ride = RIDES.get(id);
+        return ride == null ? null : ride.lines();
+    }
+
     @Override
     public void ride(RideSync sync) {
         settle();
@@ -47,6 +74,7 @@ public final class ClientRides implements ClientSink {
         if (ride == null) {
             RIDES.put(sync.id(), new ClientRide(sync, eye()));
         } else {
+            BuildEffects.laid(ride.sync(), sync, CARTS.get(sync.id()));
             ride.take(sync, eye());
         }
     }
@@ -64,6 +92,49 @@ public final class ClientRides implements ClientSink {
     public void forget(RideForget forget) {
         settle();
         RIDES.remove(forget.id());
+        PLANS.remove(forget.id());
+        CARTS.remove(forget.id());
+    }
+
+    @Override
+    public void plan(PlanSync sync) {
+        settle();
+        ClientPlan plan = PLANS.get(sync.id());
+        if (sync.nodes().isEmpty()) {
+            PLANS.remove(sync.id());
+        } else if (plan == null) {
+            PLANS.put(sync.id(), new ClientPlan(sync, eye()));
+        } else {
+            plan.take(sync, eye());
+        }
+    }
+
+    @Override
+    public void test(PlanTest test) {
+        settle();
+        ClientPlan plan = PLANS.get(test.id());
+        if (plan != null) {
+            plan.test();
+        }
+    }
+
+    @Override
+    public void cart(CartSync sync) {
+        settle();
+        ClientCart cart = CARTS.get(sync.id());
+        if (sync.state() == CartState.NONE) {
+            CARTS.remove(sync.id());
+        } else if (cart == null) {
+            CARTS.put(sync.id(), new ClientCart(sync));
+        } else {
+            cart.take(sync);
+        }
+    }
+
+    @Override
+    public void finished(RideFinished ride) {
+        settle();
+        Fireworks.start(ride.id());
     }
 
     /** At the end of a client tick. */
@@ -72,6 +143,13 @@ public final class ClientRides implements ClientSink {
         for (ClientRide ride : RIDES.values()) {
             ride.tick();
         }
+        for (ClientPlan plan : PLANS.values()) {
+            plan.tick();
+        }
+        for (ClientCart cart : CARTS.values()) {
+            cart.tick();
+        }
+        Fireworks.tick(Minecraft.getInstance());
     }
 
     /** Forgets everything when the world is another one, or none. */
@@ -80,6 +158,9 @@ public final class ClientRides implements ClientSink {
         if (now != level) {
             level = now;
             RIDES.clear();
+            PLANS.clear();
+            CARTS.clear();
+            Fireworks.clear();
         }
     }
 

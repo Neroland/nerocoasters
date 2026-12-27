@@ -9,7 +9,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 //?} else {
-/*import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+/*import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 *///?}
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
@@ -21,6 +22,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 import za.co.neroland.nerocoasters.client.CoasterClient;
+import za.co.neroland.nerocoasters.client.HologramRenderer;
+import za.co.neroland.nerocoasters.registry.ModBlockEntities;
 
 /** Fabric client entry point: the clientbound payload receivers, the client tick, the screens and the renderers. */
 public final class NeroCoastersFabricClient implements ClientModInitializer {
@@ -54,5 +57,22 @@ public final class NeroCoastersFabricClient implements ClientModInitializer {
                 *///?}
             }
         });
+        //? if >=26.4 {
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                ResourceKey.create(ClientRegistries.BLOCK_ENTITY_RENDERER,
+                        BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.RIDE_DESIGNER.get())),
+                hologram());
+        //?} else {
+        /*BlockEntityRendererRegistry.register(ModBlockEntities.RIDE_DESIGNER.get(), context -> new HologramRenderer());
+        *///?}
     }
+
+    //? if >=26.4 {
+    private static net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?> hologram() {
+        net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
+                za.co.neroland.nerocoasters.block.RideDesignerBlockEntity, HologramRenderer.State> provider =
+                context -> new HologramRenderer();
+        return provider;
+    }
+    //?}
 }

@@ -12,7 +12,9 @@ One store, the ride store, kept with the world on the server:
 | The game UUID of each ride's owner | So only the owner (and server operators) can change the ride | The ride is removed, or the owner's data is erased |
 | The name the owner gave the ride | To show it | The ride is removed, or the owner's data is erased |
 
-The rest of the store is world data: where the track runs and how the ride is set up.
+The rest of the store is world data: where the track runs, how the ride is set up, the plan drawn in a Ride Designer,
+and how far a Builder Cart has come. None of it says who drew the plan, who started the build or who brought the
+materials. The steps that Undo goes back through are kept in memory only and hold nothing but the plan.
 
 NeroCoasters never records who rode a ride, how often, or when. Who sits in a car is known only while they sit in it.
 Nothing about a player is written to the log, and what the server sends to players about a ride holds no player.

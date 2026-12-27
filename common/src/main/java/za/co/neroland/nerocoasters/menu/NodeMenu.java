@@ -145,7 +145,11 @@ public class NodeMenu extends AbstractContainerMenu {
         if (track == null || track.path().nodes() <= index) {
             return new float[] {0, 0};
         }
-        Vec d = track.path().direction(track.path().nodeAt(index));
+        return way(track.path().direction(track.path().nodeAt(index)));
+    }
+
+    /** The yaw and pitch of {@code d}, in degrees. */
+    static float[] way(Vec d) {
         return new float[] {(float) Math.toDegrees(Math.atan2(-d.x(), d.z())),
                 (float) Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d.y()))))};
     }

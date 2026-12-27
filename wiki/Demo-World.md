@@ -9,7 +9,8 @@ Neroland Core has a ready-made world that shows every Nero mod you have installe
   soon after.
 - **The Control Desk,** open to read and to use.
 - **The machines.** A Power Inlet and a Ride Generator with coal, as you would build them.
-- **A barrel of parts** to start a ride of your own.
+- **A Ride Designer** with the ride on its table. Look at its report, or change the plan and see the ghost.
+- **A barrel of parts** to start a ride of your own, with a designer and a Builder Cart in it.
 
 ![The loop](images/demo-loop.jpg)
 

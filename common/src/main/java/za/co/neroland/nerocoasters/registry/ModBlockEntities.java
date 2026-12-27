@@ -10,6 +10,7 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
+import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.RideGeneratorBlockEntity;
 
 /** NeroCoasters' block entity types. */
@@ -33,6 +34,14 @@ public final class ModBlockEntities {
             key -> new BlockEntityType<>(RideGeneratorBlockEntity::new, Set.of(ModBlocks.RIDE_GENERATOR.get())));
             //?} else {
             /*key -> BlockEntityType.Builder.of(RideGeneratorBlockEntity::new, ModBlocks.RIDE_GENERATOR.get()).build(null));
+            *///?}
+
+    public static final RegistryEntry<BlockEntityType<RideDesignerBlockEntity>> RIDE_DESIGNER =
+            BLOCK_ENTITIES.register("ride_designer",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(RideDesignerBlockEntity::new, Set.of(ModBlocks.RIDE_DESIGNER.get())));
+            //?} else {
+            /*key -> BlockEntityType.Builder.of(RideDesignerBlockEntity::new, ModBlocks.RIDE_DESIGNER.get()).build(null));
             *///?}
 
     private ModBlockEntities() {

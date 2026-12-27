@@ -24,12 +24,13 @@ import za.co.neroland.nerocoasters.track.Support;
  * @param designer the Ride Designer that works on this ride; null without one
  * @param cart     whether a Builder Cart is docked at the ride
  * @param repairs  whether the cart repairs breaks by itself
+ * @param reopen   whether the ride was open before it broke, and opens again after a test lap
  */
 public record Works(@Nullable RidePlan plan, List<Support> supports, boolean building, boolean free,
-        @Nullable BlockPos designer, boolean cart, boolean repairs) {
+        @Nullable BlockPos designer, boolean cart, boolean repairs, boolean reopen) {
 
     /** A ride no designer has touched. */
-    public static final Works NONE = new Works(null, List.of(), false, false, null, false, false);
+    public static final Works NONE = new Works(null, List.of(), false, false, null, false, false, false);
 
     private static final Codec<RidePlan> PLAN = RecordCodecBuilder.create(i -> i.group(
             Ride.NODE.listOf().fieldOf("nodes").forGetter(RidePlan::nodes),
@@ -54,31 +55,36 @@ public record Works(@Nullable RidePlan plan, List<Support> supports, boolean bui
             Codec.BOOL.optionalFieldOf("free", false).forGetter(Works::free),
             BlockPos.CODEC.optionalFieldOf("designer").forGetter(w -> java.util.Optional.ofNullable(w.designer)),
             Codec.BOOL.optionalFieldOf("cart", false).forGetter(Works::cart),
-            Codec.BOOL.optionalFieldOf("repairs", false).forGetter(Works::repairs))
-            .apply(i, (plan, supports, building, free, designer, cart, repairs) -> new Works(plan.orElse(null), supports,
-                    building, free, designer.orElse(null), cart, repairs)));
+            Codec.BOOL.optionalFieldOf("repairs", false).forGetter(Works::repairs),
+            Codec.BOOL.optionalFieldOf("reopen", false).forGetter(Works::reopen))
+            .apply(i, (plan, supports, building, free, designer, cart, repairs, reopen) -> new Works(plan.orElse(null), supports,
+                    building, free, designer.orElse(null), cart, repairs, reopen)));
 
     public Works {
         supports = List.copyOf(supports);
     }
 
     public Works withPlan(@Nullable RidePlan next) {
-        return new Works(next, supports, building, free, designer, cart, repairs);
+        return new Works(next, supports, building, free, designer, cart, repairs, reopen);
     }
 
     public Works withSupports(List<Support> next) {
-        return new Works(plan, next, building, free, designer, cart, repairs);
+        return new Works(plan, next, building, free, designer, cart, repairs, reopen);
     }
 
     public Works withBuilding(boolean now, boolean forFree) {
-        return new Works(plan, supports, now, forFree, designer, cart, repairs);
+        return new Works(plan, supports, now, forFree, designer, cart, repairs, reopen);
     }
 
     public Works withDesigner(@Nullable BlockPos next) {
-        return new Works(plan, supports, building, free, next, cart, repairs);
+        return new Works(plan, supports, building, free, next, cart, repairs, reopen);
     }
 
     public Works withCart(boolean docked, boolean repairing) {
-        return new Works(plan, supports, building, free, designer, docked, repairing);
+        return new Works(plan, supports, building, free, designer, docked, repairing, reopen);
+    }
+
+    public Works withReopen(boolean later) {
+        return new Works(plan, supports, building, free, designer, cart, repairs, later);
     }
 }

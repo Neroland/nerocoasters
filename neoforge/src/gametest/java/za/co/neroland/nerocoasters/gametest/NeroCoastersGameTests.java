@@ -24,6 +24,9 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("train_comes_back", () -> RideTests::trainComesBack);
         FUNCTIONS.register("break_stops_and_repair_resumes", () -> RideTests::breakStopsAndRepairResumes);
         FUNCTIONS.register("power_cut_holds_the_train", () -> RideTests::powerCutHoldsTheTrain);
+        FUNCTIONS.register("cart_builds_and_repairs", () -> DesignerTests::cartBuildsAndRepairs);
+        FUNCTIONS.register("build_stops_and_goes_on", () -> DesignerTests::buildStopsAndGoesOn);
+        FUNCTIONS.register("plans_change_a_built_ride", () -> DesignerTests::plansChangeABuiltRide);
     }
 
     public NeroCoastersGameTests(IEventBus modEventBus) {

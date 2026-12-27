@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "nerocoasters:track_wrench"
+    "nerocoasters:track_wrench",
+    "nerocoasters:builder_cart"
   ]
 }

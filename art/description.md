@@ -6,26 +6,31 @@
 
 ![Concept art: a coaster with a loop above a theme park at dusk](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/concept/nerocoasters_concept_park_at_dusk.jpg)
 
-You place a few points and the track flows between them. From there it is a real ride: a chain pulls the train up, gravity does the rest, and you feel every hill from your seat.
+Pick parts in the Ride Designer, from hills to loops, and the ride appears in front of you as a ghost. Test it, load the materials, and a Builder Cart lays it block by block. From there it is a real ride: a chain pulls the train up, gravity does the rest, and you feel every hill from your seat.
 
-**This is an early alpha with a complete first ride.** You can lay steel track today, power it, add a train and ride it, loops included. The Ride Designer, the Builder Cart and more kinds of coaster are on the way.
+**This is a beta.** You can plan, build, power, ride and repair a steel coaster today. More kinds of coaster and a park around them are on the way.
 
 ![A train of lime cars leaving the station](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_01_train.png)
 
 ## What you can do now
 
-- 🎢 **Track that flows.** Place Track Nodes, join them with the Track Wrench, and smooth steel track runs through them, leaning into the turns by itself. Steer a node and you can build a loop.
+- 📐 **Design it like a pro.** The Ride Designer has eighteen parts: lift hills, drops, airtime hills, loops, corkscrews, rolls and more. Each one can be fitted to the train's speed. Three ready-made rides get you going.
+- 📈 **Test it first.** A ghost train runs round your plan. The rails show where riders float and where they are pressed down, and the ride is rated for excitement, intensity and nausea.
+- 🏗️ **Watch it go up.** The Builder Cart drives along the ride and lays every support and every block of track from your own materials. Fireworks go off when it is done.
+- 🔧 **Repairs that do themselves.** A broken block closes the ride. A docked Builder Cart drives out, mends it and opens the ride again.
+- 🎢 **Track that flows.** Smooth steel track leans into the turns by itself. Want every curve your own way? Place Track Nodes by hand and join them with the Track Wrench.
 - 💺 **Take the front seat.** Up to eight cars with four seats each. The lap bars lock, the chain pulls you up, and the view follows the track.
 - 🎛️ **Run the ride.** The Control Desk sends the train, shows its speed and top force, takes a redstone signal and has a big red stop button.
-- ⚡ **Keep it running.** Rides need power, which a Ride Generator makes from furnace fuel. Break a piece of track and the ride closes until it is mended.
+- ⚡ **Keep it running.** Rides need power, which a Ride Generator makes from furnace fuel.
 
 ## Your first ride
 
-1. Craft **Track Nodes**, a **Track Wrench** and **Steel Track**. Four iron ingots make sixteen blocks of track.
-2. Place the nodes where the ride should go and join them with the wrench, from the first all the way round.
-3. Use a node with an empty hand: make one straight stretch a **Station** and the climb a **Chain Lift**.
-4. Put a **Power Inlet** near the station with a fuelled **Ride Generator** beside it.
-5. Use a **Steel Car** on the station's node, sit down and hold on.
+1. Craft a **Ride Designer** and place it at the edge of an open field.
+2. Pick the ready-made ride **First Flight**, or put your own together from the cards.
+3. Fill the designer with the **Steel Track**, **Track Nodes** and **Steel Supports** it asks for. Four iron ingots make sixteen blocks of track.
+4. Use a **Builder Cart** on the designer, press Build and watch.
+5. Put a **Power Inlet** near the station with a fuelled **Ride Generator** beside it.
+6. Use a **Steel Car** on the station, sit down and hold on.
 
 ![The whole ride seen from above](https://raw.githubusercontent.com/Neroland/nerocoasters/main/art/gallery/nerocoasters_gallery_03_first_ride.png)
 
@@ -33,10 +38,7 @@ You place a few points and the track flows between them. From there it is a real
 
 Planned for 1.0.0:
 
-- 🏗️ **Watch it go up.** Plan the ride as a ghost, load the materials, and a Builder Cart lays it one block at a time. Fireworks go off when it is done.
 - 🎨 **Eight kinds of coaster.** From a rattling mine train and a wooden classic to a magnetic launch coaster, each with its own track and cars.
-- 🔧 **Repairs that do themselves.** A docked Builder Cart mends broken track from its own stock.
-- 📈 **Test it first.** Send an empty train round and see the speed, the forces and how exciting the ride is before anyone sits down.
 - 🎡 **A whole park.** Stations, queues, tickets, guests and flat rides to fill the space around your coaster.
 
 *Concept art:*

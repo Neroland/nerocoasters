@@ -3,6 +3,7 @@
   "values": [
     "nerocoasters:track_node",
     "nerocoasters:steel_track",
+    "nerocoasters:steel_support",
     "nerocoasters:steel_car"
   ]
 }

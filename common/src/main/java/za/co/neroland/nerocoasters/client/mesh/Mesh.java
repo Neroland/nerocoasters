@@ -130,4 +130,30 @@ public final class Mesh {
             face(from.plus(a), from.plus(b), to.plus(b), to.plus(a), out[i], skin, w, l, colour);
         }
     }
+
+    /**
+     * A round bar of flat sides between two points, without its ends; each end takes its own light sample. {@code up}
+     * is any direction the bar does not run along.
+     */
+    void tube(Vec from, Vec to, Vec up, double radius, int sides, int slotFrom, int slotTo, Skin skin, int colour) {
+        Vec along = to.minus(from).unit();
+        Vec u = up.without(along).unit();
+        Vec r = along.cross(u);
+        double length = to.minus(from).length() * Skin.SCALE;
+        for (int k = 0; k < sides; k++) {
+            double t0 = 2 * Math.PI * k / sides + Math.PI / 2;
+            double t1 = 2 * Math.PI * (k + 1) / sides + Math.PI / 2;
+            Vec n0 = r.times(Math.cos(t0)).plus(u.times(Math.sin(t0)));
+            Vec n1 = r.times(Math.cos(t1)).plus(u.times(Math.sin(t1)));
+            float u0 = skin.u((double) skin.width * k / sides);
+            float u1 = skin.u((double) skin.width * (k + 1) / sides);
+            slot(slotFrom);
+            vertex(from.plus(n0.times(radius)), u0, skin.v(0), n0, colour);
+            slot(slotTo);
+            vertex(to.plus(n0.times(radius)), u0, skin.v(length), n0, colour);
+            vertex(to.plus(n1.times(radius)), u1, skin.v(length), n1, colour);
+            slot(slotFrom);
+            vertex(from.plus(n1.times(radius)), u1, skin.v(0), n1, colour);
+        }
+    }
 }

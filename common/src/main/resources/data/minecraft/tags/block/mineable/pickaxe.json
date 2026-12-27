@@ -5,6 +5,8 @@
     "nerocoasters:track_piece",
     "nerocoasters:power_inlet",
     "nerocoasters:ride_generator",
-    "nerocoasters:control_desk"
+    "nerocoasters:control_desk",
+    "nerocoasters:ride_designer",
+    "nerocoasters:steel_support"
   ]
 }

@@ -20,13 +20,13 @@ import za.co.neroland.nerocoasters.track.Vec;
 /** Checks the prepared pictures of a ride: every side faces outwards, stays in bounds and stays cheap. */
 class RideMeshTest {
 
-    private static Vec at(Mesh mesh, int vertex, int offset) {
+    static Vec at(Mesh mesh, int vertex, int offset) {
         float[] f = mesh.floats();
         int i = vertex * Mesh.FLOATS + offset;
         return new Vec(f[i], f[i + 1], f[i + 2]);
     }
 
-    private static void sound(Mesh mesh, int slots) {
+    static void sound(Mesh mesh, int slots) {
         assertEquals(0, mesh.count() % 4);
         for (int q = 0; q < mesh.count(); q += 4) {
             Vec turn = at(mesh, q + 2, 0).minus(at(mesh, q, 0)).cross(at(mesh, q + 3, 0).minus(at(mesh, q + 1, 0)));

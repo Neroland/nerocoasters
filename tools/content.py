@@ -1,4 +1,4 @@
-"""The first ride's content, as data: ids, element models, recipes and tags.
+"""NeroCoasters' content, as data: ids, element models, recipes and tags.
 
 Shared by ``gen_resources.py`` (writes the JSON), ``gen_textures.py`` (paints the PNGs the models name) and
 ``preview_models.py`` (draws them). Standard library only. Models are written with their front to the north; the
@@ -17,11 +17,14 @@ BLOCKS = {
     "power_inlet": "power_inlet",
     "ride_generator": "ride_generator",
     "control_desk": "control_desk",
+    "ride_designer": "ride_designer",
+    "steel_support": "steel_support",
 }
 # Items that are not a block's item.
-ITEMS = ["track_wrench", "steel_track", "steel_car"]
+ITEMS = ["track_wrench", "steel_track", "steel_car", "builder_cart"]
 # The creative tab's order.
-ITEM_ORDER = ["track_wrench", "track_node", "steel_track", "steel_car", "power_inlet", "ride_generator", "control_desk"]
+ITEM_ORDER = ["ride_designer", "builder_cart", "track_wrench", "track_node", "steel_track", "steel_support", "steel_car",
+              "control_desk", "power_inlet", "ride_generator"]
 
 SIDES = ("north", "south", "west", "east")
 ALL = SIDES + ("up", "down")
@@ -165,6 +168,70 @@ def ride_generator(lit):
     ], "ride_generator_side")
 
 
+# ---- Ride Designer ------------------------------------------------------------------------------------------------
+
+CONSOLE = (-22.5, (8, 12, 5))
+
+
+def ride_designer():
+    """A drafting table: glass with a lime grid on four steel legs, a console at the front, drawers on the east side."""
+    frame = "frame"
+    legs = [box((x, 0, z), (x + 2, 10, z + 2), {SIDES: frame, "down": "top"}) for x in (1, 13) for z in (1, 13)]
+    feet = [box((x, 0, z), (x + 3, 1, z + 3), {SIDES: ("parts", [8, 9, 11, 10]), "up": ("parts", [8, 6, 11, 9]),
+                                               "down": "top"}) for x in (0.5, 12.5) for z in (0.5, 12.5)]
+    lamps = [box((x, 12, z), (x + 1.5, 14, z + 1.5), {SIDES: ("parts", [12, 2, 14, 4]), "up": ("parts", [12, 0, 14, 2])},
+                 shade=False) for x in (0.5, 14) for z in (5, 14)]
+    dial = {"up": ("parts", [8, 0, 10, 2]), SIDES: ("parts", [8, 2, 10, 3])}
+    return model({"frame": "ride_designer_frame", "top": "ride_designer_top", "glass": "ride_designer_glass",
+                  "console": "ride_designer_console", "parts": "ride_designer_parts"}, [
+        *legs,
+        *feet,
+        # the chest of drawers for the materials, open to the east
+        box((7, 2, 3), (14, 10, 13), {SIDES: frame, "down": "top"}),
+        box((14, 6.5, 3.5), (15, 9.5, 12.5), {"east": ("parts", [0, 0, 8, 3]), ("north", "south"): ("parts", [0, 6, 1, 9]),
+                                              ("up", "down"): ("parts", [0, 6, 8, 7])}),
+        box((14, 2.75, 3.5), (15, 5.75, 12.5), {"east": ("parts", [0, 3, 8, 6]),
+                                                ("north", "south"): ("parts", [0, 6, 1, 9]),
+                                                ("up", "down"): ("parts", [0, 6, 8, 7])}),
+        box((15, 7.75, 6), (15.75, 8.5, 10), {("east", "up"): ("parts", [8, 4, 12, 5]),
+                                              ("down", "north", "south"): ("parts", [8, 5, 12, 6])}),
+        box((15, 4, 6), (15.75, 4.75, 10), {("east", "up"): ("parts", [8, 4, 12, 5]),
+                                            ("down", "north", "south"): ("parts", [8, 5, 12, 6])}),
+        # the shelf with rolled plans
+        box((2, 2, 3), (7, 3, 13), {"up": "top", "down": "top", ("north", "south"): ("console", [2, 12, 7, 13]),
+                                    "west": ("console", [2, 12, 12, 13])}),
+        box((2.5, 3, 2.5), (4.5, 5, 11.5), {("west", "east"): ("parts", [0, 10, 9, 12]), "up": ("parts", [0, 10, 9, 12]),
+                                           ("north", "south"): ("parts", [10, 10, 12, 12])}),
+        box((4.75, 3, 3.5), (6.75, 5, 12.5), {("west", "east"): ("parts", [0, 12, 9, 14]),
+                                             "up": ("parts", [0, 12, 9, 14]),
+                                             ("north", "south"): ("parts", [10, 12, 12, 14])}),
+        # the table and its glass
+        box((0, 10, 5), (16, 12, 16), {SIDES: ("console", [0, 10, 16, 12]), "up": "top", "down": "top"}),
+        box((1, 12, 5.5), (15, 13, 15), {"up": "glass", SIDES: ("console", [1, 13, 15, 14])}),
+        *lamps,
+        # the console along the front: two dials, a slider and a row of keys
+        box((0, 10.5, 0), (16, 12, 5), {"up": ("console", [0, 0, 16, 5]), "down": "top",
+                                        ("north", "south"): ("console", [0, 10, 16, 12]),
+                                        ("west", "east"): ("console", [1, 10, 6, 12])}, CONSOLE),
+        box((2, 12, 1.5), (4, 13, 3.5), dial, CONSOLE),
+        box((5, 12, 1.5), (7, 13, 3.5), dial, CONSOLE),
+        box((11.5, 12, 1), (13.5, 12.75, 4), {"up": ("parts", [14, 0, 16, 3]), SIDES: ("parts", [14, 3, 16, 3.5])}, CONSOLE,
+            shade=False),
+    ], "ride_designer_frame")
+
+
+# ---- Steel Support ------------------------------------------------------------------------------------------------
+
+def steel_support():
+    """A round post with a bolted joint at its foot; posts on top of each other run on."""
+    return model({"post": "steel_support", "joint": "steel_support_joint"}, [
+        box((5, 0, 6), (11, 16, 10), {("west", "east"): "post", ("north", "south"): "post", ("up", "down"): "joint"}),
+        box((6, 0, 5), (10, 16, 11), {SIDES: "post", ("up", "down"): "joint"}),
+        box((4, 0, 5), (12, 1.5, 11), {SIDES: "joint", ("up", "down"): "joint"}),
+        box((5, 0, 4), (11, 1.5, 12), {SIDES: "joint", ("up", "down"): "joint"}),
+    ], "steel_support")
+
+
 BLOCK_MODELS = {
     "track_node": node(4, 3, "track_node"),
     "track_node_linked": node(3, 2, "track_node_linked"),
@@ -174,6 +241,10 @@ BLOCK_MODELS = {
     "power_inlet_lit": power_inlet(True),
     "ride_generator": ride_generator(False),
     "ride_generator_lit": ride_generator(True),
+    "ride_designer": ride_designer(),
+    "steel_support": steel_support(),
+    # A support of a ride is drawn with the ride: only its particles come from here.
+    "steel_support_ride": {"textures": {"particle": NS + ":block/steel_support"}},
     # Drawn by the ride, not as a block: only the particles of a broken piece use this.
     "track_piece": {"textures": {"particle": NS + ":block/track_piece"}},
 }
@@ -199,6 +270,10 @@ BLOCKSTATES = {
     "power_inlet": turned("power_inlet", "power_inlet_lit", "lit"),
     "ride_generator": turned("ride_generator", "ride_generator_lit", "lit"),
     "control_desk": turned("control_desk", "control_desk_powered", "powered"),
+    "ride_designer": {"variants": {"facing=" + facing: {"model": NS + ":block/ride_designer", **({"y": y} if y else {})}
+                                   for facing, y in Y.items()}},
+    "steel_support": {"variants": {"ride=false": {"model": NS + ":block/steel_support"},
+                                   "ride=true": {"model": NS + ":block/steel_support_ride"}}},
 }
 
 # A node is small: its item fills the slot and the hand as other blocks do.
@@ -218,6 +293,8 @@ LOOT = {
     "power_inlet": "power_inlet",
     "ride_generator": "ride_generator",
     "control_desk": "control_desk",
+    "ride_designer": "ride_designer",
+    "steel_support": "steel_support",
 }
 
 IRON = "minecraft:iron_ingot"
@@ -236,13 +313,21 @@ RECIPES = {
     "control_desk": (1, "redstone", ["LGB", "IRI", "I I"],
                      {"L": "minecraft:lever", "G": "minecraft:glass_pane", "B": "minecraft:stone_button", "I": IRON,
                       "R": "minecraft:redstone"}),
+    "ride_designer": (1, "redstone", ["PGP", "IRI", "ICI"],
+                      {"P": "minecraft:paper", "G": "minecraft:glass_pane", "I": IRON, "R": "minecraft:redstone",
+                       "C": "minecraft:chest"}),
+    "steel_support": (16, "misc", ["NIN", " I ", "NIN"], {"I": IRON, "N": "minecraft:iron_nugget"}),
+    "builder_cart": (1, "misc", ["IIP", "CRI", "N N"],
+                     {"I": IRON, "P": "minecraft:piston", "C": "minecraft:chest", "R": "minecraft:redstone",
+                      "N": "minecraft:iron_nugget"}),
 }
 
-MINEABLE = ["track_node", "track_piece", "power_inlet", "ride_generator", "control_desk"]
+MINEABLE = ["track_node", "track_piece", "power_inlet", "ride_generator", "control_desk", "ride_designer",
+            "steel_support"]
 
 # Neroland Core's item highlight groups.
 HIGHLIGHT = {
-    "tools": ["track_wrench"],
-    "materials": ["track_node", "steel_track", "steel_car"],
-    "machines": ["power_inlet", "ride_generator", "control_desk"],
+    "tools": ["track_wrench", "builder_cart"],
+    "materials": ["track_node", "steel_track", "steel_support", "steel_car"],
+    "machines": ["power_inlet", "ride_generator", "control_desk", "ride_designer"],
 }

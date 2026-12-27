@@ -27,7 +27,7 @@ import za.co.neroland.nerocoasters.data.CoasterData;
 
 /**
  * {@code /nerocoasters}. Every player: {@code privacy export}, their own data as JSON to copy. Operators in creative
- * mode: {@code gallery} and {@code gallery clear} ({@link GalleryCommands}). Nothing here logs a player or a position.
+ * mode: {@code gallery}, {@code gallery build} and {@code gallery clear} ({@link GalleryCommands}). Nothing here logs a player or a position.
  */
 public final class CoasterCommands {
 
@@ -44,6 +44,7 @@ public final class CoasterCommands {
                         .then(Commands.literal("export").executes(CoasterCommands::export)))
                 .then(operators(Commands.literal("gallery"))
                         .executes(GalleryCommands::build)
+                        .then(Commands.literal("build").executes(GalleryCommands::start))
                         .then(Commands.literal("clear").executes(GalleryCommands::clear))));
     }
 

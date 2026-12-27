@@ -2,6 +2,7 @@ package za.co.neroland.nerocoasters.server;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,16 +27,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerolandcore.protection.ClaimChecks;
+import za.co.neroland.nerolandcore.repair.FieldRepairable;
 
+import za.co.neroland.nerocoasters.block.RideDesignerBlock;
+import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
-import za.co.neroland.nerocoasters.block.TrackPieceBlock;
+import za.co.neroland.nerocoasters.design.PlanReport;
+import za.co.neroland.nerocoasters.design.RidePlan;
+import za.co.neroland.nerocoasters.design.Supports;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.ride.Works;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackChain;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackPath;
@@ -85,6 +94,10 @@ public final class TrackWork {
             say(player, "riders");
             return true;
         }
+        if (BuildRun.building(ride)) {
+            say(player, "building");
+            return true;
+        }
         return false;
     }
 
@@ -95,10 +108,17 @@ public final class TrackWork {
 
     // ---- nodes ------------------------------------------------------------------------------------------------
 
-    /** A player placed a Track Node: a ride of one node, theirs. */
+    /**
+     * A player placed a Track Node or a Steel Support. Where a ride misses just that block it is a repair; elsewhere a
+     * node is a ride of one node, theirs.
+     */
     public static void placed(ServerLevel level, BlockPos pos, @Nullable ServerPlayer player) {
         RideStore store = RideStore.get(level);
-        if (store.at(pos) == null) {
+        Ride ride = store.at(pos);
+        RideBlock kind = ride == null ? null : RideBlock.of(store, ride, pos);
+        if (kind != null && ride.broken().contains(pos) && kind.is(level.getBlockState(pos))) {
+            mend(level, ride, pos);
+        } else if (ride == null && RideBlock.NODE.is(level.getBlockState(pos))) {
             store.add(player == null ? null : player.getUUID(), List.of(TrackNode.free(Ride.cell(pos).middle(), Section.TRACK)),
                     false, false);
         }
@@ -146,6 +166,10 @@ public final class TrackWork {
         }
         if (!a.closerThan(b, LONGEST_STRETCH)) {
             say(player, "too_far", LONGEST_STRETCH);
+            return;
+        }
+        if (first != second && first.works().designer() != null && second.works().designer() != null) {
+            say(player, "two_designers");
             return;
         }
         if (first.closed() || second.closed()) {
@@ -210,10 +234,16 @@ public final class TrackWork {
         }
         RideStore store = RideStore.get(level);
         Set<BlockPos> old = new LinkedHashSet<>(store.pieces(ride));
+        Set<BlockPos> posts = new LinkedHashSet<>(store.supports(ride));
         Set<BlockPos> missing = new LinkedHashSet<>(ride.broken());
+        List<Support> supports = new ArrayList<>(ride.works().supports());
+        Works works = ride.works();
         if (other != null) {
             old.addAll(store.pieces(other));
+            posts.addAll(store.supports(other));
             missing.addAll(other.broken());
+            supports.addAll(other.works().supports());
+            works = merged(works, other.works());
         }
         Set<BlockPos> next = RideStore.piecesOf(nodes, closed);
         List<BlockPos> fresh = new ArrayList<>();
@@ -221,13 +251,16 @@ public final class TrackWork {
             if (old.contains(pos)) {
                 continue;
             }
-            String problem = problem(level, store, pos, player);
+            // The track may go where a support of its own is; the support makes room.
+            String problem = problem(level, store, pos, player, posts.contains(pos));
             if (problem != null) {
                 say(player, problem, pos.getX(), pos.getY(), pos.getZ());
                 return false;
             }
             fresh.add(pos);
         }
+        supports.removeIf(support -> !holds(support, nodes, next));
+        Set<BlockPos> kept = cells(supports);
         List<BlockPos> gone = new ArrayList<>();
         int back = 0;
         for (BlockPos pos : old) {
@@ -240,23 +273,61 @@ public final class TrackWork {
             say(player, "need_track", fresh.size() - back);
             return false;
         }
+        int loose = 0;
+        for (BlockPos pos : posts) {
+            if (!kept.contains(pos)) {
+                loose += !missing.contains(pos) && RideBlock.SUPPORT.takeUp(level, pos) ? 1 : 0;
+            }
+        }
         if (other != null) {
             store.remove(other);
         }
         store.setTrack(ride, nodes, closed);
-        missing.retainAll(next);
+        store.setWorks(ride, works.withSupports(supports));
+        fresh.forEach(missing::remove);
         missing.forEach(pos -> store.setBroken(ride, pos, true));
         sweep(level, store, gone);
         for (BlockPos pos : fresh) {
-            level.setBlock(pos, piece(level, pos), Block.UPDATE_ALL);
+            RideBlock.TRACK.put(level, pos);
         }
+        giveBack(player, ModItems.STEEL_SUPPORT.get(), loose);
         dress(level, ride);
         RideServer.changed(level, ride);
         return true;
     }
 
+    /** The works of two rides that become one. Only one of them has a designer. */
+    private static Works merged(Works keep, Works other) {
+        Works from = keep.designer() == null && other.designer() != null ? other : keep;
+        return new Works(from.plan() != null ? from.plan() : from == keep ? other.plan() : keep.plan(), List.of(), false,
+                false, from.designer(), from.cart(), from.repairs(), keep.reopen() || other.reopen());
+    }
+
+    /** Whether {@code support} still has track of {@code nodes} and {@code pieces} on it and none through it. */
+    private static boolean holds(Support support, List<TrackNode> nodes, Set<BlockPos> pieces) {
+        Set<BlockPos> track = new HashSet<>(pieces);
+        nodes.forEach(node -> track.add(Ride.at(node)));
+        if (support.cells().stream().anyMatch(cell -> track.contains(Ride.pos(cell)))) {
+            return false;
+        }
+        BlockPos top = BlockPos.containing(support.x(), support.top(), support.z());
+        for (BlockPos pos : BlockPos.betweenClosed(top.offset(-1, -1, -1), top.offset(1, 1, 1))) {
+            if (track.contains(pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Set<BlockPos> cells(List<Support> supports) {
+        Set<BlockPos> out = new HashSet<>();
+        supports.forEach(support -> support.cells().forEach(cell -> out.add(Ride.pos(cell))));
+        return out;
+    }
+
     /** Why a piece of track cannot go to {@code pos}; null when it can. */
-    private static @Nullable String problem(ServerLevel level, RideStore store, BlockPos pos, ServerPlayer player) {
+    private static @Nullable String problem(ServerLevel level, RideStore store, BlockPos pos, ServerPlayer player,
+            boolean own) {
         if (!level.isLoaded(pos)) {
             return "far_away";
         }
@@ -264,27 +335,23 @@ public final class TrackWork {
             return "out_of_world";
         }
         BlockState state = level.getBlockState(pos);
-        if (store.at(pos) != null || !state.canBeReplaced() || state.hasBlockEntity()) {
+        if (!own && (store.at(pos) != null || !state.canBeReplaced() || state.hasBlockEntity())) {
             return "in_the_way";
         }
         return ClaimChecks.mayInteract(player, level, pos) ? null : "protected";
     }
 
-    private static BlockState piece(ServerLevel level, BlockPos pos) {
-        return TrackPieceBlock.at(level, pos);
-    }
-
-    /** Takes away the track blocks no ride needs any more. */
+    /** Takes away the track and the supports no ride needs any more. */
     private static void sweep(ServerLevel level, RideStore store, Iterable<BlockPos> gone) {
         for (BlockPos pos : gone) {
-            if (store.at(pos) == null && level.getBlockState(pos).is(ModBlocks.TRACK_PIECE.get())) {
-                level.setBlock(pos, level.getFluidState(pos).createLegacyBlock(), Block.UPDATE_ALL);
+            if (store.at(pos) == null && !RideBlock.TRACK.takeUp(level, pos)) {
+                RideBlock.SUPPORT.takeUp(level, pos);
             }
         }
     }
 
     /** Shows each node as a joint of the track or as a loose node. */
-    private static void dress(ServerLevel level, Ride ride) {
+    static void dress(ServerLevel level, Ride ride) {
         boolean linked = ride.nodes().size() > 1;
         for (TrackNode node : ride.nodes()) {
             BlockPos pos = Ride.at(node);
@@ -299,22 +366,42 @@ public final class TrackWork {
     }
 
     /**
-     * The node block at {@code pos} is gone, however it went. The track beside it comes up with it and drops as Steel
-     * Track; what is left of the ride stays, in one or two rows.
+     * The node block at {@code pos} is gone, however it went. On a ride with a designer that is a break like any other.
+     * On a ride laid by hand the track beside it comes up with it and drops; what is left of the ride stays, in one or
+     * two rows.
      */
     public static void nodeGone(ServerLevel level, BlockPos pos) {
         RideStore store = RideStore.get(level);
         Ride ride = store.at(pos);
-        int index = ride == null ? -1 : ride.indexOf(pos);
+        int index = ride == null || RideBlock.own() ? -1 : ride.indexOf(pos);
         if (index < 0) {
             return;
         }
+        if (PlanWork.designed(level, ride) || BuildRun.building(ride)) {
+            broke(level, store, ride, pos);
+            return;
+        }
         Set<BlockPos> old = new LinkedHashSet<>(store.pieces(ride));
+        Set<BlockPos> posts = new LinkedHashSet<>(store.supports(ride));
         Set<BlockPos> missing = new LinkedHashSet<>(ride.broken());
-        List<List<TrackNode>> rows = TrackChain.without(ride.nodes(), ride.closed(), index);
+        List<Support> supports = ride.works().supports();
+        List<List<TrackNode>> rows = new ArrayList<>();
+        for (List<TrackNode> row : TrackChain.without(ride.nodes(), ride.closed(), index)) {
+            List<TrackNode> standing = standing(row, missing);
+            if (!standing.isEmpty()) {
+                rows.add(standing);
+            }
+        }
         List<Ride> left = new ArrayList<>();
         if (rows.isEmpty()) {
-            store.remove(ride);
+            if (ride.works().plan() == null) {
+                store.remove(ride);
+            } else {
+                // Its plan waits for the next designer.
+                store.setTrack(ride, List.of(), false);
+                store.setWorks(ride, ride.works().withSupports(List.of()));
+                RideServer.changed(level, ride);
+            }
         } else {
             rows.sort((a, b) -> b.size() - a.size());
             store.setTrack(ride, rows.get(0), false);
@@ -323,15 +410,23 @@ public final class TrackWork {
                 left.add(store.add(ride.owner(), rows.get(1), false, ride.show()));
             }
         }
+        for (Ride row : left) {
+            store.setWorks(row, row.works().withSupports(supports.stream()
+                    .filter(support -> holds(support, row.nodes(), store.pieces(row))).toList()));
+        }
         int back = 0;
         for (Ride row : left) {
+            for (BlockPos lost : missing) {
+                store.setBroken(row, lost, true);
+            }
             for (BlockPos piece : List.copyOf(store.pieces(row))) {
                 if (old.contains(piece)) {
                     store.setBroken(row, piece, missing.contains(piece));
                 } else if (level.isLoaded(piece) && level.getBlockState(piece).canBeReplaced()
                         && !level.getBlockState(piece).hasBlockEntity()) {
                     // The track settles into its new shape where there is room.
-                    level.setBlock(piece, piece(level, piece), Block.UPDATE_ALL);
+                    RideBlock.TRACK.put(level, piece);
+                    store.setBroken(row, piece, false);
                     back--;
                 } else {
                     store.setBroken(row, piece, true);
@@ -348,72 +443,148 @@ public final class TrackWork {
             }
         }
         sweep(level, store, gone);
+        int loose = 0;
+        for (BlockPos post : posts) {
+            loose += store.at(post) == null && RideBlock.SUPPORT.takeUp(level, post) ? 1 : 0;
+        }
         if (!ride.show()) {
-            drop(level, pos, back);
+            drop(level, pos, ModItems.STEEL_TRACK.get(), back);
+            drop(level, pos, ModItems.STEEL_SUPPORT.get(), loose);
         }
     }
 
-    private static void drop(ServerLevel level, BlockPos pos, int count) {
+    /** A row without the nodes at its ends that were never built or are broken. */
+    private static List<TrackNode> standing(List<TrackNode> row, Set<BlockPos> missing) {
+        int from = 0;
+        int to = row.size();
+        while (from < to && missing.contains(Ride.at(row.get(from)))) {
+            from++;
+        }
+        while (to > from && missing.contains(Ride.at(row.get(to - 1)))) {
+            to--;
+        }
+        return row.subList(from, to);
+    }
+
+    private static void drop(ServerLevel level, BlockPos pos, Item item, int count) {
         for (int left = count; left > 0; left -= 64) {
-            Block.popResource(level, pos, new ItemStack(ModItems.STEEL_TRACK.get(), Math.min(64, left)));
+            Block.popResource(level, pos, new ItemStack(item, Math.min(64, left)));
         }
     }
 
     // ---- breaking and repairing -------------------------------------------------------------------------------
 
-    /** The piece of track at {@code pos} is gone, however it went. The ride stands still until it is repaired. */
+    /** The piece of track or the support at {@code pos} is gone, however it went. */
     public static void pieceGone(ServerLevel level, BlockPos pos) {
         RideStore store = RideStore.get(level);
         Ride ride = store.at(pos);
-        if (ride != null && store.pieces(ride).contains(pos)) {
-            store.setBroken(ride, pos, true);
-            RideServer.brokenChanged(level, ride);
+        if (ride != null && !RideBlock.own() && ride.indexOf(pos) < 0) {
+            broke(level, store, ride, pos);
         }
     }
 
-    /** Steel Track used near a break: mends the nearest missing pieces, one item each. Whether it was for that. */
-    public static boolean repair(ServerLevel level, BlockPos at, ServerPlayer player, ItemStack stack) {
+    /** The ride stands still until the block at {@code pos} is there again. */
+    private static void broke(ServerLevel level, RideStore store, Ride ride, BlockPos pos) {
+        boolean whole = ride.broken().isEmpty();
+        store.setBroken(ride, pos, true);
+        if (whole && ride.open() && ride.works().repairs() && !ride.works().building()) {
+            store.setWorks(ride, ride.works().withReopen(true));
+            store.setOpen(ride, false);
+        }
+        RideServer.brokenChanged(level, ride);
+    }
+
+    /** A missing block of a ride. */
+    private record Break(Ride ride, BlockPos pos) { }
+
+    /** The nearest break to {@code at} within reach, of one ride and one kind of block where they are given. */
+    private static @Nullable Break nearest(ServerLevel level, BlockPos at, @Nullable Ride only, @Nullable RideBlock kind) {
         RideStore store = RideStore.get(level);
-        Ride best = null;
-        BlockPos nearest = null;
+        Break best = null;
         double close = REPAIR_REACH * REPAIR_REACH + 0.01;
         for (Ride ride : store.rides()) {
+            if (only != null && ride != only) {
+                continue;
+            }
             for (BlockPos pos : ride.broken()) {
                 double d = pos.distSqr(at);
-                if (d < close) {
+                if (d < close && (kind == null || RideBlock.of(store, ride, pos) == kind)) {
                     close = d;
-                    best = ride;
-                    nearest = pos;
+                    best = new Break(ride, pos);
                 }
             }
         }
-        if (best == null) {
-            return false;
-        }
-        if (!level.getBlockState(nearest).canBeReplaced()) {
-            say(player, "in_the_way", nearest.getX(), nearest.getY(), nearest.getZ());
+        return best;
+    }
+
+    /** Whether something keeps {@code player} from mending {@code found}; tells them what. */
+    private static boolean kept(ServerLevel level, Break found, ServerPlayer player) {
+        BlockPos pos = found.pos;
+        RideBlock kind = RideBlock.of(RideStore.get(level), found.ride, pos);
+        if (kind != null && !kind.fits(level, pos)) {
+            say(player, "in_the_way", pos.getX(), pos.getY(), pos.getZ());
             return true;
         }
-        if (!ClaimChecks.mayInteract(player, level, nearest)) {
+        if (!ClaimChecks.mayInteract(player, level, pos)) {
             say(player, "protected");
             return true;
         }
-        mend(level, best, nearest);
+        return false;
+    }
+
+    /**
+     * Steel Track, a Track Node or a Steel Support used near a break: mends the nearest that lacks just that, one item
+     * each. Whether it was for that.
+     */
+    public static boolean repair(ServerLevel level, BlockPos at, ServerPlayer player, ItemStack stack) {
+        RideBlock kind = RideBlock.of(stack);
+        Break found = kind == null ? null : nearest(level, at, null, kind);
+        if (found == null) {
+            return false;
+        }
+        if (kept(level, found, player)) {
+            return true;
+        }
+        mend(level, found.ride, found.pos);
         if (!player.hasInfiniteMaterials()) {
             stack.shrink(1);
         }
-        int left = best.broken().size();
+        told(found.ride, player);
+        return true;
+    }
+
+    /** Neroland Core's Field Repair Kit used on a block of a ride: mends its nearest break, whatever is missing there. */
+    public static FieldRepairable.Result fieldRepair(ServerLevel level, BlockPos at, ServerPlayer player) {
+        Ride ride = RideStore.get(level).at(at);
+        // A kit mends; it does not build a ride that was never there.
+        Break found = ride == null || BuildRun.building(ride) ? null : nearest(level, at, ride, null);
+        if (found == null) {
+            return FieldRepairable.Result.NOT_NEEDED;
+        }
+        if (kept(level, found, player)) {
+            return FieldRepairable.Result.REFUSED;
+        }
+        mend(level, ride, found.pos);
+        told(ride, player);
+        return FieldRepairable.Result.REPAIRED;
+    }
+
+    private static void told(Ride ride, ServerPlayer player) {
+        int left = ride.broken().size();
         if (left == 0) {
             say(player, "repaired");
         } else {
             say(player, "repairs_left", left);
         }
-        return true;
     }
 
     private static void mend(ServerLevel level, Ride ride, BlockPos pos) {
-        level.setBlock(pos, piece(level, pos), Block.UPDATE_ALL);
-        RideStore.get(level).setBroken(ride, pos, false);
+        RideStore store = RideStore.get(level);
+        RideBlock kind = RideBlock.of(store, ride, pos);
+        if (kind != null) {
+            kind.put(level, pos);
+        }
+        store.setBroken(ride, pos, false);
         level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.4F, 1.6F);
         RideServer.brokenChanged(level, ride);
     }
@@ -469,30 +640,40 @@ public final class TrackWork {
             return true;
         }
         Item track = ModItems.STEEL_TRACK.get();
-        Inventory inventory = player.getInventory();
         if (count < 0) {
-            for (int left = -count; left > 0; left -= 64) {
-                give(player, new ItemStack(track, Math.min(64, left)));
-            }
+            giveBack(player, track, -count);
             return true;
         }
-        if (inventory.countItem(track) < count) {
+        if (player.getInventory().countItem(track) < count) {
             return false;
         }
+        take(player, track, count);
+        return true;
+    }
+
+    /** Takes up to {@code count} of an item from the player's inventory. How many there were. */
+    static int take(ServerPlayer player, Item item, int count) {
+        Inventory inventory = player.getInventory();
         int left = count;
         for (int slot = 0; slot < inventory.getContainerSize() && left > 0; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.is(track)) {
+            if (stack.is(item)) {
                 int taken = Math.min(left, stack.getCount());
                 stack.shrink(taken);
                 left -= taken;
             }
         }
         inventory.setChanged();
-        return true;
+        return count - left;
     }
 
-    private static void give(Player player, ItemStack stack) {
+    private static void giveBack(ServerPlayer player, Item item, int count) {
+        for (int left = count; left > 0; left -= 64) {
+            give(player, new ItemStack(item, Math.min(64, left)));
+        }
+    }
+
+    static void give(Player player, ItemStack stack) {
         if (player.hasInfiniteMaterials()) {
             return;
         }
@@ -515,23 +696,68 @@ public final class TrackWork {
         Ride ride = store.add(null, nodes, true, true);
         for (BlockPos pos : List.copyOf(store.pieces(ride))) {
             if (level.getBlockState(pos).canBeReplaced()) {
-                level.setBlock(pos, piece(level, pos), Block.UPDATE_ALL);
+                RideBlock.TRACK.put(level, pos);
             } else {
                 store.setBroken(ride, pos, true);
             }
         }
+        prop(level, store, ride, cars);
         store.setCars(ride, cars);
         store.setDispatch(ride, Dispatch.NON_STOP);
         return ride;
     }
 
     /** Takes a whole ride away without dropping anything. */
+    /** Puts steel posts under a show ride where they fit. */
+    private static void prop(ServerLevel level, RideStore store, Ride ride, int cars) {
+        TrackPath path = PlanReport.of(RidePlan.of(ride.nodes(), true, cars), 1).path();
+        if (path == null) {
+            return;
+        }
+        List<Support> supports = Supports.under(path, cell -> store.at(Ride.pos(cell)) != null,
+                new PlanWork.Ground(level, store, ride, null));
+        store.setWorks(ride, ride.works().withSupports(supports));
+        for (BlockPos pos : List.copyOf(store.supports(ride))) {
+            if (RideBlock.SUPPORT.fits(level, pos)) {
+                RideBlock.SUPPORT.put(level, pos);
+            } else {
+                store.setBroken(ride, pos, true);
+            }
+        }
+    }
+
+    /** Puts a Ride Designer beside a show ride, facing {@code front}. */
+    public static void showDesigner(ServerLevel level, Ride ride, BlockPos pos, Direction front) {
+        level.setBlock(pos, ModBlocks.RIDE_DESIGNER.get().defaultBlockState()
+                .setValue(RideDesignerBlock.FACING, front), Block.UPDATE_ALL);
+        RideStore.get(level).setWorks(ride, ride.works().withDesigner(pos.immutable()));
+        if (level.getBlockEntity(pos) instanceof RideDesignerBlockEntity designer) {
+            designer.look(level);
+        }
+    }
+
+    /** A show ride that is only a plan yet, with a designer facing {@code front} and a Builder Cart ready to build it. */
+    public static Ride planShow(ServerLevel level, RidePlan plan, BlockPos designer, Direction front) {
+        RideStore store = RideStore.get(level);
+        Ride ride = store.add(null, List.of(), false, true);
+        store.setWorks(ride, Works.NONE.withPlan(plan).withCart(true, true));
+        store.setDispatch(ride, Dispatch.NON_STOP);
+        showDesigner(level, ride, designer, front);
+        return ride;
+    }
+
     public static void removeShow(ServerLevel level, Ride ride) {
         RideStore store = RideStore.get(level);
         List<BlockPos> gone = new ArrayList<>(store.pieces(ride));
+        gone.addAll(store.supports(ride));
         List<TrackNode> nodes = ride.nodes();
+        BlockPos designer = ride.works().designer();
         store.remove(ride);
         sweep(level, store, gone);
+        if (designer != null && level.getBlockEntity(designer) instanceof RideDesignerBlockEntity table) {
+            table.clearContent();
+            level.setBlock(designer, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
         for (TrackNode node : nodes) {
             BlockPos pos = Ride.at(node);
             if (level.getBlockState(pos).is(ModBlocks.TRACK_NODE.get())) {

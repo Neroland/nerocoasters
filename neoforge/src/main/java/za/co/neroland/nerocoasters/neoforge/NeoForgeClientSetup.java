@@ -19,6 +19,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 
 import za.co.neroland.nerocoasters.client.CoasterClient;
+import za.co.neroland.nerocoasters.client.HologramRenderer;
+import za.co.neroland.nerocoasters.registry.ModBlockEntities;
 
 /**
  * NeoForge client wiring: the client tick, the screens and the renderers (26.4 keeps both in client registries, filled
@@ -58,6 +60,9 @@ final class NeoForgeClientSetup {
                         helper.register(BuiltInRegistries.ENTITY_TYPE.getKey(type), renderer);
                     }
                 })));
+        modEventBus.addListener((RegisterEvent event) -> event.register(ClientRegistries.BLOCK_ENTITY_RENDERER,
+                helper -> helper.register(
+                        BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.RIDE_DESIGNER.get()), hologram())));
         //?} else {
         /*modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
                 CoasterClient.renderers(new CoasterClient.Renderers() {
@@ -66,6 +71,8 @@ final class NeoForgeClientSetup {
                         event.registerEntityRenderer(type, renderer);
                     }
                 }));
+        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+                ModBlockEntities.RIDE_DESIGNER.get(), context -> new HologramRenderer()));
         *///?}
         //? if >=1.20.4 <26.4 {
         /*modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) ->
@@ -88,4 +95,13 @@ final class NeoForgeClientSetup {
                 })));
         *///?}
     }
+
+    //? if >=26.4 {
+    private static net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?> hologram() {
+        net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
+                za.co.neroland.nerocoasters.block.RideDesignerBlockEntity, HologramRenderer.State> provider =
+                context -> new HologramRenderer();
+        return provider;
+    }
+    //?}
 }

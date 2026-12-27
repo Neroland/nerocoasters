@@ -46,10 +46,15 @@ public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[
             stops[i] = (station[0] + station[1]) / 2 + forces.reach() / 2;
             shortest = Math.min(shortest, station[1] - station[0]);
         }
-        int longest = Math.min(MOST_CARS, 1 + (int) Math.max(0, (shortest - forces.spacing()) / forces.spacing()));
+        int longest = longest(shortest, forces);
         short[] lean = tenths(TestRun.lean(flat, forces, stops[0], fixed(flat, nodes)));
         TrackPath path = flat.leaned(degrees(lean));
         return new RideTrack(path, lean, forces, stops, longest, TestRun.of(path, forces, stops[0]));
+    }
+
+    /** The most cars that fit a station of this length. */
+    public static int longest(double station, RideForces forces) {
+        return Math.min(MOST_CARS, 1 + (int) Math.max(0, (station - forces.spacing()) / forces.spacing()));
     }
 
     /** The first stop after {@code distance}, as a distance that counts on over every lap; NaN without a station. */
@@ -69,11 +74,11 @@ public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[
     }
 
     /** The start and end of every station, in blocks from the first node; one across the first node ends past the length. */
-    private static List<double[]> stations(TrackPath track) {
+    public static List<double[]> stations(TrackPath track) {
         List<double[]> out = new ArrayList<>();
         int size = track.size();
         int first = 0;
-        while (first < size && track.sectionOf(first) == Section.STATION) {
+        while (track.closed() && first < size && track.sectionOf(first) == Section.STATION) {
             first++;
         }
         if (first == size) {
@@ -81,7 +86,7 @@ public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[
         }
         int from = -1;
         for (int k = 0; k <= size; k++) {
-            boolean station = track.sectionOf((first + k) % size) == Section.STATION;
+            boolean station = (track.closed() || k < size) && track.sectionOf((first + k) % size) == Section.STATION;
             if (station && from < 0) {
                 from = first + k;
             } else if (!station && from >= 0) {
@@ -97,16 +102,17 @@ public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[
     }
 
     /** The samples beside a node with its own lean, which keep it. */
-    private static boolean[] fixed(TrackPath track, List<TrackNode> nodes) {
+    public static boolean[] fixed(TrackPath track, List<TrackNode> nodes) {
         boolean[] fixed = new boolean[track.size()];
         int count = nodes.size();
         for (int n = 0; n < count; n++) {
             if (!nodes.get(n).leaning()) {
                 continue;
             }
-            double before = track.nodeAt((n + count - 1) % count);
             double at = track.nodeAt(n);
-            double after = track.nodeAt((n + 1) % count);
+            // An open track has nothing beyond its ends.
+            double before = !track.closed() && n == 0 ? at - 1.0E-6 : track.nodeAt((n + count - 1) % count);
+            double after = !track.closed() && n == count - 1 ? at + 1.0E-6 : track.nodeAt((n + 1) % count);
             double from = at - (at > before ? at - before : at - before + track.length()) / 2;
             double to = at + (after > at ? after - at : after - at + track.length()) / 2;
             for (double s = from; s < to; s += track.step() / 2) {
@@ -116,7 +122,8 @@ public record RideTrack(TrackPath path, short[] lean, RideForces forces, double[
         return fixed;
     }
 
-    private static short[] tenths(float[] degrees) {
+    /** What is sent, from a lean in degrees. */
+    public static short[] tenths(float[] degrees) {
         short[] out = new short[degrees.length];
         for (int i = 0; i < out.length; i++) {
             out[i] = (short) Math.round(degrees[i] * 10);

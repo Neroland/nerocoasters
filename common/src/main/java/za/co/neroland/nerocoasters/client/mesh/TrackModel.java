@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh.Built;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh.Detail;
+import za.co.neroland.nerocoasters.client.mesh.TrackMesh.Style;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -27,11 +28,13 @@ public final class TrackModel {
 
     private final TrackPath path;
     private final BitSet gone;
+    private final Style style;
     private final Stretch[] stretches;
 
-    private TrackModel(TrackPath path, BitSet gone, Stretch[] stretches) {
+    private TrackModel(TrackPath path, BitSet gone, Style style, Stretch[] stretches) {
         this.path = path;
         this.gone = gone;
+        this.style = style;
         this.stretches = stretches;
     }
 
@@ -42,21 +45,25 @@ public final class TrackModel {
      * @param eye    where the viewer is: what is near them is built at its finest right away
      */
     public static TrackModel build(TrackPath path, BitSet gone, @Nullable TrackModel before, Vec eye) {
+        return build(path, gone, before, eye, Style.STANDING);
+    }
+
+    public static TrackModel build(TrackPath path, BitSet gone, @Nullable TrackModel before, Vec eye, Style style) {
         double[] at = TrackMesh.stretches(path);
         Stretch[] out = new Stretch[at.length - 1];
-        boolean same = before != null && before.path == path;
+        boolean same = before != null && before.path == path && before.style.equals(style);
         for (int i = 0; i < out.length; i++) {
             if (same && same(path, gone, before.gone, at[i], at[i + 1])) {
                 out[i] = before.stretches[i];
                 continue;
             }
-            Stretch stretch = new Stretch(path, gone, at[i], at[i + 1]);
+            Stretch stretch = new Stretch(path, gone, at[i], at[i + 1], style);
             Set<Detail> now = EnumSet.of(Detail.FAR);
             double away = Math.sqrt(stretch.middle.minus(eye).dot(stretch.middle.minus(eye))) - stretch.radius;
-            if (away < NEAR) {
+            if (away < NEAR && style.finest() == Detail.NEAR) {
                 now.add(Detail.NEAR);
             }
-            if (away < MIDDLE) {
+            if (away < MIDDLE && style.finest() != Detail.FAR) {
                 now.add(Detail.MIDDLE);
             }
             for (Detail detail : now) {
@@ -64,7 +71,7 @@ public final class TrackModel {
             }
             out[i] = stretch;
         }
-        return new TrackModel(path, gone, out);
+        return new TrackModel(path, gone, style, out);
     }
 
     private static boolean same(TrackPath path, BitSet a, BitSet b, double from, double to) {
@@ -86,6 +93,7 @@ public final class TrackModel {
         private final BitSet gone;
         private final double from;
         private final double to;
+        private final Style style;
         private final Vec base;
         /** In the world. */
         private final Vec middle;
@@ -97,11 +105,12 @@ public final class TrackModel {
         /** One light value for each sample; null until it was looked up. The caller keeps it. */
         public int @Nullable [] light;
 
-        private Stretch(TrackPath path, BitSet gone, double from, double to) {
+        private Stretch(TrackPath path, BitSet gone, double from, double to, Style style) {
             this.path = path;
             this.gone = gone;
             this.from = from;
             this.to = to;
+            this.style = style;
             this.base = path.local((from + to) / 2);
             this.middle = path.origin().plus(base);
             double far = 0;
@@ -137,7 +146,8 @@ public final class TrackModel {
 
         /** The look for a viewer this far away; until it is built, the nearest there is. */
         public Built look(double away, int tick) {
-            Detail want = away < NEAR ? Detail.NEAR : away < MIDDLE ? Detail.MIDDLE : Detail.FAR;
+            Detail near = away < NEAR ? Detail.NEAR : away < MIDDLE ? Detail.MIDDLE : Detail.FAR;
+            Detail want = near.compareTo(style.finest()) < 0 ? style.finest() : near;
             if (want != Detail.FAR) {
                 used = tick;
             }
@@ -167,7 +177,7 @@ public final class TrackModel {
         }
 
         Built build(Detail detail) {
-            return TrackMesh.build(path, gone, from, to, detail, base);
+            return TrackMesh.build(path, gone, from, to, detail, base, style);
         }
     }
 }

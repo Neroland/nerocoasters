@@ -30,8 +30,11 @@ import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.client.mesh.CarMesh;
+import za.co.neroland.nerocoasters.client.mesh.CartMesh;
+import za.co.neroland.nerocoasters.client.mesh.Marks;
 import za.co.neroland.nerocoasters.client.mesh.Mesh;
 import za.co.neroland.nerocoasters.client.mesh.Skin;
+import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.client.mesh.ViewCone;
@@ -40,11 +43,14 @@ import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
- * Draws every ride of the world: the track out of prepared meshes, stretch by stretch, and its train on top. Nothing is
- * worked out per frame but what is in sight and where the cars are.
+ * Draws every ride of the world: the track out of prepared meshes, stretch by stretch, with its supports, its train
+ * and its Builder Cart, and see-through the plans that are not built yet. Nothing is worked out
+ * per frame but what is in sight and where the cars are.
  */
 public final class RideRenderer {
 
+    /** Makes what is only planned paler than what stands. */
+    private static final int PALE = OverlayTexture.pack(OverlayTexture.u(0.6F), OverlayTexture.v(false));
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(NeroCoastersCommon.MOD_ID, "textures/entity/ride.png");
     /** Ticks after which a stretch looks up its light again. */
@@ -57,12 +63,32 @@ public final class RideRenderer {
     private static final Mesh OTHER = CarMesh.body(false);
     private static final Mesh BAR = CarMesh.bar();
     private static final Mesh COUPLER = CarMesh.coupler();
+    private static final Mesh CART = CartMesh.body();
+    private static final Mesh CRANE = CartMesh.crane();
+    private static final Mesh LOAD = CartMesh.load();
+    private static final Mesh BEACON = CartMesh.beacon(false);
+    private static final Mesh BEACON_LIT = CartMesh.beacon(true);
+    private static final Mesh WARNING = Marks.warning();
+    static final int[] BRIGHT = {0xF000F0};
 
     private static int ticks;
 
     /** A mesh, its place from the camera, its turn, and its light: one value for each sample, or one for all. */
-    private record Draw(Mesh mesh, float x, float y, float z, @Nullable Quaternionf turn, float stretch, int[] light,
-            float shift) {
+    record Draw(Mesh mesh, float x, float y, float z, @Nullable Quaternionf turn, float stretch, int[] light,
+            float shift, float alpha) {
+
+        Draw(Mesh mesh, float x, float y, float z, @Nullable Quaternionf turn, float stretch, int[] light,
+                float shift) {
+            this(mesh, x, y, z, turn, stretch, light, shift, 1);
+        }
+
+        Draw(Mesh mesh, Vec at, @Nullable Quaternionf turn, int[] light, float alpha) {
+            this(mesh, (float) at.x(), (float) at.y(), (float) at.z(), turn, 1, light, 0, alpha);
+        }
+    }
+
+    /** What is drawn this frame: solid things, and those that are seen through. */
+    private record Frame(List<Draw> solid, List<Draw> clear) {
     }
 
     private RideRenderer() {
@@ -71,13 +97,17 @@ public final class RideRenderer {
     /** Called from the level renderer each frame (see {@code LevelRendererMixin}). */
     //? if >=1.21.9 {
     public static void submit(LevelRenderState state, SubmitNodeCollector collector) {
-        if (ClientRides.rides().isEmpty() || state.cameraRenderState == null || state.cameraRenderState.pos == null) {
+        if (nothing() || state.cameraRenderState == null || state.cameraRenderState.pos == null) {
             return;
         }
-        List<Draw> draws = collect(state.cameraRenderState.pos, state.cameraRenderState.orientation,
-                partialTicks(state));
+        Frame frame = collect(state.cameraRenderState.pos, state.cameraRenderState.orientation, partialTicks(state));
+        submit(collector, RenderTypes.entitySolid(TEXTURE), frame.solid);
+        submit(collector, RenderTypes.entityTranslucent(TEXTURE), frame.clear);
+    }
+
+    private static void submit(SubmitNodeCollector collector, RenderType type, List<Draw> draws) {
         if (!draws.isEmpty()) {
-            collector.submitCustomGeometry(new PoseStack(), type(),
+            collector.submitCustomGeometry(new PoseStack(), type,
                     (pose, out) -> put(out, draws, pose.pose(), pose.normal()));
         }
     }
@@ -85,12 +115,17 @@ public final class RideRenderer {
     /*// poseStack is the frame's own pose: before 1.20.5 it holds the camera's rotation, from 1.20.5 the model view does.
     public static void render(PoseStack poseStack, MultiBufferSource.BufferSource buffers,
             net.minecraft.client.Camera view, float partialTick) {
-        if (ClientRides.rides().isEmpty()) {
+        if (nothing()) {
             return;
         }
-        List<Draw> draws = collect(view.getPosition(), view.rotation(), partialTick);
+        Frame frame = collect(view.getPosition(), view.rotation(), partialTick);
+        render(poseStack, buffers, RenderTypes.entitySolid(TEXTURE), frame.solid);
+        render(poseStack, buffers, RenderTypes.entityTranslucent(TEXTURE), frame.clear);
+    }
+
+    private static void render(PoseStack poseStack, MultiBufferSource.BufferSource buffers, RenderType type,
+            List<Draw> draws) {
         if (!draws.isEmpty()) {
-            RenderType type = type();
             put(buffers.getBuffer(type), draws, poseStack.last().pose(), poseStack.last().normal());
             buffers.endBatch(type);
         }
@@ -108,8 +143,13 @@ public final class RideRenderer {
     }
     *///?}
 
-    private static RenderType type() {
-        return RenderTypes.entitySolid(TEXTURE);
+    private static boolean nothing() {
+        return ClientRides.rides().isEmpty() && ClientRides.plans().isEmpty();
+    }
+
+    /** For a small model that glows. */
+    static RenderType glow() {
+        return RenderTypes.entityTranslucentEmissive(TEXTURE);
     }
 
     /** At the end of a client tick: the light, a few stretches at a time. */
@@ -120,6 +160,12 @@ public final class RideRenderer {
             return;
         }
         for (ClientRide ride : ClientRides.rides()) {
+            SupportModel supports = ride.supports();
+            for (int i = 0; supports != null && i < supports.groups().length; i++) {
+                if ((ticks + i * 7) % LIGHT_EVERY == 0 && supports.groups()[i].light != null) {
+                    light(level, supports.groups()[i]);
+                }
+            }
             TrackModel model = ride.model();
             if (model == null) {
                 continue;
@@ -134,14 +180,23 @@ public final class RideRenderer {
                 }
             }
         }
+        for (ClientPlan plan : ClientRides.plans()) {
+            TrackModel model = plan.look().model();
+            if (model != null && ticks % LIGHT_EVERY == 0) {
+                for (TrackModel.Stretch stretch : model.stretches()) {
+                    stretch.rest(ticks - REST);
+                }
+            }
+        }
     }
 
-    private static List<Draw> collect(Vec3 camera, Quaternionf turned, float partial) {
+    private static Frame collect(Vec3 camera, Quaternionf turned, float partial) {
         List<Draw> draws = new ArrayList<>();
+        Frame frame = new Frame(draws, new ArrayList<>());
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
-            return draws;
+            return frame;
         }
         Vector3f ahead = turned.transform(new Vector3f(0, 0, RideCamera.FACING));
         // A little wider than the setting, for whatever widens the view: speed, flying.
@@ -150,9 +205,14 @@ public final class RideRenderer {
                 minecraft.options.getEffectiveRenderDistance() * 16.0);
         for (ClientRide ride : ClientRides.rides()) {
             track(ride, level, camera, cone, partial, draws);
+            supports(ride, level, camera, cone, draws);
             train(ride, level, camera, cone, partial, draws);
+            cart(ride, level, camera, cone, partial, draws);
         }
-        return draws;
+        for (ClientPlan plan : ClientRides.plans()) {
+            ghost(plan, camera, cone, partial, frame.clear);
+        }
+        return frame;
     }
 
     private static void track(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, float partial,
@@ -181,6 +241,97 @@ public final class RideRenderer {
                 draws.add(new Draw(built.chain(), (float) x, (float) y, (float) z, null, 1, stretch.light, shift));
             }
         }
+    }
+
+    private static void supports(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, List<Draw> draws) {
+        SupportModel model = ride.supports();
+        if (model == null) {
+            return;
+        }
+        for (SupportModel.Group group : model.groups()) {
+            Vec at = from(group.middle(), camera);
+            if (!cone.sees(at.x(), at.y(), at.z(), group.radius())) {
+                continue;
+            }
+            if (group.light == null) {
+                light(level, group);
+            }
+            draws.add(new Draw(group.look(at.length() - group.radius()), at, null, group.light, 1));
+        }
+    }
+
+    private static void cart(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, float partial,
+            List<Draw> draws) {
+        ClientCart cart = ClientRides.cart(ride.id());
+        TrackPath path = ride.path();
+        if (cart == null || path == null) {
+            return;
+        }
+        double s = cart.distance(partial);
+        Vec at = from(path.position(s), camera);
+        if (!cone.sees(at.x(), at.y(), at.z(), CAR_REACH + 1)) {
+            return;
+        }
+        Vec up = path.up(s);
+        Vec along = path.direction(s);
+        Quaternionf turn = RideView.frame(along, up);
+        int[] light = {light(level, path.position(s).plus(up.times(0.5)))};
+        draws.add(new Draw(CART, at, turn, light, 1));
+        boolean lit = cart.lit();
+        draws.add(new Draw(lit ? BEACON_LIT : BEACON, at, turn, lit ? BRIGHT : light, 1));
+        Vec pivot = at.plus(up.times(CartMesh.CRANE_UP)).plus(along.times(CartMesh.CRANE_AHEAD));
+        Quaternionf crane = new Quaternionf(turn).rotateY((float) Math.toRadians(cart.crane(partial)));
+        draws.add(new Draw(CRANE, pivot, crane, light, 1));
+        if (cart.loaded()) {
+            draws.add(new Draw(LOAD, pivot, crane, light, 1));
+        }
+    }
+
+    private static void ghost(ClientPlan plan, Vec3 camera, ViewCone cone, float partial, List<Draw> draws) {
+        ClientPlan.Look look = plan.look();
+        float alpha = plan.alpha(partial);
+        if (look.path() == null || look.model() == null || look.supports() == null || look.sync() == null
+                || alpha <= 0) {
+            return;
+        }
+        for (TrackModel.Stretch stretch : look.model().stretches()) {
+            Vec at = from(stretch.middle(), camera);
+            if (cone.sees(at.x(), at.y(), at.z(), stretch.radius())) {
+                TrackMesh.Built built = stretch.look(at.length() - stretch.radius(), ticks);
+                draws.add(new Draw(built.track(), at, null, BRIGHT, alpha));
+            }
+        }
+        for (SupportModel.Group group : look.supports().groups()) {
+            Vec at = from(group.middle(), camera);
+            if (cone.sees(at.x(), at.y(), at.z(), group.radius())) {
+                draws.add(new Draw(group.look(at.length() - group.radius()), at, null, BRIGHT, alpha));
+            }
+        }
+        if (look.blocked().count() > 0) {
+            draws.add(new Draw(look.blocked(), from(look.blockedAt(), camera), null, BRIGHT, alpha));
+        }
+        double stalled = look.sync().stalledAt();
+        if (!Double.isNaN(stalled)) {
+            float time = ticks + partial;
+            Vec at = from(look.path().position(stalled), camera)
+                    .plus(new Vec(0, 1.6 + 0.15 * Math.sin(time * 0.12), 0));
+            if (cone.sees(at.x(), at.y(), at.z(), 2)) {
+                draws.add(new Draw(WARNING, at, new Quaternionf().rotateY(time * 0.05F), BRIGHT, 0.95F));
+            }
+        }
+        GhostRun run = plan.run();
+        for (int i = 0; run != null && i < run.cars(); i++) {
+            double s = run.car(i, partial);
+            Vec at = from(look.path().position(s), camera);
+            if (cone.sees(at.x(), at.y(), at.z(), CAR_REACH)) {
+                draws.add(new Draw(i == 0 ? FIRST : OTHER, at, RideView.frame(look.path().direction(s),
+                        look.path().up(s)), BRIGHT, Math.min(1, alpha * 1.6F)));
+            }
+        }
+    }
+
+    private static Vec from(Vec at, Vec3 camera) {
+        return new Vec(at.x() - camera.x, at.y() - camera.y, at.z() - camera.z);
     }
 
     private static void train(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, float partial,
@@ -231,6 +382,14 @@ public final class RideRenderer {
         stretch.light = light;
     }
 
+    private static void light(ClientLevel level, SupportModel.Group group) {
+        int[] light = new int[group.samples()];
+        for (int i = 0; i < light.length; i++) {
+            light[i] = light(level, group.sample(i));
+        }
+        group.light = light;
+    }
+
     /** The light at a place or just above it, whichever is brighter: a track half inside a block is not black. */
     private static int light(ClientLevel level, Vec at) {
         BlockPos pos = BlockPos.containing(at.x(), at.y(), at.z());
@@ -249,7 +408,7 @@ public final class RideRenderer {
         *///?}
     }
 
-    private static void put(VertexConsumer out, List<Draw> draws, Matrix4f pose, Matrix3f normal) {
+    static void put(VertexConsumer out, List<Draw> draws, Matrix4f pose, Matrix3f normal) {
         for (Draw draw : draws) {
             Matrix4f place = new Matrix4f(pose).translate(draw.x, draw.y, draw.z);
             Matrix3f turn = new Matrix3f(normal);
@@ -287,6 +446,8 @@ public final class RideRenderer {
         float[] floats = draw.mesh.floats();
         int[] ints = draw.mesh.ints();
         int[] light = draw.light;
+        int clear = Math.round(draw.alpha * 255) << 24;
+        int overlay = draw.alpha < 0.9F ? PALE : OverlayTexture.NO_OVERLAY;
         for (int i = 0, f = 0, k = 0; i < draw.mesh.count(); i++, f += Mesh.FLOATS, k += Mesh.INTS) {
             float x = floats[f];
             float y = floats[f + 1];
@@ -295,20 +456,20 @@ public final class RideRenderer {
             float ny = floats[f + 6];
             float nz = floats[f + 7];
             vertex(out, m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31,
-                    m02 * x + m12 * y + m22 * z + m32, ints[k], floats[f + 3], floats[f + 4] + draw.shift,
-                    light[Math.min(ints[k + 1], light.length - 1)], n00 * nx + n10 * ny + n20 * nz,
+                    m02 * x + m12 * y + m22 * z + m32, ints[k] & 0xFFFFFF | clear, floats[f + 3], floats[f + 4] + draw.shift,
+                    light[Math.min(ints[k + 1], light.length - 1)], overlay, n00 * nx + n10 * ny + n20 * nz,
                     n01 * nx + n11 * ny + n21 * nz, n02 * nx + n12 * ny + n22 * nz);
         }
     }
 
     private static void vertex(VertexConsumer out, float x, float y, float z, int colour, float u, float v, int light,
-            float nx, float ny, float nz) {
+            int overlay, float nx, float ny, float nz) {
         //? if >=1.21 {
-        out.addVertex(x, y, z, colour, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+        out.addVertex(x, y, z, colour, u, v, overlay, light, nx, ny, nz);
         //?} else {
         /*out.vertex(x, y, z, ((colour >> 16 & 0xFF) + 0.5F) / 255.0F, ((colour >> 8 & 0xFF) + 0.5F) / 255.0F,
                 ((colour & 0xFF) + 0.5F) / 255.0F, ((colour >>> 24) + 0.5F) / 255.0F, u, v,
-                OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+                overlay, light, nx, ny, nz);
         *///?}
     }
 }

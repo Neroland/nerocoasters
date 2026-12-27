@@ -37,6 +37,12 @@ import za.co.neroland.nerocoasters.track.TrackNode;
 /** The gallery's ride, built by hand by a survival player with the items it takes, with a desk and power beside it. */
 final class BuiltRide {
 
+    /** The nodes of a ride for a gallery origin. */
+    interface Layout {
+
+        List<TrackNode> at(int x, int y, int z);
+    }
+
     /** The gallery origin inside the {@code ride_field} structure. */
     private static final BlockPos ORIGIN = new BlockPos(52, 1, 5);
     private static final int TRACK_STACKS = 20;
@@ -48,16 +54,20 @@ final class BuiltRide {
     final BlockPos desk;
     final BlockPos inlet;
     final BlockPos generator;
-    private final List<TrackNode> plan;
+    final List<TrackNode> plan;
 
     BuiltRide(GameTestHelper helper) {
+        this(helper, GalleryLayout::ride);
+    }
+
+    BuiltRide(GameTestHelper helper, Layout layout) {
         this.helper = helper;
         this.level = helper.getLevel();
         this.origin = helper.absolutePos(ORIGIN);
         this.desk = origin.offset(3, 1, 9);
         this.inlet = origin.offset(6, 1, 9);
         this.generator = inlet.east();
-        this.plan = GalleryLayout.ride(origin.getX(), origin.getY(), origin.getZ());
+        this.plan = layout.at(origin.getX(), origin.getY(), origin.getZ());
         this.player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
         player.snapTo(origin.getX() + 4.5, origin.getY() + 1, origin.getZ() + 11.5, 180.0F, 0.0F);
@@ -213,7 +223,7 @@ final class BuiltRide {
         helper.assertTrue(good, otherwise);
     }
 
-    private void clear() {
+    void clear() {
         Ride ride = RideStore.get(level).at(Ride.at(plan.get(0)));
         if (ride != null) {
             TrackWork.removeShow(level, ride);

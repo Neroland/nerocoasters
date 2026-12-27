@@ -14,10 +14,13 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
 
+import za.co.neroland.nerolandcore.repair.FieldRepairKitItem;
+
 import za.co.neroland.nerocoasters.registry.ModBlocks;
+import za.co.neroland.nerocoasters.server.BuildRun;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
-/** An item that works on a ride's track: the Track Wrench, Steel Track and the Steel Car. */
+/** An item that works on a ride's track: the Track Wrench, Steel Track, the Steel Car and the Builder Cart. */
 public class RideTool extends Item {
 
     /** What each of them does to a block. */
@@ -27,7 +30,9 @@ public class RideTool extends Item {
         /** Mends the nearest break. */
         MEND,
         /** Adds a car to the train of the station it is used on. */
-        ADD_CAR
+        ADD_CAR,
+        /** Docks at the station it is used on, or at a Ride Designer. */
+        DOCK
     }
 
     private final Job job;
@@ -40,7 +45,12 @@ public class RideTool extends Item {
     /** Whether {@code stack} works on track, so a node leaves the click to it. */
     public static boolean is(ItemStack stack) {
         return stack.getItem() instanceof RideTool || stack.getItem() instanceof RideBlockItem item
-                && item.getBlock() == ModBlocks.TRACK_NODE.get();
+                && item.getBlock() == ModBlocks.TRACK_NODE.get() || FieldRepairKitItem.isKit(stack);
+    }
+
+    /** Whether {@code stack} is a Builder Cart, so a Ride Designer leaves the click to it. */
+    public static boolean docks(ItemStack stack) {
+        return stack.getItem() instanceof RideTool tool && tool.job == Job.DOCK;
     }
 
     @Override
@@ -49,7 +59,13 @@ public class RideTool extends Item {
         BlockState state = context.getLevel().getBlockState(pos);
         boolean node = state.is(ModBlocks.TRACK_NODE.get());
         boolean track = node || state.is(ModBlocks.TRACK_PIECE.get());
-        if (job == Job.JOIN ? !node : job == Job.ADD_CAR && !track) {
+        boolean fits = switch (job) {
+            case JOIN -> node;
+            case ADD_CAR -> track;
+            case DOCK -> track || state.is(ModBlocks.RIDE_DESIGNER.get());
+            case MEND -> true;
+        };
+        if (!fits) {
             return InteractionResult.PASS;
         }
         if (!(context.getLevel() instanceof ServerLevel level) || !(context.getPlayer() instanceof ServerPlayer player)) {
@@ -65,6 +81,11 @@ public class RideTool extends Item {
             }
             case ADD_CAR -> {
                 if (TrackWork.addCar(level, pos, player) && !player.hasInfiniteMaterials()) {
+                    stack.shrink(1);
+                }
+            }
+            case DOCK -> {
+                if (BuildRun.dock(level, pos, player) && !player.hasInfiniteMaterials()) {
                     stack.shrink(1);
                 }
             }

@@ -1,0 +1,128 @@
+# Ride Designer
+
+![A Ride Designer](images/ride-designer.png)
+
+The Ride Designer is a drafting table for roller coasters. You put a ride together from ready-made parts, see it in the
+world as a ghost, test it, and only then have the [Builder Cart](Builder-Cart.md) build it from your materials.
+
+![A planned ride as a ghost](images/ride-designer-ghost.png)
+
+## Open it
+
+Place the designer and use it. It works on one ride:
+
+- the ride it already belongs to, or else
+- the ride with the nearest station, up to 16 blocks away, if no other designer works on it, or else
+- a new ride, as soon as you press **New** or pick a ready-made ride.
+
+A new ride starts with a station in front of the designer.
+
+Everything you change is only a plan. The ride that stands stays as it is, and can be ridden, until you press **Build**.
+The plan is shown in the world as a see-through ghost, and small on the designer's table.
+
+![The Ride Designer's screen](images/ride-designer-screen.png)
+
+## Ready-made rides
+
+The quickest way to a coaster is to start from one of these. You can change it before you build it, like any other plan.
+
+| Ride | What it is like |
+|------|-----------------|
+| First Flight | A gentle ride with a lift, a drop and hills. A good one to start with. |
+| Loop and Screw | A loop and a corkscrew for riders who like to go over. |
+| Sky Serpent | Tall, fast and long. Bring plenty of track. |
+
+## Add parts
+
+1. Pick a card, such as Lift hill, Loop or Turn. [Ride elements](Ride-Elements.md) explains every one.
+2. Set its size, and left or right for the parts that turn. **Fit** picks the size that suits the speed the train
+   arrives with.
+3. Press **Add**. The part goes on the end of the track.
+4. Finish with **Brakes** and then **Way home**, which lays the track back to the station and closes the circuit.
+
+Every change can be undone and done again, up to 64 steps back. The steps are forgotten when the server restarts; the
+plan itself is kept.
+
+## Adjust a node
+
+Pick a Track Node of the plan to change it by hand. You can move it one block at a time, steer it, lean it, make its
+stretch a station, chain lift or brakes, put a new node after it, or delete it. The settings are the same as on a Track
+Node in the world; see [Track and nodes](Track-and-Nodes.md#node-settings).
+
+A node of a plan does not have to be in the middle of a block, but two nodes cannot share one.
+
+## Test it
+
+**Test** sends a ghost train round the plan. The colour of the ghost's rails tells you what riders will feel:
+
+| Colour | What riders feel |
+|--------|------------------|
+| Blue | Floating |
+| White or grey | About their normal weight |
+| Amber | Heavy, near 4 G |
+| Red | Very heavy, 5 G or more |
+| Dark grey | The train does not get here |
+
+The screen shows the ride's excitement, intensity and nausea from 0 to 10, its length, height, top speed, time and
+strongest forces, and the most important problem with the node it is near.
+
+![A test run on a plan](images/ride-designer-test.png)
+
+### Problems
+
+| Problem | What to do |
+|---------|------------|
+| The track is not closed yet | Add Way home. You can already build what you have. |
+| The ride needs a station | Make a straight, level stretch a station. |
+| The train stops | Make the lift higher, or the part where it stops smaller. |
+| Too much force into the seat | A warning. Make the part bigger or arrive slower. Fit helps. |
+| Riders are thrown up hard | A warning. Make the hill bigger. |
+| Too much force to the side | A warning. Let the track lean by itself, or make the turn wider. |
+| Something is in the way | Clear the place, or move the track. |
+| The track runs into itself | Move one of the two stretches. |
+| The ride is too long | A ride can have at most 4,000 blocks of track. |
+| The track leaves the world | Bring it down, or up. |
+| Protected land | Somebody else's claim is in the way. Move the track. |
+| The train is longer than the station | Use fewer cars. |
+
+A warning never stops you. A blocked place, a crossing, a ride that is too long, the edge of the world and protected land
+do: the plan cannot be built until they are put right.
+
+## Materials
+
+The designer lists what the plan needs, what you have and what is missing.
+
+| Item | How many |
+|------|----------|
+| Track Node | One for each node |
+| Steel Track | One for each block of track |
+| Steel Support | One for each block of support |
+
+Put them into the designer's 18 slots, or into chests and other containers that touch it. Hoppers and pipes can fill the
+designer from every side, but take nothing out of it.
+
+![A Steel Support](images/steel-support.png)
+
+**Supports** are placed for you wherever the track needs one and the way down to the ground is free. Switch them off for a
+ride that floats. Steel Supports also make good pillars for your own buildings.
+
+## Build it
+
+Dock a [Builder Cart](Builder-Cart.md) and press **Build**. Blocks of the old ride that the plan no longer needs are
+taken up first and go back into stock.
+
+If you change your mind, **Discard** throws the plan away. What stands stays.
+
+## Who can use it
+
+The ride's owner and server operators. A ride without an owner can be changed by anyone who may build there. Everybody
+else can look at the numbers.
+
+You can still build by hand with Track Nodes and the Track Wrench. See [Track and nodes](Track-and-Nodes.md).
+
+## Recipe
+
+| Item | Recipe (3 by 3 grid, row by row) | Makes |
+|------|----------------------------------|-------|
+| Ride Designer | paper, glass pane, paper / iron, redstone, iron / iron, chest, iron | 1 |
+| Steel Support | iron nugget, iron, iron nugget / empty, iron, empty / iron nugget, iron, iron nugget | 16 |

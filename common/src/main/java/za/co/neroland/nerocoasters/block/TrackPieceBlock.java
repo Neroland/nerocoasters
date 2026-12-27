@@ -3,6 +3,7 @@ package za.co.neroland.nerocoasters.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -21,6 +22,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import za.co.neroland.nerolandcore.repair.FieldRepairable;
+
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
@@ -28,7 +31,7 @@ import za.co.neroland.nerocoasters.server.TrackWork;
  * One block's worth of track between two nodes. It draws nothing itself, because the whole track is drawn as one smooth
  * piece; it is there to be hit, to keep other blocks out and to break.
  */
-public class TrackPieceBlock extends Block implements SimpleWaterloggedBlock {
+public class TrackPieceBlock extends Block implements SimpleWaterloggedBlock, FieldRepairable {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final VoxelShape SHAPE = Block.box(3, 3, 3, 13, 13, 13);
@@ -79,6 +82,11 @@ public class TrackPieceBlock extends Block implements SimpleWaterloggedBlock {
             ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbourState, random);
+    }
+
+    @Override
+    public Result fieldRepair(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+        return TrackWork.fieldRepair(level, pos, player);
     }
 
     //? if >=1.21.5 {

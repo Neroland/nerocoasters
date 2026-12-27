@@ -223,7 +223,11 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_SEND -> {
                 return run.send();
             }
-            case BUTTON_OPEN -> store.setOpen(ride, !ride.open());
+            case BUTTON_OPEN -> {
+                store.setOpen(ride, !ride.open());
+                // The player decided; no test lap opens it later.
+                store.setWorks(ride, ride.works().withReopen(false));
+            }
             // Works with riders aboard too: that is what it is for.
             case BUTTON_STOP -> run.halt(!run.halted());
             case BUTTON_DISPATCH -> store.setDispatch(ride, ride.dispatch().next());
