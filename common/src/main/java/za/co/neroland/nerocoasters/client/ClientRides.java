@@ -20,7 +20,7 @@ import za.co.neroland.nerocoasters.network.RidePayloads.RideChange;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideFinished;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
-import za.co.neroland.nerocoasters.network.RidePayloads.TrainSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.TrafficSync;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.CartState;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -92,7 +92,7 @@ public final class ClientRides implements ClientSink {
     }
 
     @Override
-    public void train(TrainSync sync) {
+    public void traffic(TrafficSync sync) {
         settle();
         ClientRide ride = RIDES.get(sync.id());
         if (ride != null) {
@@ -191,9 +191,10 @@ public final class ClientRides implements ClientSink {
             return;
         }
         ride.advance();
-        CarPlaces places = ride.places();
+        ClientTrain train = ride.train(car.train());
+        CarPlaces places = train == null ? null : train.places();
         if (places != null) {
-            car.put(places, ride.car(car.index()));
+            car.put(places, train.carBefore(car.index()), train.car(car.index()));
         }
     }
 }

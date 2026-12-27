@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.registry.ModSounds;
-import za.co.neroland.nerocoasters.track.TrackPath;
+import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /** The sounds of the rides near the listener: rolling and wind as loops, the lift chain and the brakes one by one. */
@@ -28,8 +28,8 @@ final class RideSounds {
     private static final double FAST = 28;
     private static final int CHAIN_TICKS = 4;
 
-    private static final Map<Integer, Rolling> ROLLING = new HashMap<>();
-    private static final Map<Integer, Boolean> BRAKING = new HashMap<>();
+    private static final Map<ClientTrain, Rolling> ROLLING = new HashMap<>();
+    private static final Map<ClientTrain, Boolean> BRAKING = new HashMap<>();
     private static @Nullable Wind wind;
     private static int ticks;
 
@@ -41,48 +41,55 @@ final class RideSounds {
         ticks++;
         ClientLevel level = minecraft.level;
         ROLLING.values().removeIf(Rolling::isStopped);
-        BRAKING.keySet().removeIf(id -> ClientRides.ride(id) == null);
+        BRAKING.keySet().removeIf(train -> ClientRides.rides().stream().noneMatch(ride -> ride.trains().contains(train)));
         if (level == null || minecraft.player == null) {
             return;
         }
         Vec3 ears = minecraft.player.getEyePosition();
         for (ClientRide ride : ClientRides.rides()) {
-            Vec train = nearest(ride, ears);
-            boolean near = train != null && ears.distanceTo(new Vec3(train.x(), train.y(), train.z())) < HEARD;
-            if (near && ride.speed() > SLOWEST && !ROLLING.containsKey(ride.id())) {
-                Rolling rolling = new Rolling(ride);
-                ROLLING.put(ride.id(), rolling);
-                minecraft.getSoundManager().play(rolling);
-            }
-            if (near && ride.lifting() && ticks % CHAIN_TICKS == 0) {
-                level.playLocalSound(train.x(), train.y(), train.z(), ModSounds.LIFT_CHAIN.get(), SoundSource.BLOCKS,
-                        0.5F, 0.9F + 0.1F * (ticks / CHAIN_TICKS % 2), false);
-            }
-            boolean before = Boolean.TRUE.equals(BRAKING.put(ride.id(), ride.braking()));
-            if (near && ride.braking() && !before) {
-                level.playLocalSound(train.x(), train.y(), train.z(), ModSounds.BRAKE_HISS.get(), SoundSource.BLOCKS,
-                        0.6F, 1, false);
+            for (ClientTrain train : ride.trains()) {
+                hear(minecraft, level, ears, ride, train);
             }
         }
         if (minecraft.player.getVehicle() instanceof CarEntity car && (wind == null || wind.isStopped())) {
             ClientRide ride = ClientRides.ride(car.ride());
-            if (ride != null && ride.speed() > 4) {
+            ClientTrain train = ride == null ? null : ride.train(car.train());
+            if (train != null && train.speed() > 4) {
                 wind = new Wind(car);
                 minecraft.getSoundManager().play(wind);
             }
         }
     }
 
+    private static void hear(Minecraft minecraft, ClientLevel level, Vec3 ears, ClientRide ride, ClientTrain train) {
+        Vec at = nearest(train, ears);
+        boolean near = at != null && ears.distanceTo(new Vec3(at.x(), at.y(), at.z())) < HEARD;
+        if (near && train.speed() > SLOWEST && !ROLLING.containsKey(train)) {
+            Rolling rolling = new Rolling(ride, train);
+            ROLLING.put(train, rolling);
+            minecraft.getSoundManager().play(rolling);
+        }
+        if (near && train.lifting() && ticks % CHAIN_TICKS == 0) {
+            level.playLocalSound(at.x(), at.y(), at.z(), ModSounds.LIFT_CHAIN.get(), SoundSource.BLOCKS,
+                    0.5F, 0.9F + 0.1F * (ticks / CHAIN_TICKS % 2), false);
+        }
+        boolean before = Boolean.TRUE.equals(BRAKING.put(train, train.braking()));
+        if (near && train.braking() && !before) {
+            level.playLocalSound(at.x(), at.y(), at.z(), ModSounds.BRAKE_HISS.get(), SoundSource.BLOCKS,
+                    0.6F, 1, false);
+        }
+    }
+
     /** The middle of the car nearest to the listener. */
-    private static @Nullable Vec nearest(ClientRide ride, Vec3 ears) {
-        TrackPath path = ride.path();
-        if (path == null) {
+    private static @Nullable Vec nearest(ClientTrain train, Vec3 ears) {
+        CarPlaces places = train.places();
+        if (places == null) {
             return null;
         }
         Vec from = new Vec(ears.x, ears.y, ears.z);
         Vec best = null;
-        for (int i = 0; i < ride.cars(); i++) {
-            Vec at = path.position(ride.car(i));
+        for (int i = 0; i < train.cars(); i++) {
+            Vec at = places.position(train.car(i));
             if (best == null || at.minus(from).length() < best.minus(from).length()) {
                 best = at;
             }
@@ -117,23 +124,26 @@ final class RideSounds {
     private static final class Rolling extends Loop {
 
         private final ClientRide ride;
+        private final ClientTrain train;
 
-        Rolling(ClientRide ride) {
+        Rolling(ClientRide ride, ClientTrain train) {
             super(ModSounds.rolling(ride.livery().family()));
             this.ride = ride;
+            this.train = train;
             tick();
         }
 
         @Override
         public void tick() {
             Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.player == null || ClientRides.ride(ride.id()) != ride) {
+            if (minecraft.player == null || ClientRides.ride(ride.id()) != ride
+                    || ride.train(train.number()) != train) {
                 stop();
                 return;
             }
             Vec3 ears = minecraft.player.getEyePosition();
-            Vec at = nearest(ride, ears);
-            double speed = at == null ? 0 : ride.speed();
+            Vec at = nearest(train, ears);
+            double speed = at == null ? 0 : train.speed();
             if (at != null) {
                 x = at.x();
                 y = at.y();
@@ -163,11 +173,12 @@ final class RideSounds {
         public void tick() {
             Minecraft minecraft = Minecraft.getInstance();
             ClientRide ride = ClientRides.ride(car.ride());
-            if (minecraft.player == null || ride == null) {
+            ClientTrain train = ride == null ? null : ride.train(car.train());
+            if (minecraft.player == null || train == null) {
                 stop();
                 return;
             }
-            double share = minecraft.player.getVehicle() == car ? Math.min(1, Math.max(0, ride.speed() - 4) / FAST) : 0;
+            double share = minecraft.player.getVehicle() == car ? Math.min(1, Math.max(0, train.speed() - 4) / FAST) : 0;
             pitch = (float) (0.8 + 0.4 * share);
             ease(share * share * 0.7);
         }

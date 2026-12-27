@@ -42,10 +42,11 @@ public final class Ride {
             Codec.FLOAT.optionalFieldOf("pitch", 0F).forGetter(TrackNode::pitch),
             Codec.BOOL.optionalFieldOf("leaning", false).forGetter(TrackNode::leaning),
             Codec.FLOAT.optionalFieldOf("lean", 0F).forGetter(TrackNode::lean),
-            Codec.INT.optionalFieldOf("section", 0).forGetter(n -> n.section().ordinal()))
-            .apply(i, (at, dx, dy, dz, steered, yaw, pitch, leaning, lean, section) -> new TrackNode(
+            Codec.INT.optionalFieldOf("section", 0).forGetter(n -> n.section().ordinal()),
+            Codec.INT.optionalFieldOf("value", 0).forGetter(TrackNode::value))
+            .apply(i, (at, dx, dy, dz, steered, yaw, pitch, leaning, lean, section, value) -> new TrackNode(
                     new Vec(at.getX() + dx, at.getY() + dy, at.getZ() + dz), steered, yaw, pitch, leaning, lean,
-                    Section.byNumber(section))));
+                    Section.byNumber(section), value)));
 
     static final Codec<Livery> LIVERY = Codec.INT.xmap(Livery::unpacked, Livery::packed);
 
@@ -62,7 +63,9 @@ public final class Ride {
             Codec.BOOL.optionalFieldOf("show", false).forGetter(Ride::show),
             Works.CODEC.optionalFieldOf("works", Works.NONE).forGetter(Ride::works),
             BlockPos.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(r -> List.copyOf(r.owed)),
-            LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(Ride::livery))
+            LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(Ride::livery),
+            Codec.INT.optionalFieldOf("trains", 1).forGetter(Ride::trains),
+            Codec.INT.optionalFieldOf("away", 0).forGetter(Ride::away))
             .apply(i, Ride::new));
 
     private final int id;
@@ -79,15 +82,17 @@ public final class Ride {
     private final boolean show;
     private Works works;
     private Livery livery;
+    private int trains;
+    private int away;
 
     public Ride(int id, @Nullable UUID owner, List<TrackNode> nodes, boolean closed, boolean show) {
         this(id, Optional.ofNullable(owner), "", nodes, closed, List.of(), true, 0, Dispatch.WITH_RIDERS.ordinal(), show,
-                Works.NONE, List.of(), Livery.PLAIN);
+                Works.NONE, List.of(), Livery.PLAIN, 1, 0);
     }
 
     private Ride(int id, Optional<UUID> owner, String name, List<TrackNode> nodes, boolean closed, List<BlockPos> broken,
             boolean open, int cars, int dispatch, boolean show, Works works, List<BlockPos> owed,
-            Livery livery) {
+            Livery livery, int trains, int away) {
         this.id = id;
         this.owner = owner.orElse(null);
         this.name = name;
@@ -101,6 +106,8 @@ public final class Ride {
         this.works = works;
         this.owed.addAll(owed);
         this.livery = livery;
+        this.trains = limited(trains);
+        this.away = away;
     }
 
     /** The block a node stands in. */
@@ -180,7 +187,29 @@ public final class Ride {
         open = next;
     }
 
-    /** The cars its train was given; a short station may take fewer. */
+    /** How many trains it was given; the track may have room for fewer. */
+    public int trains() {
+        return trains;
+    }
+
+    void setTrains(int next) {
+        trains = limited(next);
+    }
+
+    private static int limited(int trains) {
+        return Math.max(1, Math.min(RideTrack.MOST_TRAINS, trains));
+    }
+
+    /** Which pieces of moving track have a train stored on them, one bit for each, see {@link Traffic#awayBits()}. */
+    public int away() {
+        return away;
+    }
+
+    void setAway(int next) {
+        away = next;
+    }
+
+    /** The cars each of its trains was given; a short station may take fewer. */
     public int cars() {
         return cars;
     }

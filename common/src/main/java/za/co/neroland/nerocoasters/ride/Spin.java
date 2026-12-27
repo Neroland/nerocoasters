@@ -6,7 +6,7 @@ import za.co.neroland.nerocoasters.track.TrackPath;
 /**
  * How a spinning car has turned at each place of the track. It depends on the track alone, so both sides work out the
  * same turn and nothing is sent. A tub wants to keep looking where it looked while the track turns away under it, and
- * is slowly brought back; in a station it stands straight. Plain Java.
+ * is slowly brought back; in a station, on moving track and at the end of a spur it stands straight. Plain Java.
  */
 public final class Spin {
 
@@ -35,6 +35,11 @@ public final class Spin {
         return family.spins() ? new Spin(track, turns(track)) : NONE;
     }
 
+    /** Where a tub stands straight: riders get in there, or the track or the train turns round. */
+    private static boolean held(Section section) {
+        return section == Section.STATION || section == Section.SPUR || section.moves();
+    }
+
     private static float[] turns(TrackPath track) {
         int size = track.size();
         double step = track.step();
@@ -45,7 +50,7 @@ public final class Spin {
         int rounds = track.closed() ? 1 + (int) Math.ceil(12 * BACK / track.length()) : 1;
         for (int k = 0; k < rounds * size; k++) {
             int i = k % size;
-            if (track.sectionOf(i) == Section.STATION) {
+            if (held(track.sectionOf(i))) {
                 rate = 0;
                 now = 0;
             }
@@ -58,7 +63,7 @@ public final class Spin {
         double left = Double.MAX_VALUE;
         for (int k = (track.closed() ? 2 : 1) * size - 1; k >= 0; k--) {
             int i = k % size;
-            left = track.sectionOf(i) == Section.STATION ? 0 : left + step;
+            left = held(track.sectionOf(i)) ? 0 : left + step;
             double part = Math.min(1, left / STRAIGHTEN);
             out[i] = (float) (MOST * Math.tanh(turn[i] / MOST) * part * part * (3 - 2 * part));
         }

@@ -10,8 +10,14 @@ package za.co.neroland.nerocoasters.track;
  * @param leaning whether {@code lean} fixes the lean; otherwise the track leans itself into the forces a train feels
  * @param lean    degrees, to the right when positive
  * @param section what the stretch after this node does
+ * @param value   the number that section is set to, see {@link Section#setting}; 0 for the usual one
  */
-public record TrackNode(Vec pos, boolean steered, float yaw, float pitch, boolean leaning, float lean, Section section) {
+public record TrackNode(Vec pos, boolean steered, float yaw, float pitch, boolean leaning, float lean, Section section,
+        int value) {
+
+    public TrackNode(Vec pos, boolean steered, float yaw, float pitch, boolean leaning, float lean, Section section) {
+        this(pos, steered, yaw, pitch, leaning, lean, section, 0);
+    }
 
     /** A node that follows its neighbours. */
     public static TrackNode free(Vec pos, Section section) {
@@ -24,15 +30,24 @@ public record TrackNode(Vec pos, boolean steered, float yaw, float pitch, boolea
     }
 
     public TrackNode withSection(Section next) {
-        return new TrackNode(pos, steered, yaw, pitch, leaning, lean, next);
+        return withSection(next, next == section ? value : 0);
+    }
+
+    public TrackNode withSection(Section next, int setting) {
+        return new TrackNode(pos, steered, yaw, pitch, leaning, lean, next, setting);
+    }
+
+    /** What the section works with. */
+    public int setting() {
+        return section.setting(value);
     }
 
     public TrackNode withDirection(boolean fixed, float newYaw, float newPitch) {
-        return new TrackNode(pos, fixed, newYaw, newPitch, leaning, lean, section);
+        return new TrackNode(pos, fixed, newYaw, newPitch, leaning, lean, section, value);
     }
 
     public TrackNode withLean(boolean fixed, float degrees) {
-        return new TrackNode(pos, steered, yaw, pitch, fixed, degrees, section);
+        return new TrackNode(pos, steered, yaw, pitch, fixed, degrees, section, value);
     }
 
     /** The direction a steered node fixes. */

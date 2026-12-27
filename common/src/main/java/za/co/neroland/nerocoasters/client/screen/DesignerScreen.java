@@ -67,7 +67,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
     private final List<Flat.Push> sizes = new ArrayList<>();
     private final List<Flat.Push> nodeButtons = new ArrayList<>();
     private final List<Flat.Push> turns = new ArrayList<>();
-    private final List<Flat.Push> sections = new ArrayList<>();
+    private final List<Flat.Push> settings = new ArrayList<>();
+    private Flat.Reading sectionName;
     private final List<Flat.Push> families = new ArrayList<>();
     private final List<Flat.Push> paints = new ArrayList<>();
     private final List<Flat.Reading> bills = new ArrayList<>();
@@ -122,7 +123,7 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
 
     @Override
     protected void build() {
-        for (List<?> list : List.of(tabs, tabButtons, actions, starts, parts, sizes, nodeButtons, turns, sections,
+        for (List<?> list : List.of(tabs, tabButtons, actions, starts, parts, sizes, nodeButtons, turns, settings,
                 families, paints, bills)) {
             list.clear();
         }
@@ -229,12 +230,25 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
                         DesignerData.BUTTON_NODE + TURN_FIRST[row] + i)));
             }
         }
-        for (Section section : Section.values()) {
-            sections.add(on(1, push(DesignerLayout.section(section.ordinal()), Flat.Kind.PLAIN,
-                    Component.translatable("nerocoasters.section." + section.id()),
-                    Component.translatable("nerocoasters.section.hover." + section.id()),
-                    DesignerData.BUTTON_NODE + NodeMenu.BUTTON_SECTION + section.ordinal())));
+        section(DesignerLayout.SECTION_BEFORE, "<", -1);
+        section(DesignerLayout.SECTION_AFTER, ">", 1);
+        sectionName = on(1, reading(DesignerLayout.SECTION));
+        for (int i = 0; i < 4; i++) {
+            settings.add(on(1, push(DesignerLayout.setting(i), Flat.Kind.PLAIN, step(NodeMenu.STEPS[i + 1]),
+                    Component.translatable("nerocoasters.node.hover.setting"),
+                    DesignerData.BUTTON_NODE + NodeMenu.BUTTON_SETTING + i + 1)));
         }
+    }
+
+    private void section(Box at, String sign, int way) {
+        nodeButtons.add(on(1, addRenderableWidget(new Flat.Push(leftPos + at.x(), topPos + at.y(), at.w(), at.h(),
+                Flat.Kind.PLAIN, Component.literal(sign), Component.translatable("nerocoasters.node.section.hover"),
+                () -> press(DesignerData.BUTTON_NODE + NodeMenu.BUTTON_SECTION
+                        + Math.floorMod(section().ordinal() + way, Section.values().length))))));
+    }
+
+    private Section section() {
+        return Section.byNumber(menu.value(DesignerData.NODE_SECTION));
     }
 
     private void buildRide() {
@@ -352,9 +366,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
         for (int i = 0; i < turns.size(); i++) {
             turns.get(i).show(any, fixed(i));
         }
-        for (int i = 0; i < sections.size(); i++) {
-            sections.get(i).show(any, any && menu.value(DesignerData.NODE_SECTION) == i);
-        }
+        sectionName.say(Component.translatable("nerocoasters.section.hover." + section().id()));
+        settings.forEach(button -> button.show(any && section().adjustable(), false));
         fewerCars.show(works && menu.value(DesignerData.CARS) > 1, false);
         moreCars.show(works && menu.value(DesignerData.CARS) < family().mostCars(), false);
         supports.show(works, flag(DesignerData.FLAG_SUPPORTS));
@@ -402,6 +415,8 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             for (int row = 0; row < TURNS.length; row++) {
                 well(graphics, x, y, DesignerLayout.turnValue(row));
             }
+            well(graphics, x, y, DesignerLayout.SECTION);
+            well(graphics, x, y, DesignerLayout.SETTING);
         } else if (tab == 2) {
             for (int i = 0; i < RATINGS.length; i++) {
                 Box row = DesignerLayout.rating(i);
@@ -567,6 +582,12 @@ public final class DesignerScreen extends PanelScreen<DesignerMenu> {
             String value = row == 2 && !fixed ? Component.translatable("nerocoasters.node.auto").getString()
                     : menu.value(TURN_VALUE[row]) + "\u00B0";
             middle(graphics, value, DesignerLayout.turnValue(row), fixed ? Flat.LIME : Flat.SUBTLE);
+        }
+        if (nodes > 0) {
+            middle(graphics, Component.translatable("nerocoasters.section." + section().id()).getString(),
+                    DesignerLayout.SECTION, Flat.LIME);
+            middle(graphics, section().adjustable() ? Integer.toString(menu.value(DesignerData.NODE_SETTING)) : "-",
+                    DesignerLayout.SETTING, section().adjustable() ? Flat.TEXT : Flat.SUBTLE);
         }
     }
 

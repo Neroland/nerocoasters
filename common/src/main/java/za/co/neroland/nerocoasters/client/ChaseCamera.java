@@ -6,7 +6,6 @@ import java.util.List;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Family.Seat;
-import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
@@ -89,13 +88,12 @@ public final class ChaseCamera {
     public static Shot of(CarPlaces places, double[] cars, int index, int seat, double yaw, double pitch) {
         Family family = places.family();
         Seat on = places.seat(seat);
-        TrackPath track = places.track();
         double s = cars[index];
-        Vec up = track.up(s);
-        Vec ahead = track.direction(s);
+        Vec up = places.up(s);
+        Vec ahead = places.along(s);
         Vec left = up.cross(ahead);
         // A tub turns in the picture, not the picture with the tub.
-        Vec eyes = track.position(s).plus(up.times(on.up() + EYES));
+        Vec eyes = places.position(s).plus(up.times(on.up() + EYES));
         if (!family.spins()) {
             eyes = eyes.plus(ahead.times(on.ahead())).plus(left.times(on.aside()));
         }
@@ -119,8 +117,8 @@ public final class ChaseCamera {
         double clear = 1;
         for (int i = 0; i < cars.length; i++) {
             if (i != index) {
-                double[] a = inCar(track, cars[i], from);
-                double[] b = inCar(track, cars[i], at);
+                double[] a = inCar(places, cars[i], from);
+                double[] b = inCar(places, cars[i], at);
                 for (Box box : boxes(family, i == 0)) {
                     clear = Math.min(clear, box.hit(a, b));
                 }
@@ -136,10 +134,10 @@ public final class ChaseCamera {
     }
 
     /** A point as a car at {@code s} sees it: ahead, up, left. */
-    static double[] inCar(TrackPath track, double s, Vec point) {
-        Vec up = track.up(s);
-        Vec ahead = track.direction(s);
-        Vec way = point.minus(track.position(s));
+    static double[] inCar(CarPlaces places, double s, Vec point) {
+        Vec up = places.up(s);
+        Vec ahead = places.along(s);
+        Vec way = point.minus(places.position(s));
         return new double[] {way.dot(ahead), way.dot(up), way.dot(up.cross(ahead))};
     }
 

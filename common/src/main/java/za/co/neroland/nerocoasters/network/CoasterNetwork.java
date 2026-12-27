@@ -29,7 +29,7 @@ public final class CoasterNetwork {
             StreamCodec<? super FriendlyByteBuf, T> codec, BiConsumer<T, ServerPlayer> handler) { }
 
     public static final String CHANNEL = "main";
-    public static final String PROTOCOL_VERSION = "2";
+    public static final String PROTOCOL_VERSION = "3";
     private static final List<Clientbound<?>> CLIENTBOUND = new ArrayList<>();
     private static final List<Serverbound<?>> SERVERBOUND = new ArrayList<>();
     private static final AtomicBoolean DECLARED = new AtomicBoolean();
@@ -67,8 +67,8 @@ public final class CoasterNetwork {
         clientbound(RidePayloads.RideSync.TYPE, RidePayloads.RideSync.STREAM_CODEC, p -> ClientSink.Holder.get().ride(p));
         clientbound(RidePayloads.RideChange.TYPE, RidePayloads.RideChange.STREAM_CODEC,
                 p -> ClientSink.Holder.get().change(p));
-        clientbound(RidePayloads.TrainSync.TYPE, RidePayloads.TrainSync.STREAM_CODEC,
-                p -> ClientSink.Holder.get().train(p));
+        clientbound(RidePayloads.TrafficSync.TYPE, RidePayloads.TrafficSync.STREAM_CODEC,
+                p -> ClientSink.Holder.get().traffic(p));
         clientbound(RidePayloads.RideForget.TYPE, RidePayloads.RideForget.STREAM_CODEC,
                 p -> ClientSink.Holder.get().forget(p));
         clientbound(RidePayloads.PlanSync.TYPE, RidePayloads.PlanSync.STREAM_CODEC, p -> ClientSink.Holder.get().plan(p));

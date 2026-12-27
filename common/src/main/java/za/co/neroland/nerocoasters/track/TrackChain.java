@@ -15,8 +15,8 @@ public final class TrackChain {
         List<TrackNode> out = new ArrayList<>(n);
         for (int i = n - 1; i >= 0; i--) {
             // The stretch that leaves node i the new way round is the one that used to arrive there.
-            Section section = i > 0 ? nodes.get(i - 1).section() : nodes.get(n - 1).section();
-            out.add(turned(nodes.get(i)).withSection(section));
+            TrackNode from = nodes.get(i > 0 ? i - 1 : n - 1);
+            out.add(turned(nodes.get(i)).withSection(from.section(), from.value()));
         }
         if (closed && n > 1) {
             // Start from the same node as before.

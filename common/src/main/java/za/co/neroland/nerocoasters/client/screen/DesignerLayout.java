@@ -57,7 +57,11 @@ final class DesignerLayout {
     static final Box NODE_AFTER = new Box(RIGHT_X + 98, TOP, 18, ROW_H);
     static final Box NODE_INSERT = new Box(RIGHT_X + 120, TOP, 20, ROW_H);
     static final Box NODE_DELETE = new Box(RIGHT_X + 142, TOP, 20, ROW_H);
-    private static final int[] SECTION_W = {36, 40, 45, 35};
+    /** What the stretch after the node is, and the number that goes with it. */
+    static final Box SECTION_BEFORE = new Box(RIGHT_X, TOP + 5 * ROW, 12, ROW_H);
+    static final Box SECTION = new Box(RIGHT_X + 13, TOP + 5 * ROW, 57, ROW_H);
+    static final Box SECTION_AFTER = new Box(RIGHT_X + 71, TOP + 5 * ROW, 12, ROW_H);
+    static final Box SETTING = new Box(RIGHT_X + 115, TOP + 5 * ROW, 17, ROW_H);
 
     static final Box FEWER_CARS = new Box(RIGHT_X, TOP, 16, 13);
     static final Box CARS = new Box(RIGHT_X + 17, TOP, 34, 13);
@@ -113,12 +117,9 @@ final class DesignerLayout {
         return new Box(RIGHT_X + 84, TOP + (2 + row) * ROW, 29, ROW_H);
     }
 
-    static Box section(int i) {
-        int x = RIGHT_X;
-        for (int before = 0; before < i; before++) {
-            x += SECTION_W[before] + 2;
-        }
-        return new Box(x, TOP + 5 * ROW, SECTION_W[i], ROW_H);
+    /** The four middle steps, two on each side of the number. */
+    static Box setting(int i) {
+        return new Box(RIGHT_X + (i < 2 ? 86 + i * 14 : 134 + (i - 2) * 14), TOP + 5 * ROW, 14, ROW_H);
     }
 
     static Box family(int i) {

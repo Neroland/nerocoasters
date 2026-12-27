@@ -14,7 +14,11 @@ public enum TrainState {
     /** Held where it is because a piece of track is broken or somebody pressed the emergency stop. */
     STOPPED("stopped", false),
     /** Come to rest where nothing drives it. */
-    STALLED("stalled", false);
+    STALLED("stalled", false),
+    /** Waiting for the track ahead, at a holding brake, or on a piece of track that moves. */
+    WAITING("waiting", true),
+    /** Off the ride, on a transfer track. */
+    STORED("stored", true);
 
     private static final TrainState[] ALL = values();
 

@@ -267,6 +267,7 @@ public final class RidePayloads {
         b.writeDouble(node.pos().y());
         b.writeDouble(node.pos().z());
         b.writeByte((node.steered() ? 1 : 0) | (node.leaning() ? 2 : 0) | node.section().ordinal() << 2);
+        b.writeShort(node.value());
         if (node.steered()) {
             b.writeFloat(node.yaw());
             b.writeFloat(node.pitch());
@@ -279,35 +280,83 @@ public final class RidePayloads {
     private static TrackNode readNode(FriendlyByteBuf b) {
         Vec pos = new Vec(b.readDouble(), b.readDouble(), b.readDouble());
         int flags = b.readByte();
+        int value = b.readShort();
         boolean steered = (flags & 1) != 0;
         boolean leaning = (flags & 2) != 0;
         float yaw = steered ? b.readFloat() : 0;
         float pitch = steered ? b.readFloat() : 0;
         return new TrackNode(pos, steered, yaw, pitch, leaning, leaning ? b.readFloat() : 0,
-                Section.byNumber(flags >> 2 & 31));
+                Section.byNumber(flags >> 2 & 31), value);
     }
 
     /**
-     * Where a ride's train is. The client carries on from here with the same sums until the next one.
+     * One train of a ride, see {@link TrafficSync}.
      *
-     * @param stopAt where it comes to rest in the station; NaN to drive on
+     * @param distance where its leading car is, in blocks from the first node, counting on over every lap
+     * @param turns    how often it turned back at the end of a spur
+     * @param stopAt   where it stops next
      */
-    public record TrainSync(int id, TrainState state, double distance, double speed, boolean powered, double stopAt)
+    public record Run(int number, TrainState state, double distance, double speed, int turns, double stopAt) {
+
+        private static void write(FriendlyByteBuf b, Run run) {
+            b.writeByte(run.number);
+            b.writeByte(run.state.ordinal());
+            b.writeDouble(run.distance);
+            b.writeDouble(run.speed);
+            b.writeVarInt(run.turns);
+            b.writeDouble(run.stopAt);
+        }
+
+        private static Run read(FriendlyByteBuf b) {
+            return new Run(b.readByte(), TrainState.byNumber(b.readByte()), b.readDouble(), b.readDouble(), b.readVarInt(),
+                    b.readDouble());
+        }
+    }
+
+    /** A piece of moving track: the ticks it has moved, and which way it goes; 0 while it rests. */
+    public record Move(int time, int way) {
+    }
+
+    /**
+     * Where a ride's trains and its moving track are. The client carries on from here with the same sums until the next
+     * one.
+     *
+     * @param held   whether everything stands still where it is
+     * @param trains every train, the stored ones too; empty while there is none
+     * @param movers one for each piece of moving track, in the order of the track
+     */
+    public record TrafficSync(int id, boolean powered, boolean held, List<Run> trains, List<Move> movers)
             implements CustomPacketPayload {
 
-        public static final CustomPacketPayload.Type<TrainSync> TYPE = payloadType("train");
-        public static final StreamCodec<FriendlyByteBuf, TrainSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
+        public static final CustomPacketPayload.Type<TrafficSync> TYPE = payloadType("traffic");
+        public static final StreamCodec<FriendlyByteBuf, TrafficSync> STREAM_CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.id);
-            b.writeByte(p.state.ordinal());
-            b.writeDouble(p.distance);
-            b.writeDouble(p.speed);
             b.writeBoolean(p.powered);
-            b.writeDouble(p.stopAt);
-        }, b -> new TrainSync(b.readVarInt(), TrainState.byNumber(b.readByte()), b.readDouble(), b.readDouble(),
-                b.readBoolean(), b.readDouble()));
+            b.writeBoolean(p.held);
+            b.writeByte(p.trains.size());
+            p.trains.forEach(run -> Run.write(b, run));
+            b.writeVarInt(p.movers.size());
+            for (Move move : p.movers) {
+                b.writeVarInt(move.time);
+                b.writeByte(move.way);
+            }
+        }, b -> {
+            int id = b.readVarInt();
+            boolean powered = b.readBoolean();
+            boolean held = b.readBoolean();
+            List<Run> trains = new ArrayList<>();
+            for (int left = b.readUnsignedByte(); left > 0; left--) {
+                trains.add(Run.read(b));
+            }
+            List<Move> movers = new ArrayList<>();
+            for (int left = b.readVarInt(); left > 0; left--) {
+                movers.add(new Move(b.readVarInt(), b.readByte()));
+            }
+            return new TrafficSync(id, powered, held, trains, movers);
+        });
 
         @Override
-        public Type<TrainSync> type() {
+        public Type<TrafficSync> type() {
             return TYPE;
         }
     }

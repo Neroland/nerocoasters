@@ -278,6 +278,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         out[DesignerData.NODE_LEANING] = at.leaning() ? 1 : 0;
         out[DesignerData.NODE_LEAN] = Math.round(at.lean());
         out[DesignerData.NODE_SECTION] = at.section().ordinal();
+        out[DesignerData.NODE_SETTING] = at.section().adjustable() ? at.setting() : 0;
     }
 
     private static float[] way(@Nullable TrackPath path, int index) {
@@ -472,7 +473,8 @@ public class DesignerMenu extends AbstractContainerMenu {
     }
 
     private static TrackNode moved(TrackNode n, Vec by) {
-        return new TrackNode(n.pos().plus(by), n.steered(), n.yaw(), n.pitch(), n.leaning(), n.lean(), n.section());
+        return new TrackNode(n.pos().plus(by), n.steered(), n.yaw(), n.pitch(), n.leaning(), n.lean(), n.section(),
+                n.value());
     }
 
     /** {@code plan} with node {@code index} replaced, or without it for null. */
@@ -505,7 +507,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         Section section = from.section();
         List<TrackNode> nodes = new ArrayList<>(plan.nodes());
         List<Part> parts = new ArrayList<>(plan.parts());
-        nodes.add(index + 1, TrackNode.free(middle, section));
+        nodes.add(index + 1, TrackNode.free(middle, section).withSection(section, from.value()));
         parts.add(index + 1, plan.parts().get(index));
         return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery());
     }

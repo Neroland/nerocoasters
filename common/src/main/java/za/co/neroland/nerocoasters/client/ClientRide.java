@@ -16,9 +16,9 @@ import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
-import za.co.neroland.nerocoasters.network.RidePayloads.TrainSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.Run;
+import za.co.neroland.nerocoasters.network.RidePayloads.TrafficSync;
 import za.co.neroland.nerocoasters.physics.RideForces;
-import za.co.neroland.nerocoasters.physics.TrainMotion;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
@@ -26,19 +26,15 @@ import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.ride.Spin;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Mover;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.TrackShape;
 import za.co.neroland.nerocoasters.track.Vec;
 
-/** One ride as this client knows it: its track, what the track looks like, and its train. */
+/** One ride as this client knows it: its track, what the track looks like, and its trains. */
 public final class ClientRide {
-
-    /** A correction smaller than this many blocks, and this many seconds of travel, is eased out. */
-    private static final double SNAP = 4;
-    private static final double SNAP_SECONDS = 0.5;
-    private static final double EASE = 0.8;
 
     /** A track with its look, as the background work hands it over. */
     private record Shape(RideSync sync, @Nullable TrackPath path, @Nullable TrackModel model,
@@ -58,21 +54,16 @@ public final class ClientRide {
     private RideForces forces;
     private @Nullable CarPlaces places;
 
-    private @Nullable TrainSync last;
-    private final TrainMotion train = new TrainMotion(0, 0);
-    /** Whole laps between the server's count and this one's, in blocks. */
-    private double laps;
-    /** How far the train is shown from where it should be. */
-    private double ease;
-    private double before;
-    private double now;
-    private double barsBefore;
-    private double bars;
+    private @Nullable TrafficSync last;
+    private List<ClientTrain> trains = List.of();
+    /** The moving track as the server sent it last, carried on every tick: ticks moved, and which way. */
+    private int[] times = new int[0];
+    private int[] ways = new int[0];
+    private double[] phasesBefore = new double[0];
+    private double[] phases = new double[0];
     private double chainBefore;
     private double chain;
     private boolean moved;
-    private boolean lifting;
-    private boolean braking;
 
     ClientRide(RideSync sync, Vec eye) {
         this.shape = Shape.none(sync);
@@ -141,37 +132,55 @@ public final class ClientRide {
             places = CarPlaces.of(next.path, family);
         }
         if (other) {
-            laps = 0;
-            ease = 0;
-            if (last != null) {
-                train.distance = last.distance();
-                train.speed = last.speed();
-            }
-            now = train.distance;
-            before = now;
+            trains.forEach(train -> train.moved(shown()));
+            place();
         }
     }
 
-    /** The server sent where the train is. */
-    void take(TrainSync next) {
-        boolean appears = last == null || last.state() == TrainState.NONE;
+    /** What the trains on the track that is drawn now are like. */
+    private RideForces shown() {
+        return shape.sync.livery().family().forces(shape.sync.gravity(), shape.sync.cars());
+    }
+
+    /** Puts the moving track where the server said it is. */
+    private void place() {
+        int count = shape.path == null ? 0 : shape.path.movers().size();
+        times = new int[count];
+        ways = new int[count];
+        for (int i = 0; last != null && i < Math.min(count, last.movers().size()); i++) {
+            times[i] = last.movers().get(i).time();
+            ways[i] = last.movers().get(i).way();
+        }
+        if (phases.length != count) {
+            phases = measured();
+            phasesBefore = phases;
+        }
+    }
+
+    private double[] measured() {
+        double[] out = new double[times.length];
+        for (int i = 0; i < out.length; i++) {
+            Mover mover = shape.path.movers().get(i);
+            out[i] = mover.phase((double) times[i] / mover.ticks());
+        }
+        return out;
+    }
+
+    /** The server sent where the trains are. */
+    void take(TrafficSync next) {
         last = next;
-        TrackPath path = shape.path;
-        if (path == null) {
-            return;
+        List<ClientTrain> now = new ArrayList<>();
+        for (Run run : next.trains()) {
+            ClientTrain known = train(run.number());
+            if (known == null) {
+                known = new ClientTrain(run, shown());
+            } else {
+                known.take(run, shape.path);
+            }
+            now.add(known);
         }
-        // The server may count from another lap; the nearest one is meant.
-        laps = path.closed() ? Math.round((now - next.distance()) / path.length()) * path.length() : 0;
-        train.distance = next.distance() + laps;
-        train.speed = next.speed();
-        double error = now - train.distance;
-        if (appears || Math.abs(error) > SNAP + Math.abs(train.speed) * SNAP_SECONDS) {
-            ease = 0;
-            now = train.distance;
-            before = now;
-        } else {
-            ease = error;
-        }
+        trains = List.copyOf(now);
+        place();
     }
 
     /** One client tick, however many cars ask for it. */
@@ -181,32 +190,37 @@ public final class ClientRide {
         }
         moved = true;
         swap();
-        before = now;
-        barsBefore = bars;
         chainBefore = chain;
+        phasesBefore = phases;
         TrackPath path = shape.path;
-        if (path == null || last == null || last.state() == TrainState.NONE) {
-            lifting = false;
-            braking = false;
+        if (path == null || last == null || places == null) {
             return;
         }
-        boolean moving = switch (last.state()) {
-            case RUNNING, NO_POWER, STALLED -> true;
-            default -> false;
-        };
-        if (moving) {
-            train.tick(path, forces, last.powered(), last.stopAt() + laps);
+        if (last.powered() && !last.held()) {
+            for (int i = 0; i < times.length; i++) {
+                times[i] = Math.max(0, Math.min(path.movers().get(i).ticks(), times[i] + ways[i]));
+            }
         }
-        ease = Math.abs(ease) < 0.002 ? 0 : ease * EASE;
-        now = train.distance + ease;
-        double want = last.state().locked() ? 1 : 0;
-        bars += Math.max(-0.08, Math.min(0.08, want - bars));
-        boolean driven = moving && last.powered();
-        lifting = driven && train.touches(path, forces, Section.LIFT);
-        braking = moving && train.speed > forces.brakeSpeed() + 0.5 && train.touches(path, forces, Section.BRAKE);
+        phases = measured();
+        boolean lifting = false;
+        for (ClientTrain train : trains) {
+            train.tick(path, last.powered(), places, under(train));
+            lifting |= train.lifting();
+        }
         if (lifting) {
             chain += forces.liftSpeed() / 20;
         }
+    }
+
+    /** How far the moving track is for one train: a transfer track only moves the train it stores. */
+    private double[] under(ClientTrain train) {
+        double[] out = phases.clone();
+        for (int i = 0; i < out.length; i++) {
+            if (shape.path.movers().get(i).kind() == Section.TRANSFER && train.state() != TrainState.STORED && ways[i] >= 0) {
+                out[i] = 0;
+            }
+        }
+        return out;
     }
 
     /** At the end of a client tick: whatever did not ask for this tick yet gets it now. */
@@ -223,7 +237,7 @@ public final class ClientRide {
         return shape.path;
     }
 
-    /** Where its riders are; null without a track. */
+    /** Where riders are on its cars while no track has moved; null without a track. */
     @Nullable CarPlaces places() {
         return places;
     }
@@ -250,40 +264,28 @@ public final class ClientRide {
         return sync;
     }
 
-    /** How many cars there are to draw. */
-    int cars() {
-        return shape.path == null || last == null || last.state() == TrainState.NONE ? 0 : shape.sync.cars();
+    /** Its trains, the stored ones too; empty while there is no track to draw them on. */
+    List<ClientTrain> trains() {
+        return shape.path == null ? List.of() : trains;
     }
 
-    /** Where the middle of a car is along the track, after this tick. */
-    double car(int index) {
-        return now - index * forces.spacing();
+    @Nullable ClientTrain train(int number) {
+        for (ClientTrain train : trains) {
+            if (train.number() == number) {
+                return train;
+            }
+        }
+        return null;
     }
 
-    double car(int index, float partial) {
-        return before + (now - before) * partial - index * forces.spacing();
-    }
-
-    /** 1 when the lap bars are down, 0 when they are up. */
-    double bars(float partial) {
-        return barsBefore + (bars - barsBefore) * partial;
+    /** How far a piece of {@link TrackPath#movers()} has moved, from 0 to 1. */
+    double phase(int mover, float partial) {
+        double from = mover < phasesBefore.length ? phasesBefore[mover] : 0;
+        return mover < phases.length ? from + (phases[mover] - from) * partial : 0;
     }
 
     /** How far the lift chain has run, in blocks. */
     double chain(float partial) {
         return chainBefore + (chain - chainBefore) * partial;
-    }
-
-    /** The train's speed as it is seen, in blocks a second. */
-    double speed() {
-        return Math.abs(now - before) * 20;
-    }
-
-    boolean lifting() {
-        return lifting;
-    }
-
-    boolean braking() {
-        return braking;
     }
 }

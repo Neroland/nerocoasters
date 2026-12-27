@@ -39,6 +39,8 @@ public class CarEntity extends Entity {
 
     private static final EntityDataAccessor<Integer> RIDE =
             SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TRAIN =
+            SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> INDEX =
             SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LOCKED =
@@ -52,6 +54,7 @@ public class CarEntity extends Entity {
     private static volatile Driver clientDriver = car -> { };
 
     private @Nullable CarPlaces places;
+    private @Nullable CarPlaces placesBefore;
     private double at;
     private double before;
     /** Who got off last, by entity number, and the seat they had. */
@@ -63,9 +66,10 @@ public class CarEntity extends Entity {
         this.noPhysics = true;
     }
 
-    public CarEntity(ServerLevel level, int ride, int index) {
+    public CarEntity(ServerLevel level, int ride, int train, int index) {
         this(ModEntities.CAR.get(), level);
         entityData.set(RIDE, ride);
+        entityData.set(TRAIN, train);
         entityData.set(INDEX, index);
     }
 
@@ -76,6 +80,11 @@ public class CarEntity extends Entity {
 
     public int ride() {
         return entityData.get(RIDE);
+    }
+
+    /** The number of its train. */
+    public int train() {
+        return entityData.get(TRAIN);
     }
 
     /** 0 for the first car. */
@@ -102,6 +111,11 @@ public class CarEntity extends Entity {
         return places;
     }
 
+    /** The same, {@code partial} of the way from the last tick to this one. */
+    public @Nullable CarPlaces places(float partial) {
+        return places == null || placesBefore == null ? places : places.between(placesBefore, partial);
+    }
+
     /** The number of the seat {@code rider} has, or had until they got off just now. */
     public int seat(Entity rider) {
         return rider.getId() == left ? leftSeat : Math.max(0, getPassengers().indexOf(rider));
@@ -121,15 +135,19 @@ public class CarEntity extends Entity {
         return before + (at - before) * partial;
     }
 
-    /** Puts it on the track of {@code next} at {@code s}, once a tick. */
-    public void put(CarPlaces next, double s) {
-        TrackPath on = next.track();
-        before = track() == on && Math.abs(s - at) < 8 ? at : s;
+    /**
+     * Puts it on the track of {@code next} at {@code s}, once a tick.
+     *
+     * @param from where it was a tick ago, counted like {@code s}
+     */
+    public void put(CarPlaces next, double from, double s) {
+        placesBefore = track() == next.track() ? places : next;
+        before = from;
         places = next;
         at = s;
-        Vec p = on.position(s);
+        Vec p = next.position(s);
         setPos(p.x(), p.y(), p.z());
-        Vec d = on.direction(s);
+        Vec d = next.along(s);
         setYRot((float) Math.toDegrees(Math.atan2(-d.x(), d.z())));
         setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d.y())))));
         // Around the seats, wherever they are: that is what a player clicks and what must be within their reach.
@@ -206,7 +224,7 @@ public class CarEntity extends Entity {
                 return spot;
             }
         }
-        Vec middle = places.track().position(s);
+        Vec middle = places.position(s);
         double above = places.family().hangs() ? places.seat(seat).up() - CarPlaces.HIP_ABOVE_FEET : 1;
         return new Vec3(middle.x(), middle.y() + above, middle.z());
     }
@@ -240,6 +258,7 @@ public class CarEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(RIDE, 0);
+        builder.define(TRAIN, 0);
         builder.define(INDEX, 0);
         builder.define(LOCKED, false);
     }

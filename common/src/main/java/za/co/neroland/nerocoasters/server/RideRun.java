@@ -18,36 +18,25 @@ import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
-import za.co.neroland.nerocoasters.physics.TrainMotion;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
-import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Missing;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStatus;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.ride.Traffic;
 import za.co.neroland.nerocoasters.ride.TrainState;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
- * One ride while the server is up: its worked-out track, its train, the cars in the world and who is shown it. The
+ * One ride while the server is up: its worked-out track, its trains and who is shown it. The
  * track is worked out on a background thread; everything else happens on the server thread. A ride nobody is near does
- * nothing at all: its train waits in the station. Memory only.
+ * nothing at all: its trains start from the station once somebody is. Memory only.
  */
 public final class RideRun {
 
-    /** Energy for every tick a train is under way, and while the chain pulls it. */
-    public static final int RUNNING_COST = 8;
-    public static final int LIFT_COST = 60;
-    /** What must be stored before a ride that ran dry starts again. */
-    private static final int ENOUGH = 400;
-    /** Ticks between the first rider sitting down and the train leaving; fewer once every seat is taken. */
-    static final int WAIT = 200;
-    private static final int WAIT_FULL = 60;
-    private static final int STALL_TICKS = 60;
-    private static final int STALL_RETURN = 200;
     private static final int SYNC_EVERY = 10;
     private static final int PAINT_EVERY = 4;
     private static final int LOOK_EVERY = 20;
@@ -62,16 +51,10 @@ public final class RideRun {
     private @Nullable CompletableFuture<RideTrack> planning;
     private boolean stale = true;
 
-    private TrainState state = TrainState.NONE;
-    private final TrainMotion train = new TrainMotion(0, 0);
-    private double stopAt = Double.NaN;
-    private boolean powered;
+    /** Its trains while somebody is near and they can run; else null. */
+    private @Nullable RideTrains trains;
     private boolean halted;
-    private int waited;
-    private int still;
     private int clock;
-    /** Whether the train goes round empty to open the ride again after a repair. */
-    private boolean lap;
     /** Whether blocks were laid or broke since the viewers were told. */
     private boolean untold;
     private boolean repaint;
@@ -81,7 +64,6 @@ public final class RideRun {
     private boolean moved = true;
     private final PlanWork plan;
     private final BuildRun build;
-    private final List<CarEntity> cars = new ArrayList<>();
     private List<RidePower.Inlet> inlets = List.of();
     private final Set<ServerPlayer> viewers = new HashSet<>();
     private Vec low = Vec.ZERO;
@@ -121,12 +103,19 @@ public final class RideRun {
         return track;
     }
 
+    /** What its trains are doing, as one. */
     public TrainState state() {
-        return state;
+        return trains == null ? TrainState.NONE : trains.state();
     }
 
+    /** The speed of its fastest train. */
     public double speed() {
-        return state.locked() ? Math.abs(train.speed) : 0;
+        return trains == null ? 0 : trains.speed();
+    }
+
+    /** Its trains and its moving track; null while there are none. */
+    public @Nullable Traffic traffic() {
+        return trains == null ? null : trains.traffic();
     }
 
     public long energy() {
@@ -138,9 +127,9 @@ public final class RideRun {
         return inlets.size();
     }
 
-    /** Whether the train stands ready in the station and nothing keeps it there. */
+    /** Whether a train stands ready in a station and nothing keeps it there. */
     public boolean ready() {
-        return state == TrainState.BOARDING && status().well() && track != null && ride.broken().isEmpty();
+        return trains != null && status().well() && ride.broken().isEmpty() && trains.ready();
     }
 
     public boolean halted() {
@@ -148,16 +137,12 @@ public final class RideRun {
     }
 
     public int riders() {
-        int count = 0;
-        for (CarEntity car : cars) {
-            count += car.getPassengers().size();
-        }
-        return count;
+        return trains == null ? 0 : trains.riders();
     }
 
-    /** Whether somebody sits in the train while it is out on the track; the track cannot be changed then. */
+    /** Whether somebody sits in a train that is out on the track; the track cannot be changed then. */
     public boolean busy() {
-        return state != TrainState.BOARDING && riders() > 0;
+        return trains != null && trains.busy();
     }
 
     public RideStatus status() {
@@ -185,16 +170,17 @@ public final class RideRun {
         if (track.stops().length == 0) {
             return RideStatus.NO_STATION;
         }
-        if (!powered) {
+        if (trains != null && !trains.powered()) {
             return RideStatus.NO_POWER;
         }
+        TrainState state = state();
         if (state == TrainState.STALLED) {
             return RideStatus.STALLED;
         }
         if (state == TrainState.BOARDING && track.test() != null && !track.test().finished()) {
             return RideStatus.TOO_SLOW;
         }
-        if (state != TrainState.BOARDING) {
+        if (state != TrainState.BOARDING && state != TrainState.NONE) {
             return RideStatus.RUNNING;
         }
         return ride.open() ? RideStatus.BOARDING : RideStatus.CLOSED;
@@ -236,14 +222,19 @@ public final class RideRun {
         halted = stop;
     }
 
-    /** Sends the train round, if it is ready to go. */
+    /** Sends every train round that is ready to go. */
     public boolean send() {
-        if (!ready() || track == null) {
-            return false;
-        }
-        stopAt = track.nextStop(train.distance);
-        setState(TrainState.RUNNING);
-        return true;
+        return ready() && trains.send();
+    }
+
+    /** Asks for the next empty train to be stored on a transfer track, or takes that back. */
+    public boolean store() {
+        return trains != null && trains.traffic().store();
+    }
+
+    /** Puts a stored train back on the ride. */
+    public boolean bringBack() {
+        return trains != null && trains.powered() && trains.traffic().bringBack();
     }
 
     void tick() {
@@ -270,157 +261,28 @@ public final class RideRun {
             return;
         }
         if (track == null || places == null || track.stops().length == 0 || ride.cars() == 0 || building) {
-            clearCars();
-            setState(TrainState.NONE);
+            rest();
             return;
         }
-        if (state == TrainState.NONE) {
-            toStation();
+        if (trains != null && trains.over()) {
+            rest();
         }
-        run(track);
-        placeCars(track, places);
-        if (clock % SYNC_EVERY == 0 && state.locked()) {
-            sendTrain(viewers);
+        if (trains == null) {
+            trains = new RideTrains(level, ride, track, places, inlets);
+        }
+        trains.tick(inlets, halted || !ride.broken().isEmpty(), track.test() == null || track.test().finished());
+        if (trains.takeChanged() || clock % SYNC_EVERY == 0 && trains.moving()) {
+            sendTrains(viewers);
         }
     }
 
-    private void run(RideTrack on) {
-        power(on.forces());
-        if (state == TrainState.BOARDING) {
-            board();
-            return;
-        }
-        boolean held = halted || !ride.broken().isEmpty();
-        if (held) {
-            // The train freezes with its speed kept, and carries on from here once the track is whole again.
-            setState(TrainState.STOPPED);
-            return;
-        }
-        if (riders() > 0 && !ahead(on)) {
-            return;
-        }
-        if (state == TrainState.STOPPED) {
-            setState(TrainState.RUNNING);
-        }
-        train.tick(on.path(), on.forces(), powered, stopAt);
-        if (Math.abs(train.speed) > 0.05) {
-            still = 0;
-            if (state != TrainState.RUNNING) {
-                setState(TrainState.RUNNING);
-            }
-            return;
-        }
-        if (Math.abs(train.distance - stopAt) < 0.05) {
-            if (lap) {
-                reopen(true);
-            }
-            toStation();
-            return;
-        }
-        still++;
-        if (still > STALL_TICKS) {
-            setState(powered ? TrainState.STALLED : TrainState.NO_POWER);
-            if (state == TrainState.STALLED && still > STALL_RETURN && riders() == 0) {
-                if (lap) {
-                    reopen(false);
-                }
-                toStation();
-            }
-        }
-    }
-
-    /** Whether the world where the front car goes next is loaded, so a train with riders never outruns it. */
-    private boolean ahead(RideTrack on) {
-        Vec next = on.path().position(train.distance + train.speed);
-        return level.isLoaded(BlockPos.containing(next.x(), next.y(), next.z()));
-    }
-
-    private void board() {
-        int riders = riders();
-        if (ride.works().reopen()) {
-            if (ride.open()) {
-                reopen(true);
-            } else if (riders == 0 && send()) {
-                lap = true;
-                return;
-            }
-        }
-        boolean waiting = ride.dispatch() == Dispatch.NON_STOP || ride.dispatch() == Dispatch.WITH_RIDERS && riders > 0;
-        if (!waiting || !ride.open()) {
-            waited = 0;
-            return;
-        }
-        waited++;
-        if (waited >= WAIT || waited >= WAIT_FULL && riders >= cars.size() * ride.livery().family().seats().size()) {
-            send();
-        }
-    }
-
-    /** The empty lap after a repair is over: the ride opens again when the train came round. */
-    private void reopen(boolean round) {
-        lap = false;
-        RideStore store = RideStore.get(level);
-        store.setWorks(ride, ride.works().withReopen(false));
-        if (round) {
-            store.setOpen(ride, true);
-        }
-    }
-
-    private void power(RideForces forces) {
-        if (ride.show()) {
-            powered = true;
-            return;
-        }
-        long stored = RidePower.stored(inlets);
-        boolean now = stored >= (powered ? LIFT_COST : ENOUGH);
-        if (now && state == TrainState.RUNNING && track != null) {
-            RidePower.take(inlets, train.touches(track.path(), forces, Section.LIFT) ? LIFT_COST : RUNNING_COST);
-        }
-        if (now != powered) {
-            powered = now;
-            // The chain gets its time to pull again before the train counts as stuck.
-            still = 0;
-            sendTrain(viewers);
-        }
-    }
-
-    /** Puts the train where it waits for riders. */
-    private void toStation() {
-        if (track == null || track.stops().length == 0) {
-            return;
-        }
-        double nearest = track.stops()[0];
-        double here = track.path().onTrack(train.distance);
-        if (state != TrainState.NONE) {
-            for (double stop : track.stops()) {
-                if (Math.abs(track.path().onTrack(stop) - here) < Math.abs(track.path().onTrack(nearest) - here)) {
-                    nearest = stop;
-                }
-            }
-        }
-        train.distance = nearest;
-        train.speed = 0;
-        stopAt = nearest;
-        waited = 0;
-        still = 0;
-        state = TrainState.BOARDING;
-        sendTrain(viewers);
-    }
-
-    private void setState(TrainState next) {
-        if (state != next) {
-            state = next;
-            sendTrain(viewers);
-        }
-    }
-
-    /** Nobody is near: no cars, no sums. */
+    /** No cars, no sums: nobody is near, or no train can run. */
     private void rest() {
-        if (!cars.isEmpty()) {
-            clearCars();
+        if (trains != null) {
+            trains.clear();
+            trains = null;
+            sendTrains(viewers);
         }
-        state = TrainState.NONE;
-        lap = false;
     }
 
     // ---- the track --------------------------------------------------------------------------------------------
@@ -454,14 +316,11 @@ public final class RideRun {
     private void take(@Nullable RideTrack next) {
         track = next;
         places = next == null ? null : CarPlaces.of(next.path(), ride.livery().family());
-        clearCars();
-        state = TrainState.NONE;
-        lap = false;
+        rest();
         moved = true;
         untold = false;
         look();
         tellAll();
-        sendTrain(viewers);
     }
 
     /** Whether there is anything to show of it. */
@@ -496,54 +355,9 @@ public final class RideRun {
         high = new Vec(x2, y2, z2);
     }
 
-    // ---- the cars ---------------------------------------------------------------------------------------------
-
-    private void placeCars(RideTrack on, CarPlaces seats) {
-        int count = on.forces().cars();
-        while (cars.size() > count) {
-            cars.remove(cars.size() - 1).discard();
-        }
-        boolean locked = state.locked();
-        for (int i = 0; i < count; i++) {
-            double s = train.distance - i * on.forces().spacing();
-            CarEntity car = i < cars.size() ? cars.get(i) : null;
-            if (car == null || car.isRemoved()) {
-                Vec at = on.path().position(s);
-                if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), at.y(), at.z()))) {
-                    if (car == null) {
-                        return;
-                    }
-                    continue;
-                }
-                car = new CarEntity(level, ride.id(), i);
-                car.put(seats, s);
-                level.addFreshEntity(car);
-                if (i < cars.size()) {
-                    cars.set(i, car);
-                } else {
-                    cars.add(car);
-                }
-            }
-            car.put(seats, s);
-            car.setLocked(locked);
-        }
-    }
-
-    private void clearCars() {
-        for (CarEntity car : cars) {
-            car.ejectPassengers();
-            car.discard();
-        }
-        cars.clear();
-    }
-
-    /** Where to look for a place to stand for somebody who leaves the train: beside their car, or beside the station. */
+    /** Where to look for a place to stand for somebody who leaves {@code car}. */
     public double exit(CarEntity car) {
-        if (track == null || track.stops().length == 0) {
-            return car.at();
-        }
-        double offset = car.index() * track.forces().spacing();
-        return state == TrainState.BOARDING ? car.at() : track.stops()[0] - offset;
+        return trains == null || track == null || track.stops().length == 0 ? car.at() : trains.exit(car);
     }
 
     // ---- who is shown it --------------------------------------------------------------------------------------
@@ -578,7 +392,7 @@ public final class RideRun {
             }
             viewers.addAll(fresh);
             sendTrack(fresh);
-            sendTrain(fresh);
+            sendTrains(fresh);
             plan.greet(fresh);
             build.greet(fresh);
         }
@@ -636,12 +450,9 @@ public final class RideRun {
         }
     }
 
-    private void sendTrain(Iterable<ServerPlayer> to) {
-        if (track == null) {
-            return;
-        }
-        RidePayloads.TrainSync sync = new RidePayloads.TrainSync(ride.id(), state, train.distance, train.speed, powered,
-                stopAt);
+    private void sendTrains(Iterable<ServerPlayer> to) {
+        RidePayloads.TrafficSync sync = trains == null
+                ? new RidePayloads.TrafficSync(ride.id(), false, false, List.of(), List.of()) : trains.sync();
         for (ServerPlayer player : to) {
             CoasterNetwork.send(player, sync);
         }
@@ -656,7 +467,7 @@ public final class RideRun {
 
     /** The ride is gone or the server stops. */
     void end() {
-        clearCars();
+        rest();
         forget();
     }
 

@@ -1,8 +1,12 @@
 package za.co.neroland.nerocoasters.physics;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
+import za.co.neroland.nerocoasters.track.Mover;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.Spur;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -26,6 +30,9 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
     private static final double FLOATING = 0.15;
     private static final int LONGEST = 40 * 900;
     private static final int STUCK = 160;
+    /** A holding brake stops the car in front this far before its end. */
+    public static final double END = 1;
+    private static final double LEVEL_BESIDE = 5;
 
     /** Sends a train from {@code start} once around a closed track, or to the end of an open one. */
     public static TestRun of(TrackPath track, RideForces ride, double start) {
@@ -55,8 +62,14 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
         double side = 0;
         double air = 0;
         int slow = 0;
+        double[] stops = stops(track, ride);
+        double stopAt = after(stops, track.length(), start);
         for (int k = 1; k <= LONGEST; k++) {
-            train.step(track, ride, true, Double.NaN);
+            train.step(track, ride, true, stopAt);
+            if (train.speed == 0 && Math.abs(train.distance - stopAt) < 0.05) {
+                // A holding brake or a piece of track that moves: the wait itself does not count.
+                stopAt = after(stops, track.length(), train.distance);
+            }
             Force force = Force.at(track, train.distance - middle, train.speed, ride.gravity());
             top = Math.max(top, train.speed);
             most = Math.max(most, force.seat());
@@ -88,6 +101,50 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
                 new float[0]);
     }
 
+    /** Where every train stops on its way round besides the stations, in blocks from the first node. */
+    private static double[] stops(TrackPath track, RideForces ride) {
+        List<Double> stops = new ArrayList<>();
+        for (Mover mover : track.movers()) {
+            if (mover.kind().cuts()) {
+                stops.add((mover.from() + mover.to() + ride.reach()) / 2);
+            }
+        }
+        int size = track.size();
+        for (int i = 0; i < size; i++) {
+            if (track.sectionOf(i) == Section.PAUSE && (i + 1 < size || track.closed())
+                    && track.sectionOf((i + 1) % size) != Section.PAUSE) {
+                stops.add((i + 1) * track.step() - END);
+            }
+        }
+        return stops.stream().mapToDouble(Double::doubleValue).sorted().toArray();
+    }
+
+    /** The first of them after {@code distance}, counting on over every lap; NaN without any. */
+    private static double after(double[] stops, double length, double distance) {
+        double best = Double.NaN;
+        for (double stop : stops) {
+            double at = stop + Math.ceil((distance - stop + 0.1) / length) * length;
+            if (Double.isNaN(best) || at < best) {
+                best = at;
+            }
+        }
+        return best;
+    }
+
+    /** Whether a train that waited with its first car at {@code start} comes as far as {@code end} from there. */
+    public static boolean restarts(TrackPath track, RideForces ride, double start, double end) {
+        TrainMotion train = new TrainMotion(start, 0);
+        int slow = 0;
+        for (int k = 0; k < LONGEST && train.distance < end; k++) {
+            train.step(track, ride, true, Double.NaN);
+            slow = train.speed < 0.4 ? slow + 1 : 0;
+            if (train.speed < -2 || slow > STUCK) {
+                return false;
+            }
+        }
+        return train.distance >= end;
+    }
+
     /**
      * The lean, in degrees, one value per block, that turns each curve into the force this run felt, so riders are
      * pressed into the seat and not to the side. Stations and lifts stay level, and so does the track where
@@ -106,7 +163,7 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
         double[] turn = new double[size];
         for (int i = 0; i < size; i++) {
             Section kind = flat.sectionOf(i);
-            if (kind == Section.STATION || kind == Section.LIFT || fixed != null && fixed[i] || speeds[i] <= 0) {
+            if (kind.level() || besideSpur(flat, i * flat.step()) || fixed != null && fixed[i] || speeds[i] <= 0) {
                 continue;
             }
             double s = i * flat.step();
@@ -126,6 +183,16 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
             lean[i] = (float) turn[Math.min(size - 1, (int) Math.round(i / flat.step()))];
         }
         return lean;
+    }
+
+    /** A spur is passed both ways, so it never leans. */
+    private static boolean besideSpur(TrackPath track, double s) {
+        for (Spur spur : track.spurs()) {
+            if (s > spur.enter() - LEVEL_BESIDE && s < spur.leave() + LEVEL_BESIDE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static double[] smooth(double[] in, int reach, boolean closed) {

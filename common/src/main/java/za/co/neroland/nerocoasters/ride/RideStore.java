@@ -226,6 +226,16 @@ public final class RideStore extends SavedData {
         setDirty();
     }
 
+    public void setTrains(Ride ride, int trains) {
+        ride.setTrains(trains);
+        setDirty();
+    }
+
+    public void setAway(Ride ride, int away) {
+        ride.setAway(away);
+        setDirty();
+    }
+
     public void setDispatch(Ride ride, Dispatch dispatch) {
         ride.setDispatch(dispatch);
         setDirty();

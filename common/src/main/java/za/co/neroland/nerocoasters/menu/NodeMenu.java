@@ -52,17 +52,21 @@ public class NodeMenu extends AbstractContainerMenu {
     public static final int CLOSED = 8;
     /** Whether the viewer may change this ride. */
     public static final int EDITABLE = 9;
-    private static final int DATA = 10;
+    /** The number its section works with; 0 for a section without one. */
+    public static final int SETTING = 10;
+    private static final int DATA = 11;
 
     public static final int BUTTON_STEER = 0;
     public static final int BUTTON_FIX_LEAN = 1;
     public static final int BUTTON_REVERSE = 2;
-    /** From here, one button for each {@link Section}. */
+    /** From here, one button for each of {@link #STEPS}. */
+    public static final int BUTTON_SETTING = 3;
+    /** From here, one button for each {@link Section}; room for sixteen. */
     public static final int BUTTON_SECTION = 10;
     /** From here, one button for each of {@link #STEPS}. */
-    public static final int BUTTON_YAW = 20;
-    public static final int BUTTON_PITCH = 30;
-    public static final int BUTTON_LEAN = 40;
+    public static final int BUTTON_YAW = 26;
+    public static final int BUTTON_PITCH = 32;
+    public static final int BUTTON_LEAN = 38;
     public static final int[] STEPS = {-15, -5, -1, 1, 5, 15};
 
     private static final double REACH_BUFFER = 4.0;
@@ -113,6 +117,7 @@ public class NodeMenu extends AbstractContainerMenu {
                     case COUNT -> ride.nodes().size();
                     case CLOSED -> ride.closed() ? 1 : 0;
                     case EDITABLE -> TrackWork.mayEdit(player, ride) ? 1 : 0;
+                    case SETTING -> node.section().adjustable() ? node.setting() : 0;
                     default -> 0;
                 };
             }
@@ -170,6 +175,11 @@ public class NodeMenu extends AbstractContainerMenu {
         if (section >= 0 && section < Section.values().length) {
             return node.withSection(Section.byNumber(section));
         }
+        int set = step(button, BUTTON_SETTING);
+        if (set != 0) {
+            Section kind = node.section();
+            return kind.adjustable() ? node.withSection(kind, stepped(kind, node.setting(), set)) : null;
+        }
         float fromYaw = node.steered() ? node.yaw() : Math.round(yaw);
         float fromPitch = node.steered() ? node.pitch() : Math.round(pitch);
         int step = step(button, BUTTON_YAW);
@@ -182,6 +192,12 @@ public class NodeMenu extends AbstractContainerMenu {
         }
         step = step(button, BUTTON_LEAN);
         return step == 0 ? null : node.withLean(true, TrackChain.wrap(node.lean() + step));
+    }
+
+    /** A section's number changed by {@code step}, within its limits; never 0, which would mean the usual one. */
+    private static int stepped(Section kind, int from, int step) {
+        int next = Math.max(kind.least(), Math.min(kind.most(), from + step));
+        return next != 0 ? next : step > 0 ? 1 : -1;
     }
 
     private static int step(int button, int first) {

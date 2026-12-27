@@ -64,7 +64,11 @@ public final class DesignerData {
     public static final int FAMILY = 48;
     /** The paint of the track, the supports and the cars, as in {@link za.co.neroland.nerocoasters.ride.Livery}. */
     public static final int PAINT = 49;
-    public static final int COUNT = 52;
+    /** The number the picked node's section works with; 0 for a section without one. */
+    public static final int NODE_SETTING = 52;
+    /** How many trains the plan's ride has. */
+    public static final int TRAINS = 53;
+    public static final int COUNT = 54;
 
     /** The viewer may change this ride. */
     public static final int FLAG_EDITABLE = 1;
@@ -112,6 +116,8 @@ public final class DesignerData {
     public static final int BUTTON_TAKE_CART = 15;
     /** A new plan with only a station, in front of the designer. */
     public static final int BUTTON_NEW = 16;
+    public static final int BUTTON_FEWER_TRAINS = 17;
+    public static final int BUTTON_MORE_TRAINS = 18;
     /** From here, one button for each {@link #SIZE_STEPS}. */
     public static final int BUTTON_SIZE = 20;
     public static final int[] SIZE_STEPS = {-5, -1, 1, 5};

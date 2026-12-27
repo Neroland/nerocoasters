@@ -38,6 +38,7 @@ import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
 import za.co.neroland.nerocoasters.client.mesh.ViewCone;
+import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Spin;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -202,7 +203,9 @@ public final class RideRenderer {
         for (ClientRide ride : ClientRides.rides()) {
             track(ride, level, camera, cone, partial, draws);
             supports(ride, level, camera, cone, draws);
-            train(ride, level, camera, cone, partial, draws);
+            for (ClientTrain train : ride.trains()) {
+                train(ride, train, level, camera, cone, partial, draws);
+            }
             cart(ride, level, camera, cone, partial, frame);
         }
         for (ClientPlan plan : ClientRides.plans()) {
@@ -295,13 +298,15 @@ public final class RideRenderer {
     /** How solid the cart is drawn: it fades out while a train stands where it drives, so the two never mix. */
     private static float clearOfTrain(ClientRide ride, TrackPath path, double s, float partial) {
         double clear = 1;
-        for (int car = 0; car < ride.cars(); car++) {
-            double off = Math.abs(s - ride.car(car, partial));
-            if (path.closed()) {
-                off %= path.length();
-                off = Math.min(off, path.length() - off);
+        for (ClientTrain train : ride.trains()) {
+            for (int car = 0; car < train.cars(); car++) {
+                double off = Math.abs(s - train.car(car, partial));
+                if (path.closed()) {
+                    off %= path.length();
+                    off = Math.min(off, path.length() - off);
+                }
+                clear = Math.min(clear, off / CarLook.END - 0.5);
             }
-            clear = Math.min(clear, off / CarLook.END - 0.5);
         }
         return (float) Math.max(0, clear);
     }
@@ -358,25 +363,25 @@ public final class RideRenderer {
         return new Vec(at.x() - camera.x, at.y() - camera.y, at.z() - camera.z);
     }
 
-    private static void train(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, float partial,
+    private static void train(ClientRide ride, ClientTrain train, ClientLevel level, Vec3 camera, ViewCone cone, float partial,
             List<Draw> draws) {
-        TrackPath path = ride.path();
-        if (path == null) {
+        CarPlaces places = train.places(partial);
+        if (places == null) {
             return;
         }
         Vec eye = new Vec(camera.x, camera.y, camera.z);
         CarLook look = CarLook.of(ride.drawn());
         // Where the light is looked up: by the riders, on the side of the track they are on.
         double beside = ride.drawn().family().hangs() ? -1.2 : 0.5;
-        double raised = 1 - ride.bars(partial);
-        for (int i = 0; i < ride.cars(); i++) {
-            double s = ride.car(i, partial);
-            Vec at = path.position(s).minus(eye);
+        double raised = 1 - train.bars(partial);
+        for (int i = 0; i < train.cars(); i++) {
+            double s = train.car(i, partial);
+            Vec at = places.position(s).minus(eye);
             if (!cone.sees(at.x(), at.y(), at.z(), CAR_REACH)) {
                 continue;
             }
-            Vec up = path.up(s);
-            Vec along = path.direction(s);
+            Vec up = places.up(s);
+            Vec along = places.along(s);
             Quaternionf turn = RideView.frame(along, up);
             int[] light = {light(level, at.plus(eye).plus(up.times(beside))), BRIGHT[0]};
             Quaternionf tub = car(look, i == 0, at, turn, ride.spin().at(s), light, 1, draws);
@@ -393,10 +398,10 @@ public final class RideRenderer {
                 draws.add(new Draw(bars.mesh(), pivot, bar, light, 1));
             }
             if (i > 0) {
-                double front = ride.car(i - 1, partial);
+                double front = train.car(i - 1, partial);
                 Vec from = at.plus(up.times(look.couplerUp())).plus(along.times(CarLook.END));
-                Vec to = path.position(front).minus(eye).plus(path.up(front).times(look.couplerUp()))
-                        .minus(path.direction(front).times(CarLook.END));
+                Vec to = places.position(front).minus(eye).plus(places.up(front).times(look.couplerUp()))
+                        .minus(places.along(front).times(CarLook.END));
                 Vec way = to.minus(from);
                 draws.add(new Draw(look.coupler(), (float) from.x(), (float) from.y(), (float) from.z(),
                         RideView.frame(way.unit(), up.without(way.unit()).unit()), (float) way.length(), light, 0));

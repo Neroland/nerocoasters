@@ -1,9 +1,14 @@
 package za.co.neroland.nerocoasters.track;
 
+import java.util.List;
+
 /**
  * A finished track: evenly spaced samples along the centre line, about {@link TrackShape#SPACING} apart. Each sample
  * holds the position, the direction of travel, the up direction (lean included), how sharply the track bends and what
  * the track does there. Distances are in blocks from the first node; on a closed track they wrap around.
+ *
+ * <p>The line can break off at a seam: where a drop track or a turntable takes the train to another place, and at the end
+ * of a spur, where it turns back. Nothing is ever blended across a seam.
  */
 public final class TrackPath {
 
@@ -16,15 +21,22 @@ public final class TrackPath {
     final float[] up;
     final float[] bend;
     final byte[] section;
+    /** What the section is set to at every sample; 0 for the usual. */
+    final short[] value;
     /** Per sample: a heading in degrees that turns only as the rider's own heading does; it never flips in a loop. */
     final float[] heading;
     /** The distance of every node. */
     final double[] nodeAt;
     /** Positions are stored relative to this point, so they keep their precision far from the world's centre. */
     final Vec origin;
+    /** Where the line breaks off, in order. */
+    final double[] seams;
+    final List<Mover> movers;
+    final List<Spur> spurs;
 
     TrackPath(int size, double step, boolean closed, float[] pos, float[] dir, float[] up, float[] bend, byte[] section,
-            float[] heading, double[] nodeAt, Vec origin) {
+            short[] value, float[] heading, double[] nodeAt, Vec origin, double[] seams, List<Mover> movers,
+            List<Spur> spurs) {
         this.size = size;
         this.step = step;
         this.closed = closed;
@@ -33,9 +45,13 @@ public final class TrackPath {
         this.up = up;
         this.bend = bend;
         this.section = section;
+        this.value = value;
         this.heading = heading;
         this.nodeAt = nodeAt;
         this.origin = origin;
+        this.seams = seams;
+        this.movers = movers;
+        this.spurs = spurs;
     }
 
     public int size() {
@@ -90,6 +106,47 @@ public final class TrackPath {
         return Section.byNumber(section[sample]);
     }
 
+    /** The number the section at {@code s} works with, see {@link Section#setting}. */
+    public int settingAt(double s) {
+        int i = index(s);
+        return Section.byNumber(section[i]).setting(value[i]);
+    }
+
+    /** The pieces of track that move, in the order a train passes them. */
+    public List<Mover> movers() {
+        return movers;
+    }
+
+    /** The dead ends, in the order a train passes them. */
+    public List<Spur> spurs() {
+        return spurs;
+    }
+
+    /** The places where the line breaks off, in order, in blocks from the first node. */
+    public double[] seams() {
+        return seams.clone();
+    }
+
+    /** Whether the line breaks off between two samples that follow each other. */
+    public boolean seamAfter(int sample) {
+        return seams.length > 0 && !Double.isNaN(seamIn(sample));
+    }
+
+    /** The first sample behind a seam. */
+    static int after(double seam, double step) {
+        return (int) Math.ceil(seam / step - 1.0E-9);
+    }
+
+    /** The seam after {@code sample} and not after the next one, or NaN. */
+    private double seamIn(int sample) {
+        for (double seam : seams) {
+            if (after(seam, step) == sample + 1) {
+                return seam;
+            }
+        }
+        return Double.NaN;
+    }
+
     /** How steeply the track climbs at {@code s}: 1 straight up, -1 straight down. */
     public double climb(double s) {
         return at(dir, s, 1);
@@ -142,10 +199,14 @@ public final class TrackPath {
         int i = Math.min(size - 1, (int) f);
         float a = heading[i];
         float b = i + 1 < size ? heading[i + 1] : closed ? heading[0] + lapTurn() : a;
+        double seam = seams.length == 0 ? Double.NaN : seamIn(i);
+        if (!Double.isNaN(seam)) {
+            return laps * lapTurn() + (w < seam ? a : b);
+        }
         return laps * lapTurn() + a + (b - a) * (f - i);
     }
 
-    /** The degrees turned in one full lap: always a whole number of turns. */
+    /** The degrees turned in one full lap: whole turns, and half a turn for every spur. */
     private float lapTurn() {
         return heading[size];
     }
@@ -155,6 +216,14 @@ public final class TrackPath {
         int i = Math.min(size - 1, (int) f);
         int j = i + 1 < size ? i + 1 : closed ? 0 : i;
         double t = f - i;
+        double seam = seams.length == 0 ? Double.NaN : seamIn(i);
+        if (!Double.isNaN(seam)) {
+            // On either side of a seam the line runs on straight.
+            boolean before = f * step < seam;
+            int k = before ? i : j;
+            double on = values == pos ? (before ? t : t - 1) * step * dir[3 * k + axis] : 0;
+            return values[3 * k + axis] + on;
+        }
         return values[3 * i + axis] * (1 - t) + values[3 * j + axis] * t;
     }
 
@@ -175,6 +244,7 @@ public final class TrackPath {
             Vec d = directionOf(i);
             TrackShape.put(leaned, i, upOf(i).turned(d, Math.toRadians(p + (q - p) * (f - a))).without(d).unit());
         }
-        return new TrackPath(size, step, closed, pos, dir, leaned, bend, section, heading, nodeAt, origin);
+        return new TrackPath(size, step, closed, pos, dir, leaned, bend, section, value, heading, nodeAt, origin, seams,
+                movers, spurs);
     }
 }

@@ -73,7 +73,7 @@ public final class RideCamera {
     public static @Nullable View view(@Nullable Entity entity, boolean detached, float partial) {
         roll = 0;
         CarEntity car = car(entity);
-        CarPlaces places = car == null ? null : car.places();
+        CarPlaces places = car == null ? null : car.places(partial);
         if (places == null) {
             return null;
         }
@@ -81,13 +81,13 @@ public final class RideCamera {
         int seat = car.seat(entity);
         // The local player's own head turns at once with the mouse; it is only carried round once a tick.
         float yaw = entity == Minecraft.getInstance().player
-                ? (float) (entity.getYRot() - places.heading(car.at(), seat))
+                ? (float) (entity.getYRot() - car.places().heading(car.at(), seat))
                 : (float) (entity.getViewYRot(partial) - places.heading(s, seat));
         float pitch = entity == Minecraft.getInstance().player ? entity.getXRot() : entity.getViewXRot(partial);
         if (detached) {
             return outside(car, places, entity, seat, yaw, pitch, partial);
         }
-        Vec up = places.track().up(s);
+        Vec up = places.up(s);
         Vec eye = places.hip(s, seat).plus(up.times(entity.getEyeHeight() - CarPlaces.HIP_ABOVE_FEET));
         return view(vec3(eye), RideView.look(RideView.frame(places.facing(s, seat), up), yaw, pitch));
     }
@@ -102,13 +102,15 @@ public final class RideCamera {
             float partial) {
         boolean mirrored = Minecraft.getInstance().options.getCameraType().isMirrored();
         ClientRide ride = ClientRides.ride(car.ride());
+        ClientTrain train = ride == null ? null : ride.train(car.train());
+        CarPlaces drawn = train == null ? null : train.places();
         double[] cars = {car.at(partial)};
         int index = 0;
-        if (ride != null && ride.places() == places && car.index() < ride.cars()) {
-            cars = new double[ride.cars()];
+        if (drawn != null && drawn.track() == places.track() && car.index() < train.cars()) {
+            cars = new double[train.cars()];
             index = car.index();
             for (int i = 0; i < cars.length; i++) {
-                cars[i] = ride.car(i, partial);
+                cars[i] = train.car(i, partial);
             }
         }
         ChaseCamera.Shot shot = ChaseCamera.of(places, cars, index, seat, Mth.wrapDegrees(mirrored ? yaw + 180 : yaw),
@@ -142,7 +144,7 @@ public final class RideCamera {
     /** How to draw a rider, or null for anybody else. */
     public static @Nullable Pose pose(LivingEntity entity, float partial) {
         CarEntity car = car(entity);
-        CarPlaces places = car == null ? null : car.places();
+        CarPlaces places = car == null ? null : car.places(partial);
         if (places == null || doll(entity, partial)) {
             return null;
         }
@@ -152,7 +154,7 @@ public final class RideCamera {
         Vec3 at = entity.getPosition(partial);
         float head = (float) (entity.getViewYRot(partial) - places.heading(s, seat));
         return new Pose(hip.x() - at.x, hip.y() - at.y, hip.z() - at.z,
-                RideView.frame(places.facing(s, seat), places.track().up(s)), neck(Mth.wrapDegrees(head)));
+                RideView.frame(places.facing(s, seat), places.up(s)), neck(Mth.wrapDegrees(head)));
     }
 
     /** The player as a doll in their own inventory, which is drawn exactly at a tick and must stand upright. */
@@ -178,7 +180,8 @@ public final class RideCamera {
                 minecraft.player.setYHeadRot((float) heading);
                 seated = true;
             } else if (under == carried) {
-                minecraft.player.setYRot(minecraft.player.getYRot() + (float) (heading - carriedHeading));
+                minecraft.player.setYRot(minecraft.player.getYRot()
+                        + (float) Mth.wrapDegrees(heading - carriedHeading));
                 minecraft.player.setYHeadRot(minecraft.player.getYRot());
             }
             carriedHeading = heading;

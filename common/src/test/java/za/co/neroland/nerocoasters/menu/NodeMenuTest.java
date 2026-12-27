@@ -37,6 +37,6 @@ class NodeMenuTest {
         assertEquals(Section.LIFT, NodeMenu.pressed(NODE, NodeMenu.BUTTON_SECTION + 2, 0, 0).section());
         assertNull(NodeMenu.pressed(NODE, 99, 0, 0));
         assertNull(NodeMenu.pressed(NODE, -1, 0, 0));
-        assertNull(NodeMenu.pressed(NODE, NodeMenu.BUTTON_SECTION + 7, 0, 0));
+        assertNull(NodeMenu.pressed(NODE, NodeMenu.BUTTON_SECTION + 15, 0, 0));
     }
 }

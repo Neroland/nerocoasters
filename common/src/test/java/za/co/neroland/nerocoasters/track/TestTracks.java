@@ -47,6 +47,69 @@ public final class TestTracks {
         return t;
     }
 
+    /** The family ride with a block brake on its way home. */
+    public static List<TrackNode> blocks() {
+        List<TrackNode> t = familyRide();
+        t.set(11, t.get(11).withSection(Section.BLOCK));
+        return t;
+    }
+
+    /** A flat round that is launched, sinks 6 blocks in a drop track and climbs back up a cable lift. */
+    public static List<TrackNode> dropRide() {
+        List<TrackNode> t = new ArrayList<>();
+        t.add(n(0, 0, 0, Section.STATION));
+        t.add(n(20, 0, 0, Section.TRACK));
+        t.add(n(24, 0, 0, Section.LAUNCH));
+        t.add(n(50, 0, 0, Section.TRACK));
+        t.add(n(70, 0, 20, Section.TRACK));
+        t.add(n(50, 0, 40, Section.BRAKE));
+        t.add(n(36, 0, 40, Section.DROP));
+        t.add(n(20, 0, 40, Section.TRACK));
+        t.add(n(10, -6, 40, Section.CABLE));
+        t.add(n(-6, 0, 40, Section.TRACK));
+        t.add(n(-24, 0, 20, Section.BRAKE));
+        return t;
+    }
+
+    /** A flat round with a quarter turn on a turntable. */
+    public static List<TrackNode> turntableRide() {
+        List<TrackNode> t = new ArrayList<>();
+        t.add(n(0, 0, 0, Section.STATION));
+        t.add(n(20, 0, 0, Section.BOOSTER));
+        t.add(n(30, 0, 0, Section.TURNTABLE));
+        t.add(n(46, 0, 0, Section.TRACK));
+        t.add(n(38, 0, 10, Section.BOOSTER));
+        t.add(n(38, 0, 26, Section.TRACK));
+        t.add(n(20, 0, 44, Section.BOOSTER));
+        t.add(n(0, 0, 44, Section.TRACK));
+        t.add(n(-22, 0, 22, Section.BRAKE));
+        return t;
+    }
+
+    /** A launch into a spur up a slope, out of it backwards, round and home. */
+    public static List<TrackNode> spurRide() {
+        List<TrackNode> t = new ArrayList<>();
+        t.add(n(0, 0, 0, Section.STATION));
+        t.add(n(20, 0, 0, Section.LAUNCH));
+        t.add(n(50, 0, 0, Section.TRACK));
+        t.add(n(66, 0, 0, Section.TRACK));
+        t.add(n(100, 14, 0, Section.SPUR));
+        t.add(n(44, 0, 14, Section.TRACK));
+        t.add(n(20, 0, 24, Section.BOOSTER));
+        t.add(n(0, 0, 24, Section.TRACK));
+        t.add(n(-14, 0, 12, Section.BRAKE));
+        return t;
+    }
+
+    /** The family ride with a transfer track on its way home. */
+    public static List<TrackNode> transferRide() {
+        List<TrackNode> t = blocks();
+        int last = t.size() - 1;
+        t.set(last, n(-20, 0, 0, Section.TRANSFER));
+        t.set(last - 1, n(-34, 1, 4, Section.BRAKE));
+        return t;
+    }
+
     public static TrackPath path(List<TrackNode> nodes) {
         return TrackShape.of(nodes, true);
     }

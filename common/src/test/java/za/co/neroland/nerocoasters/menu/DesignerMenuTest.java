@@ -62,7 +62,7 @@ class DesignerMenuTest {
 
     @Test
     void theButtonsDoNotOverlap() {
-        assertTrue(DesignerData.BUTTON_SIZE > DesignerData.BUTTON_NEW);
+        assertTrue(DesignerData.BUTTON_SIZE > DesignerData.BUTTON_MORE_TRAINS);
         assertTrue(DesignerData.BUTTON_SIZE + DesignerData.SIZE_STEPS.length <= DesignerData.BUTTON_PART);
         assertTrue(DesignerData.BUTTON_PART + Part.values().length <= DesignerData.BUTTON_PRESET);
         assertTrue(DesignerData.BUTTON_PRESET + Presets.IDS.size() <= DesignerData.BUTTON_NODE_BEFORE);
@@ -71,6 +71,7 @@ class DesignerMenuTest {
         assertTrue(DesignerData.BUTTON_FAMILY + Family.values().length <= DesignerData.BUTTON_PAINT);
         assertTrue(DesignerData.BUTTON_PAINT + PAINTS - 1 <= DesignerData.LAST_BUTTON);
         assertEquals(DesignerData.TIME_LEFT + 2, DesignerData.FAMILY);
-        assertEquals(DesignerData.COUNT, DesignerData.PAINT + Livery.Coat.values().length);
+        assertEquals(DesignerData.NODE_SETTING, DesignerData.PAINT + Livery.Coat.values().length);
+        assertEquals(DesignerData.COUNT, DesignerData.TRAINS + 1);
     }
 }

@@ -17,7 +17,6 @@ import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
-import za.co.neroland.nerocoasters.track.Section;
 
 /** Everything on the Ride Designer's screen has its own place on the panel, whichever tab is open. */
 class DesignerLayoutTest {
@@ -82,8 +81,10 @@ class DesignerLayoutTest {
                 all.add(DesignerLayout.step(row, i));
             }
         }
-        for (Section section : Section.values()) {
-            all.add(DesignerLayout.section(section.ordinal()));
+        all.addAll(List.of(DesignerLayout.SECTION_BEFORE, DesignerLayout.SECTION, DesignerLayout.SECTION_AFTER,
+                DesignerLayout.SETTING));
+        for (int i = 0; i < 4; i++) {
+            all.add(DesignerLayout.setting(i));
         }
         apart(all);
     }

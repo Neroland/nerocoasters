@@ -59,14 +59,14 @@ class ChaseCameraTest {
             ChaseCamera.Shot shot = ChaseCamera.of(places, cars, car, seat, yaw, pitch);
             Vec at = shot.at();
             for (int i = 0; i < cars.length; i++) {
-                double[] p = ChaseCamera.inCar(track, cars[i], at);
+                double[] p = ChaseCamera.inCar(places, cars[i], at);
                 for (ChaseCamera.Box box : ChaseCamera.boxes(places.family(), i == 0)) {
                     boolean in = p[0] > box.back() && p[0] < box.ahead() && p[1] > box.low() && p[1] < box.high()
                             && Math.abs(p[2]) < box.beside();
                     assertTrue(!in || i == car, what + " is in car " + i);
                     // Nor is there one on the way out, which a wall may stop anywhere.
-                    boolean free = box.hit(ChaseCamera.inCar(track, cars[i], shot.eyes()),
-                            ChaseCamera.inCar(track, cars[i], shot.from())) == 1;
+                    boolean free = box.hit(ChaseCamera.inCar(places, cars[i], shot.eyes()),
+                            ChaseCamera.inCar(places, cars[i], shot.from())) == 1;
                     assertTrue(free || i == car, what + " goes out through car " + i);
                 }
             }
@@ -110,7 +110,7 @@ class ChaseCameraTest {
     void theCameraNeverGoesUnderACarOnTheTrackOrOverAHangingOne() {
         everywhere(HILLS, (places, cars, car, seat, yaw, pitch, what) -> {
             ChaseCamera.Shot shot = ChaseCamera.of(places, cars, car, seat, yaw, pitch);
-            double height = ChaseCamera.inCar(HILLS, cars[car], shot.at())[1];
+            double height = ChaseCamera.inCar(places, cars[car], shot.at())[1];
             assertTrue(places.family().hangs() ? height < 0.1 : height > 1, () -> what + " is at " + height);
         });
     }
@@ -131,8 +131,8 @@ class ChaseCameraTest {
     void aHangingRiderIsSeenFromTheirOwnSide() {
         CarPlaces places = CarPlaces.of(HILLS, Family.INVERTED);
         double[] cars = train(Family.INVERTED, 14);
-        assertTrue(ChaseCamera.inCar(HILLS, cars[1], ChaseCamera.of(places, cars, 1, 0, 0, 0).at())[2] > 2);
-        assertTrue(ChaseCamera.inCar(HILLS, cars[1], ChaseCamera.of(places, cars, 1, 1, 0, 0).at())[2] < -2);
+        assertTrue(ChaseCamera.inCar(places, cars[1], ChaseCamera.of(places, cars, 1, 0, 0, 0).at())[2] > 2);
+        assertTrue(ChaseCamera.inCar(places, cars[1], ChaseCamera.of(places, cars, 1, 1, 0, 0).at())[2] < -2);
     }
 
     @Test
@@ -142,7 +142,7 @@ class ChaseCameraTest {
         assertTrue(Math.abs(places.spin().at(s)) > 5, "the tub should be turned here");
         double[] cars = {s};
         Vec a = ChaseCamera.of(places, cars, 0, 0, 0, 0).at();
-        double[] p = ChaseCamera.inCar(HILLS, s, a);
+        double[] p = ChaseCamera.inCar(places, s, a);
         assertEquals(0, p[2], 1e-6);
         assertTrue(p[0] < -4);
     }

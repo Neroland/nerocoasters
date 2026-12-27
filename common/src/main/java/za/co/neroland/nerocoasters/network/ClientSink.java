@@ -14,7 +14,7 @@ public interface ClientSink {
     default void change(RidePayloads.RideChange change) {
     }
 
-    default void train(RidePayloads.TrainSync train) {
+    default void traffic(RidePayloads.TrafficSync traffic) {
     }
 
     default void forget(RidePayloads.RideForget ride) {
