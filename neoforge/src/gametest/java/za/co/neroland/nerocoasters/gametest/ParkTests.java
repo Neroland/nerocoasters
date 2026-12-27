@@ -199,6 +199,10 @@ final class ParkTests {
             built.check(guide(guest).state() == Guide.State.TROUBLE && guide(guest).status() == RideStatus.NO_CARS
                     && !guide(guest).runs(), "a guest hears why nothing runs: " + guide(guest));
         }).then(built::addCars).then(() -> built.run().ready() && built.run().energy() > 2000).now(() -> {
+            BlockPos rail = RideStore.get(built.level).pieces(built.ride()).iterator().next();
+            built.check(!guest.gameMode.destroyBlock(node) && !guest.gameMode.destroyBlock(rail)
+                    && ModBlocks.isTrack(built.level.getBlockState(rail)) && built.ride().broken().isEmpty(),
+                    "a guest took somebody else's ride apart");
             platform(built);
             AABB car = built.car().getBoundingBox();
             built.check(!built.level.noCollision(guest, new AABB(car.getCenter(), car.getCenter()).inflate(0.2)),

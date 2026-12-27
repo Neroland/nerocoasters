@@ -6,7 +6,8 @@
   "mixins": [
     "EntityMixin",
     "PlayerListMixin",
-    "PlayerMixin"
+    "PlayerMixin",
+    "ServerPlayerGameModeMixin"
   ],
   "client": [
     "client.AbstractClientPlayerMixin",

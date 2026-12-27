@@ -91,3 +91,6 @@ Reverse turns the whole ride around, so the train runs the other way.
 
 The player who laid the first track owns the ride. The owner and server operators may change it. A ride without an
 owner can be changed by anyone who may build there.
+
+Other players cannot break its nodes, track, supports, Ride Designer or base. Explosions still can, so keep creepers
+away.

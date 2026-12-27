@@ -105,6 +105,24 @@ public final class TrackWork {
                 || player.level().getServer().getPlayerList().isOp(player.nameAndId());
     }
 
+    /**
+     * Whether {@code player} may break the block at {@code pos}: a ride's nodes, track, supports, Ride Designer and base
+     * belong to its owner. Tells a player who may not.
+     */
+    public static boolean mayBreak(ServerPlayer player, BlockPos pos) {
+        ServerLevel level = player.level();
+        RideStore store = RideStore.get(level);
+        Ride ride = store.at(pos);
+        if (ride == null) {
+            ride = store.designedAt(pos);
+        }
+        if (ride == null || mayEdit(player, ride)) {
+            return true;
+        }
+        say(player, "not_yours");
+        return false;
+    }
+
     /** Opens or closes {@code ride} because a player said so: no test lap opens it later. */
     public static void setOpen(ServerLevel level, Ride ride, boolean open) {
         RideStore store = RideStore.get(level);
