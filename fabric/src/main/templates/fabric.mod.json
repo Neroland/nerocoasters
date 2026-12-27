@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Roller coasters for the Neroland mod family: free-form track, trains and stations that work with the other Nero mods.",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "nerocoasters_logo.png",
+  "accessWidener": "nerocoasters.accesswidener",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["za.co.neroland.nerocoasters.fabric.NeroCoastersFabric"],
+    "client": ["za.co.neroland.nerocoasters.fabric.NeroCoastersFabricClient"]
+  },
+  "mixins": [
+    "nerocoasters-common.mixins.json",
+    "nerocoasters.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": ">=${minecraft_version} <${minecraft_version_ceiling}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "nerolandcore": ">=${nerolandcore_version} <2.0.0"
+  }
+}

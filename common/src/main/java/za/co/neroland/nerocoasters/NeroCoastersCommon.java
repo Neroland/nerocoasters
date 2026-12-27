@@ -1,0 +1,65 @@
+package za.co.neroland.nerocoasters;
+
+import net.minecraft.server.MinecraftServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
+import za.co.neroland.nerocoasters.network.CoasterNetwork;
+import za.co.neroland.nerocoasters.platform.Services;
+import za.co.neroland.nerocoasters.registry.ModCreativeTab;
+import za.co.neroland.nerocoasters.telemetry.NeroCoastersTelemetry;
+
+/**
+ * Loader-agnostic entry point for NeroCoasters. Each loader entry point (Fabric / Forge / NeoForge) calls
+ * {@link #init()} once during mod construction.
+ *
+ * <p>The ordering below is not cosmetic. Fabric registers <em>eagerly</em> (the moment a registry class is
+ * touched), so anything that must exist before something else has to be listed before it, on every loader. Later
+ * phases fill the reserved steps; nobody inserts work wherever is convenient.
+ */
+public final class NeroCoastersCommon {
+
+    public static final String MOD_ID = "nerocoasters";
+    public static final Logger LOGGER = LoggerFactory.getLogger("NeroCoasters");
+
+    private NeroCoastersCommon() {
+    }
+
+    /** Called once per loader during mod construction. */
+    public static void init() {
+        LOGGER.info("[NeroCoasters] common init");
+
+        // 0. Platform seams (PlatformInfo, NetworkPlatform), resolved here during construction and never lazily on a tick path.
+        Services.init();
+
+        // 1. Config first: everything below reads it, including telemetry's opt-out flag.
+        NeroCoastersConfig.init();
+
+        // 2. Anonymous, NeroCoasters-only crash reporting (opt-out via telemetryEnabled=false). A build whose DSN is
+        //    the placeholder stays inert (see NeroCoastersTelemetry's PLACEHOLDER_DSN guard).
+        NeroCoastersTelemetry.init();
+
+        // 3. Content registries, in dependency order: data components, blocks, block entities, entities, items and
+        //    menus come here with the first ride; the creative tab stays last.
+        ModCreativeTab.init();
+
+        // 4. Player data (reserved): every store that names a player registers its eraser and exporter with Neroland
+        //    Core here. There is none yet.
+        // 5. Integrations through Neroland Core's APIs (reserved).
+        // 6. Network payloads on NeroCoasters' own channel, nerocoasters:main. Each loader registers the declared
+        //    payloads right after this init returns.
+        CoasterNetwork.init();
+        // 7. The NeroLink module (reserved): it goes last and swallows its own failures.
+    }
+
+    /** Each loader calls this once the server has started. */
+    public static void onServerStarted(MinecraftServer server) {
+        // Reserved: ride networks load here.
+    }
+
+    /** Each loader calls this when the server is stopping. */
+    public static void onServerStopping(MinecraftServer server) {
+        // Reserved: ride networks are saved and dropped here.
+    }
+}
