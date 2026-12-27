@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -128,8 +127,8 @@ public final class SpeedClientGameTest implements FabricClientGameTest {
                 long found = System.nanoTime();
                 BufferBuilder out = new BufferBuilder(memory, RenderTypes.entitySolid(RideRenderer.TEXTURE).primitiveTopology(),
                         DefaultVertexFormat.ENTITY);
-                fill(out, frame.solid(), pose, normal);
-                fill(out, frame.glow(), pose, normal);
+                RideRenderer.put(out, frame.solid(), pose, normal, true);
+                RideRenderer.put(out, frame.glow(), pose, normal, false);
                 long done = System.nanoTime();
                 try (MeshData mesh = out.build()) {
                     corners = mesh == null ? 0 : mesh.drawState().vertexCount();
@@ -142,10 +141,6 @@ public final class SpeedClientGameTest implements FabricClientGameTest {
         say("%s: %d meshes with %d corners in sight", what, draws, corners);
         report(what + ", finding", collect);
         report(what + ", corners", put);
-    }
-
-    private static void fill(VertexConsumer out, List<RideRenderer.Draw> draws, Matrix4f pose, Matrix3f normal) {
-        RideRenderer.put(out, draws, pose, normal);
     }
 
     private static void report(String what, long[] took) {

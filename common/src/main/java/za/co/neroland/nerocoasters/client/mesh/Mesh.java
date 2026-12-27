@@ -14,6 +14,8 @@ public final class Mesh {
     public static final int FLOATS = 8;
     /** Colour, light sample. */
     public static final int INTS = 2;
+    /** How far, in blocks, the view may sway from where the camera is said to be. */
+    private static final float SWAY = 0.25F;
 
     private float[] floats = new float[4 * FLOATS * 64];
     private int[] ints = new int[4 * INTS * 64];
@@ -154,6 +156,32 @@ public final class Mesh {
             vertex(c, u1, v1, far, colourFar);
         }
         slot(slotNear);
+    }
+
+    /**
+     * Whether nobody at this place, in the mesh's own measure, sees the front of the quad that starts at vertex
+     * {@code first}. Close to its edge it counts as seen, for the view sways a little around that place.
+     */
+    public boolean turnedAway(int first, float x, float y, float z) {
+        int a = first * FLOATS;
+        return behind(a, a + FLOATS, a + 2 * FLOATS, x, y, z) && behind(a + 2 * FLOATS, a + 3 * FLOATS, a, x, y, z);
+    }
+
+    private boolean behind(int a, int b, int c, float x, float y, float z) {
+        float ax = floats[a];
+        float ay = floats[a + 1];
+        float az = floats[a + 2];
+        float bx = floats[b] - ax;
+        float by = floats[b + 1] - ay;
+        float bz = floats[b + 2] - az;
+        float cx = floats[c] - ax;
+        float cy = floats[c + 1] - ay;
+        float cz = floats[c + 2] - az;
+        float nx = by * cz - bz * cy;
+        float ny = bz * cx - bx * cz;
+        float nz = bx * cy - by * cx;
+        float before = nx * (x - ax) + ny * (y - ay) + nz * (z - az);
+        return before <= 0 && before * before >= SWAY * SWAY * (nx * nx + ny * ny + nz * nz);
     }
 
     /** Whether these corners run anticlockwise for somebody {@code normal} points at. */

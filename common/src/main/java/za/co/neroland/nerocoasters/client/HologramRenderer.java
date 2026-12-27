@@ -120,7 +120,7 @@ public final class HologramRenderer
         if (model != null && model.count() > 0) {
             List<RideRenderer.Draw> draws = draws(model, state.turn);
             collector.submitCustomGeometry(stack, RideRenderer.glow(),
-                    (pose, out) -> RideRenderer.put(out, draws, pose.pose(), pose.normal()));
+                    (pose, out) -> RideRenderer.put(out, draws, pose.pose(), pose.normal(), false));
         }
     }
     //?} else {
@@ -129,7 +129,7 @@ public final class HologramRenderer
         Mesh model = model(designer);
         if (model != null && model.count() > 0) {
             RideRenderer.put(buffers.getBuffer(RideRenderer.glow()), draws(model, turn(designer, partial)),
-                    stack.last().pose(), stack.last().normal());
+                    stack.last().pose(), stack.last().normal(), false);
         }
     }
     *///?}

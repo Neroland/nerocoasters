@@ -111,15 +111,15 @@ public final class RideRenderer {
             return;
         }
         Frame frame = collect(state.cameraRenderState.pos, state.cameraRenderState.orientation, partialTicks(state));
-        submit(collector, RenderTypes.entitySolid(TEXTURE), frame.solid);
-        submit(collector, RenderTypes.entityTranslucent(TEXTURE), frame.clear);
-        submit(collector, glow(), frame.glow);
+        submit(collector, RenderTypes.entitySolid(TEXTURE), frame.solid, true);
+        submit(collector, RenderTypes.entityTranslucent(TEXTURE), frame.clear, false);
+        submit(collector, glow(), frame.glow, false);
     }
 
-    private static void submit(SubmitNodeCollector collector, RenderType type, List<Draw> draws) {
+    private static void submit(SubmitNodeCollector collector, RenderType type, List<Draw> draws, boolean fronts) {
         if (!draws.isEmpty()) {
             collector.submitCustomGeometry(new PoseStack(), type,
-                    (pose, out) -> put(out, draws, pose.pose(), pose.normal()));
+                    (pose, out) -> put(out, draws, pose.pose(), pose.normal(), fronts));
         }
     }
     //?} else {
@@ -130,15 +130,15 @@ public final class RideRenderer {
             return;
         }
         Frame frame = collect(view.getPosition(), view.rotation(), partialTick);
-        render(poseStack, buffers, RenderTypes.entitySolid(TEXTURE), frame.solid);
-        render(poseStack, buffers, RenderTypes.entityTranslucent(TEXTURE), frame.clear);
-        render(poseStack, buffers, glow(), frame.glow);
+        render(poseStack, buffers, RenderTypes.entitySolid(TEXTURE), frame.solid, true);
+        render(poseStack, buffers, RenderTypes.entityTranslucent(TEXTURE), frame.clear, false);
+        render(poseStack, buffers, glow(), frame.glow, false);
     }
 
     private static void render(PoseStack poseStack, MultiBufferSource.BufferSource buffers, RenderType type,
-            List<Draw> draws) {
+            List<Draw> draws, boolean fronts) {
         if (!draws.isEmpty()) {
-            put(buffers.getBuffer(type), draws, poseStack.last().pose(), poseStack.last().normal());
+            put(buffers.getBuffer(type), draws, poseStack.last().pose(), poseStack.last().normal(), fronts);
             buffers.endBatch(type);
         }
     }
@@ -617,7 +617,11 @@ public final class RideRenderer {
         *///?}
     }
 
-    static void put(VertexConsumer out, List<Draw> draws, Matrix4f pose, Matrix3f normal) {
+    /**
+     * @param pose   a turn at most: the camera is where everything is measured from
+     * @param fronts whether the backs of things are left out, which nobody sees when a render type culls them anyway
+     */
+    static void put(VertexConsumer out, List<Draw> draws, Matrix4f pose, Matrix3f normal, boolean fronts) {
         for (Draw draw : draws) {
             Matrix4f place = new Matrix4f(pose).translate(draw.x, draw.y, draw.z);
             Matrix3f turn = new Matrix3f(normal);
@@ -625,12 +629,22 @@ public final class RideRenderer {
                 place.rotate(draw.turn).scale(1, 1, draw.stretch);
                 turn.rotate(draw.turn);
             }
-            put(out, draw, place, turn);
+            put(out, draw, place, turn, fronts ? eye(draw) : null);
         }
     }
 
+    /** Where the camera is in the measure of what is drawn. */
+    private static Vector3f eye(Draw draw) {
+        Vector3f eye = new Vector3f(-draw.x, -draw.y, -draw.z);
+        if (draw.turn != null) {
+            draw.turn.transformInverse(eye);
+            eye.z /= draw.stretch;
+        }
+        return eye;
+    }
+
     // The matrices are read once and each vertex is turned by hand.
-    private static void put(VertexConsumer out, Draw draw, Matrix4f m, Matrix3f n) {
+    private static void put(VertexConsumer out, Draw draw, Matrix4f m, Matrix3f n, @Nullable Vector3f eye) {
         float m00 = m.m00();
         float m01 = m.m01();
         float m02 = m.m02();
@@ -659,6 +673,12 @@ public final class RideRenderer {
         boolean fades = draw.mesh.fades();
         int overlay = !fades && draw.alpha < 0.9F ? PALE : OverlayTexture.NO_OVERLAY;
         for (int i = 0, f = 0, k = 0; i < draw.mesh.count(); i++, f += Mesh.FLOATS, k += Mesh.INTS) {
+            if (eye != null && i % 4 == 0 && draw.mesh.turnedAway(i, eye.x, eye.y, eye.z)) {
+                i += 3;
+                f += 3 * Mesh.FLOATS;
+                k += 3 * Mesh.INTS;
+                continue;
+            }
             float x = floats[f];
             float y = floats[f + 1];
             float z = floats[f + 2];
