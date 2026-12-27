@@ -159,8 +159,14 @@ public final class ModBlocks {
         *///?}
     }
 
+    /** Whether {@code state} is part of a ride itself: a piece of its track, a node or a support. */
+    public static boolean isTrack(BlockState state) {
+        return state.is(TRACK_PIECE.get()) || state.is(TRACK_NODE.get()) || state.is(STEEL_SUPPORT.get())
+                || state.is(TIMBER_SUPPORT.get());
+    }
+
     private static BlockBehaviour.Properties track(BlockBehaviour.Properties properties) {
-        return metal(properties).strength(1.5F, 6).noCollision().noOcclusion()
+        return metal(properties).strength(1.5F, 6).noOcclusion()
                 .pushReaction(PushReaction.IMMOVEABLE);
     }
 

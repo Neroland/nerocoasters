@@ -25,6 +25,8 @@ public final class RideSettings {
     public enum Option {
         /** Speed, height and G-force on screen. */
         HUD(true),
+        /** What to press at a station to get on, and when the train leaves. */
+        BOARDING_HELP(true),
         /** The view turns with the train but never tilts. */
         LEVEL_HORIZON(false),
         /** Curves and banks tilt the view half as much. */

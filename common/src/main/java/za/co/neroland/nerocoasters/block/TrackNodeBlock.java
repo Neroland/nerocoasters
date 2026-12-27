@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -34,6 +35,7 @@ import za.co.neroland.nerolandcore.repair.FieldRepairable;
 
 import za.co.neroland.nerocoasters.item.RideTool;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
+import za.co.neroland.nerocoasters.server.Boarding;
 import za.co.neroland.nerocoasters.server.TrackWork;
 
 /**
@@ -81,6 +83,12 @@ public class TrackNodeBlock extends Block implements SimpleWaterloggedBlock, Fie
         return state.getValue(LINKED) ? JOINT : LOOSE;
     }
 
+    /** Mobs walk around a ride, not over its rails. */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
+    }
+
     @Override
     protected FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED) ? TrackPieceBlock.water() : super.getFluidState(state);
@@ -95,8 +103,10 @@ public class TrackNodeBlock extends Block implements SimpleWaterloggedBlock, Fie
         return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbourState, random);
     }
 
+    /** For a guest a node in a station is a place to get on; for whoever builds the ride it is a node. */
     private static void open(Level level, BlockPos pos, Player player) {
-        if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) {
+        if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer
+                && !Boarding.guestClick(server, pos, serverPlayer)) {
             NodeMenu.open(server, pos, serverPlayer);
         }
     }

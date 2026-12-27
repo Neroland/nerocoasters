@@ -13,9 +13,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -25,16 +28,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.flat.FlatPlaces;
+import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModEntities;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Family;
-import za.co.neroland.nerocoasters.ride.Ride;
-import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.SeatPlaces;
+import za.co.neroland.nerocoasters.server.Boarding;
 import za.co.neroland.nerocoasters.server.MobRiders;
 import za.co.neroland.nerocoasters.server.RideRun;
 import za.co.neroland.nerocoasters.server.RideServer;
-import za.co.neroland.nerocoasters.server.Tickets;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -59,6 +61,10 @@ public class CarEntity extends Entity {
     /** Riders this tall sit up; the others are on the seat with their feet. */
     private static final double SITS_FROM = 1.3;
     private static final double LIES_BELOW_HIP = 0.1;
+    /** A car that moved less than this in a tick stands. */
+    private static final double STANDS = 1.0E-4;
+    /** The furthest somebody is moved out of the way in a tick, in blocks. */
+    private static final double SHOVE = 0.6;
 
     /** Puts a client's car where its train is. */
     public interface Driver {
@@ -71,6 +77,8 @@ public class CarEntity extends Entity {
     private @Nullable SeatPlaces placesBefore;
     private double at;
     private double before;
+    /** Whether it stood where it is a tick ago too. */
+    private boolean still;
     /** Who got off last, by entity number, and the seat they had. */
     private int left = -1;
     private int leftSeat;
@@ -182,6 +190,8 @@ public class CarEntity extends Entity {
         before = from;
         places = next;
         at = s;
+        // Setting the position resets the box.
+        AABB old = getBoundingBox();
         Vec p = next.position(s);
         setPos(p.x(), p.y(), p.z());
         Vec d = next.along(s);
@@ -189,8 +199,46 @@ public class CarEntity extends Entity {
         setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d.y())))));
         // Around the seats, wherever they are: that is what a player clicks and what must be within their reach.
         Vec[] box = next.bounds(s);
-        setBoundingBox(new AABB(box[0].x(), box[0].y(), box[0].z(), box[1].x(), box[1].y(), box[1].z()));
+        AABB now = new AABB(box[0].x(), box[0].y(), box[0].z(), box[1].x(), box[1].y(), box[1].z());
+        still = Math.abs(from - s) < STANDS && Math.abs(old.minX - now.minX) + Math.abs(old.minY - now.minY)
+                + Math.abs(old.minZ - now.minZ) + Math.abs(old.maxX - now.maxX) + Math.abs(old.maxY - now.maxY)
+                + Math.abs(old.maxZ - now.maxZ) < STANDS;
+        setBoundingBox(now);
+        if (!still && level() instanceof ServerLevel) {
+            for (Mob mob : level().getEntitiesOfClass(Mob.class, now)) {
+                makeWay(mob);
+            }
+        }
     }
+
+    /** Whether it can be walked into like a wall. A car that moves, or stands askew, pushes instead. */
+    private boolean solid() {
+        return still && places != null && places.square(at);
+    }
+
+    /** Moves {@code who} aside when they stand where this car is. The side that moves them calls it, every tick. */
+    public void makeWay(LivingEntity who) {
+        if (places == null || solid() || who.noPhysics || who.isPassenger()) {
+            return;
+        }
+        Vec aside = places.aside(at, new Vec(who.getX(), who.getY(), who.getZ()), who.getBbWidth(), who.getBbHeight());
+        if (aside != null) {
+            Vec step = aside.length() > SHOVE ? aside.unit().times(SHOVE) : aside;
+            who.move(MoverType.SELF, new Vec3(step.x(), 0, step.z()));
+        }
+    }
+
+    //? if >=1.21.6 {
+    @Override
+    public boolean canBeCollidedWith(@Nullable Entity other) {
+        return solid() && !(other != null && other.getVehicle() instanceof CarEntity);
+    }
+    //?} else {
+    /*@Override
+    public boolean canBeCollidedWith() {
+        return solid();
+    }
+    *///?}
 
     @Override
     public void tick() {
@@ -205,15 +253,11 @@ public class CarEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (player.isSecondaryUseActive() || locked() || free() == 0 || player.isPassenger()) {
+        if (player.isSecondaryUseActive() || player.isPassenger()) {
             return InteractionResult.PASS;
         }
-        if (player instanceof ServerPlayer guest && !MobRiders.lead(guest, this)) {
-            ServerLevel server = guest.level();
-            Ride ride = RideStore.get(server).ride(ride());
-            if (ride == null || Tickets.admit(guest, ride) && !player.startRiding(this)) {
-                return InteractionResult.PASS;
-            }
+        if (player instanceof ServerPlayer guest) {
+            Boarding.click(guest, this);
         }
         return InteractionResult.SUCCESS;
     }
@@ -290,7 +334,17 @@ public class CarEntity extends Entity {
 
     /** Where {@code mob} can stand to climb into the next free seat; null when there is no such place. */
     public @Nullable Vec3 beside(LivingEntity mob) {
-        return places == null ? null : beside(mob, at, getPassengers().size());
+        if (places == null) {
+            return null;
+        }
+        Vec3 best = null;
+        for (Vec exit : places.exits(at, getPassengers().size())) {
+            Vec3 spot = standingSpot(mob, BlockPos.containing(exit.x(), exit.y(), exit.z()));
+            if (spot != null && (best == null || mob.distanceToSqr(spot) < mob.distanceToSqr(best))) {
+                best = spot;
+            }
+        }
+        return best;
     }
 
     private @Nullable Vec3 beside(LivingEntity who, double s, int seat) {
@@ -306,12 +360,21 @@ public class CarEntity extends Entity {
     /** Standing on the floor under {@code pos}, if there is one and the passenger fits there. */
     private @Nullable Vec3 standingSpot(LivingEntity passenger, BlockPos pos) {
         BlockPos floor = pos.below();
-        VoxelShape shape = level().getBlockState(floor).getCollisionShape(level(), floor);
-        if (shape.isEmpty()) {
+        BlockState under = level().getBlockState(floor);
+        VoxelShape shape = under.getCollisionShape(level(), floor);
+        // Nobody is put down on the rails, where the next train comes.
+        if (shape.isEmpty() || ModBlocks.isTrack(under)) {
             return null;
         }
         Vec3 spot = new Vec3(pos.getX() + 0.5, floor.getY() + shape.max(Direction.Axis.Y), pos.getZ() + 0.5);
-        return level().noCollision(passenger, passenger.getDimensions(Pose.STANDING).makeBoundingBox(spot)) ? spot : null;
+        // Only blocks count: a train that stands beside the spot does not make it a bad one.
+        for (VoxelShape wall : level().getBlockCollisions(passenger,
+                passenger.getDimensions(Pose.STANDING).makeBoundingBox(spot))) {
+            if (!wall.isEmpty()) {
+                return null;
+            }
+        }
+        return spot;
     }
 
     /** Only for the mobs in it. Vanilla saves a car with a single player in it with that player. */
@@ -322,7 +385,7 @@ public class CarEntity extends Entity {
 
     @Override
     public boolean isPickable() {
-        return !locked() && !isRemoved();
+        return (still || !locked()) && !isRemoved();
     }
 
     @Override

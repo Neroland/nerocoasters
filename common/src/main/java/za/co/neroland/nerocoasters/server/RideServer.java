@@ -43,6 +43,7 @@ public final class RideServer {
                 runs.computeIfAbsent(ride.id(), id -> new RideRun(level, ride)).tick();
             }
         }
+        Boarding.tick(server);
     }
 
     /** The running side of {@code ride}; null before its first tick. */
@@ -107,6 +108,7 @@ public final class RideServer {
         TrackWork.clear();
         PlanWork.clear();
         Tickets.clear();
+        Boarding.clear();
         PhotoBook.clear();
         MobRiders.clear();
     }

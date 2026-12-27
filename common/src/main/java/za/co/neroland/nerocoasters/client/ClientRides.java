@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.nerocoasters.client.mesh.RideLines;
@@ -19,6 +20,7 @@ import za.co.neroland.nerocoasters.network.ClientSink;
 import za.co.neroland.nerocoasters.network.RidePayloads.CartSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.DeskInfo;
 import za.co.neroland.nerocoasters.network.RidePayloads.FlatSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.GuideSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanSync;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanTest;
 import za.co.neroland.nerocoasters.network.RidePayloads.PlanText;
@@ -202,6 +204,12 @@ public final class ClientRides implements ClientSink {
         }
     }
 
+    @Override
+    public void guide(GuideSync guide) {
+        settle();
+        BoardingHud.told(guide.guide());
+    }
+
     /** At the end of a client tick. */
     static void tick() {
         settle();
@@ -226,6 +234,7 @@ public final class ClientRides implements ClientSink {
             PLANS.clear();
             CARTS.clear();
             Fireworks.clear();
+            BoardingHud.clear();
         }
     }
 
@@ -238,7 +247,16 @@ public final class ClientRides implements ClientSink {
         return new Vec(at.x, at.y, at.z);
     }
 
+    /** Puts {@code car} on its ride, and the local player out of its way; the server does that for mobs. */
     private static void place(CarEntity car) {
+        put(car);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && !player.isSpectator() && !player.getAbilities().flying) {
+            car.makeWay(player);
+        }
+    }
+
+    private static void put(CarEntity car) {
         ClientRide ride = RIDES.get(car.ride());
         if (ride == null) {
             return;

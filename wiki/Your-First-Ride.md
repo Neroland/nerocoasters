@@ -69,7 +69,7 @@ Any other source of Neroland energy can feed the inlet too. See [Trains and powe
 1. Use a **Steel Car** on the station's track. Use more to make the train longer, as long as the station is long enough.
 2. Place a **Control Desk** within 16 blocks of the station if you want to send the train yourself or stop it in an
    emergency. See [Control Desk](Control-Desk.md).
-3. Use the car to sit in it. A car seats four. Soon after the first rider sits down the bars lock and the train
+3. Walk up to the train: your screen shows what to press and arrows point at the free seats. Use a car to sit in it. A car seats four. Soon after the first rider sits down the bars lock and the train
    leaves.
 
 ![The view from the front seat at the top of the lift](images/first-ride-front-seat.jpg)

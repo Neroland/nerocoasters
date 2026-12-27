@@ -62,6 +62,7 @@ public final class CoasterClient {
         RideRenderer.tick();
         RideSounds.tick(minecraft);
         RideHud.tick(minecraft);
+        BoardingHud.tick(minecraft);
         RideKeys.tick(minecraft);
         ShowEffects.tick(minecraft);
         if (settings) {

@@ -2,7 +2,29 @@
 
 ![The view from the front seat](images/park-riding.jpg)
 
-Use a car to sit down. The lap bar locks when the train leaves, and you can get off when it is back in the station.
+## Getting on
+
+1. Walk to the station. When you are close, a line on your screen says what you can do.
+2. While there is a free seat it says **Get on**, and green arrows point at the cars that have one.
+3. Use a car (right-click) to sit down. You can also use the track of the station: you get the nearest free seat.
+4. Once you sit, it says when the ride starts. **Sneak** to get off before that.
+
+![Green arrows over the cars with a free seat, and Get on](images/riding-get-on.jpg)
+
+The lap bar locks when the train leaves, and you can get off when it is back in the station.
+
+| Your screen says | What it means |
+|------------------|---------------|
+| Get on for 5 credits | The ride has a [price](Gates-and-Tickets.md). The first use shows it, the second takes a ticket. |
+| Every seat is taken | Wait for the next round. |
+| You can get on in about 20 s | The train is on its way round. |
+| The ride starts in 8 s | Sit back. It starts sooner once every seat is taken. |
+| The ride starts when somebody sends it | It is set to By hand. Press Send train at the [Control Desk](Control-Desk.md), or choose With riders there. |
+| Not running | The reason follows. If the ride is yours, it also says what to do. |
+
+It works the same on [flat rides](Flat-Rides.md). The setting Boarding help turns the line and the arrows off.
+
+Track, supports and a train that stands in the station are solid. A train on the move pushes you aside.
 
 ## What you see
 
@@ -28,6 +50,7 @@ Coasters are not for every stomach. These settings change only what you see, and
 | Setting | At first | What it does |
 |---------|----------|--------------|
 | Ride panel | On | Shows speed, G-force, height and airtime. |
+| Boarding help | On | At a station, shows what to press to get on and when the ride starts. |
 | Level horizon | Off | Your view turns with the train but never tilts, not even in a loop. |
 | Softer roll | Off | Curves and banks tilt your view only half as much. |
 | Wider view at speed | On | Your view gets a little wider the faster you go. |

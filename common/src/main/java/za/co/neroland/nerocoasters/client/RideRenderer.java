@@ -74,6 +74,7 @@ public final class RideRenderer {
     private static final Mesh BEACON = CartMesh.beacon(false);
     private static final Mesh BEACON_LIT = CartMesh.beacon(true);
     private static final Mesh WARNING = Marks.warning();
+    private static final Mesh ARROW = Marks.arrow();
     static final int[] BRIGHT = {0xF000F0};
 
     private static int ticks;
@@ -237,6 +238,12 @@ public final class RideRenderer {
         }
         for (ClientPlan plan : ClientRides.plans()) {
             ghost(plan, camera, cone, partial, frame.clear);
+        }
+        for (Vec arrow : BoardingHud.arrows()) {
+            Vec at = from(arrow, camera).plus(new Vec(0, 0.08 * Math.sin((ticks + partial) * 0.15), 0));
+            if (cone.sees(at.x(), at.y(), at.z(), 1)) {
+                draws.add(new Draw(ARROW, at, new Quaternionf().rotateY((ticks + partial) * 0.05F), BRIGHT, 1));
+            }
         }
         ShowEffects.draw(level, camera, cone, partial, draws, frame.glow);
         return frame;

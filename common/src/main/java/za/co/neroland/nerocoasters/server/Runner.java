@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.TrainState;
 
 /** What moves on a ride while somebody is near: the trains of a coaster, or the cabins of a flat ride. Memory only. */
@@ -49,6 +50,12 @@ interface Runner {
 
     /** The cars of train {@code number} that are in the world; a flat ride has one train. */
     List<CarEntity> cars(int number);
+
+    /** Every car that is in the world. */
+    List<CarEntity> cars();
+
+    /** What the riders of {@code car}, which stands in a station, wait for. */
+    Guide leaves(CarEntity car, boolean runs);
 
     /** About how many seconds until a guest can leave with it. */
     double seconds();

@@ -1,6 +1,8 @@
 package za.co.neroland.nerocoasters.ride;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -33,6 +35,25 @@ class CarPlacesTest {
                 assertEquals(-seat.aside(), hip.z(), 0.02, family + " " + i);
                 assertEquals(seat.turn() == 0 ? 1 : -1, places.facing(STATION, i).x(), 0.01, family + " " + i);
             }
+        }
+    }
+
+    @Test
+    void whoeverStandsInTheWayIsMovedOutOfIt() {
+        for (Family family : Family.values()) {
+            CarPlaces places = CarPlaces.of(TRACK, family);
+            assertTrue(places.square(STATION), family + " stands along the grid in the station");
+            Vec hip = places.hip(STATION, 0);
+            for (double off : new double[] {-0.3, 0.3}) {
+                Vec feet = hip.plus(new Vec(0, -0.6, off));
+                Vec aside = places.aside(STATION, feet, 0.6, 1.8);
+                assertNotNull(aside, family + " " + off);
+                assertEquals(0, aside.x(), 0.01, family + " pushes to its side");
+                assertEquals(0, aside.y(), 1.0E-9, family + " pushes level");
+                assertNull(places.aside(STATION, feet.plus(aside.times(1.01)), 0.6, 1.8), family + " pushes far enough");
+            }
+            assertNull(places.aside(STATION, hip.plus(new Vec(0, 4, 0)), 0.6, 1.8), family + " leaves those above alone");
+            assertNull(places.aside(STATION, hip.plus(new Vec(5, 0, 0)), 0.6, 1.8), family + " leaves those ahead alone");
         }
     }
 
