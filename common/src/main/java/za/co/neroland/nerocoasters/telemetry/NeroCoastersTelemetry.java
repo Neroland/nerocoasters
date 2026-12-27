@@ -66,10 +66,11 @@ public final class NeroCoastersTelemetry {
     private static final String PLACEHOLDER_DSN = "https://00000000000000000000000000000000@o0.ingest.de.sentry.io/0";
 
     /**
-     * Sentry DSN of this build: the placeholder until NeroCoasters has its own Sentry project (EU ingest), so nothing
-     * is sent yet. A DSN is a public client key (write-only ingest), safe to ship in the jar.
+     * Sentry DSN of this build: the NeroCoasters project (EU ingest). A DSN is a public client key (write-only
+     * ingest), safe to ship in the jar.
      */
-    private static final String DSN = PLACEHOLDER_DSN;
+    private static final String DSN =
+            "https://8821465ec5965ced62219e4ff9d93451@o4511183823241216.ingest.de.sentry.io/4512674366685264";
 
     /** Stack traces must contain this package for an event to be sent. */
     private static final String PACKAGE_MARKER = "za.co.neroland.nerocoasters";

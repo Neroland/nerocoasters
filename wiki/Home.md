@@ -42,7 +42,7 @@ build it from your materials. Give it power, take the front seat, and open a par
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| `telemetryEnabled` | `true` | Allows anonymous crash reports. This version has nowhere to send them, so none leave your computer. |
+| `telemetryEnabled` | `true` | Allows anonymous crash reports, with no personal data. Set it to `false` to turn them off. |
 | `builderBlocksPerSecond` | `4` | How many blocks a Builder Cart lays in a second, from 1 to 40. The server decides. |
 | `mostTrains` | `8` | The most trains one ride may have, from 1 to 8. The server decides. |
 | `mostCars` | `8` | The most cars one train may have, from 1 to 8. Some families allow fewer. The server decides. |

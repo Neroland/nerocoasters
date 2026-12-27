@@ -53,8 +53,7 @@ Your ride settings, such as a level horizon, are in `config/nerocoasters-client.
 
 ## Crash reports (telemetry)
 
-This version sends no crash reports, because no reporting address is built in. When a later version has one, it
-follows these rules: anonymous reports about NeroCoasters's own errors go to Sentry (EU servers).
+Anonymous reports about NeroCoasters's own errors go to Sentry (EU servers).
 
 - Reporting is on by default and you can turn it off: set `telemetryEnabled=false` in `config/nerocoasters.properties`
   (takes effect on restart). This setting is yours; a server cannot change it.

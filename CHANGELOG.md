@@ -18,6 +18,7 @@ All notable changes to NeroCoasters are documented here. The format follows
 - An organ tune for the Carousel, and sounds for the motors, the drop and the magnets.
 - `/nerocoasters gallery` shows all four, and the Nero Mods Demo world has a Sky Wheel and a Carousel.
 - A wiki page: Flat rides.
+- Anonymous crash reports, with no personal data. Turn them off with `telemetryEnabled=false` in `config/nerocoasters.properties`.
 
 ### Changed
 
