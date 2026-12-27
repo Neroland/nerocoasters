@@ -37,8 +37,20 @@ The section is what the track from this node to the next one does:
 | Station | The train stops here and riders get in and out. It must be straight. |
 | Chain Lift | Pulls the train up at a steady speed. It must be straight. |
 | Brakes | Slows the train down. |
+| Cable Lift | Pulls the train up fast. It must be straight. |
+| Launch | Throws the train forward. |
+| Booster | Rolls a slow train on. |
+| Block Brake | Holds a train while another one is ahead. |
+| Holding Brake | Stops every train for a few seconds. |
+| Drop Track | Falls with the train on it. |
+| Turntable | Turns with the train on it. |
+| Transfer Track | Takes trains off the ride and puts them back. |
+| Spur | The end of a dead end. The train leaves it backwards. |
 
-Without power the lift, the brakes and the station all hold the train where it is.
+Click the section's name to choose. Some have a number too, such as the speed of a Launch or the depth of a Drop Track.
+[Moving track](Moving-Track.md) explains them all.
+
+Without power lifts, brakes and the station all hold the train where it is.
 
 ### Steering
 
@@ -51,7 +63,7 @@ A node normally lets the track find its own way through. Turn steering on to set
 
 ![The settings of a Track Node](images/first-ride-node-screen.jpg)
 
-Each value moves in steps of 1, 5 or 15 degrees.
+Each angle moves in steps of 1, 5 or 15 degrees.
 
 A loop is five steered nodes in a circle with a pitch of 0, 90, 180, 270 and 360 degrees. Set each node a little to the
 side of the one before it, so the track passes beside itself at the bottom.

@@ -35,7 +35,24 @@ public enum Part {
     TOP_HAT("top_hat", false),
     BRAKES("brakes", false),
     /** The way back to the first node. */
-    FINISH("finish", false);
+    FINISH("finish", false),
+    /** Up a hill on a fast cable. */
+    CABLE_LIFT("cable_lift", false),
+    LAUNCH("launch", false),
+    /** Drive wheels that give a slow train a push. */
+    BOOSTER("booster", false),
+    /** Where a train waits while the track ahead is taken. */
+    BLOCK_BRAKE("block_brake", false),
+    /** Holds every train for a few seconds. */
+    HOLDING_BRAKE("holding_brake", false),
+    /** A piece of track that falls with the train on it. */
+    DROP_TRACK("drop_track", false),
+    /** A piece of track that turns with the train on it. */
+    TURNTABLE("turntable", true),
+    /** Slides trains off the ride and back. */
+    TRANSFER("transfer", false),
+    /** A dead end with a switch; the train comes out backwards. */
+    SPUR("spur", true);
 
     private static final Part[] ALL = values();
 

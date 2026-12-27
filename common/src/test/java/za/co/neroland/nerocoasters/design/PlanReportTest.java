@@ -14,6 +14,7 @@ import za.co.neroland.nerocoasters.physics.Rating;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TestTracks;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -105,6 +106,91 @@ class PlanReportTest {
         RidePlan hard = with(with(with(Elements.station(START, 0, 18, 4), Part.LIFT_HILL, 24), Part.DROP, 23), Part.TURN, 9);
         assertFalse(as(Family.STEEL, hard).contains(Problem.TOO_HEAVY), as(Family.STEEL, hard).toString());
         assertTrue(as(Family.MINE_TRAIN, hard).contains(Problem.TOO_HEAVY), as(Family.MINE_TRAIN, hard).toString());
+    }
+
+    private static RidePlan round(List<TrackNode> nodes, int cars) {
+        return RidePlan.of(nodes, true, cars, Livery.PLAIN);
+    }
+
+    private static double value(RidePlan plan, Problem problem) {
+        return PlanReport.of(plan, 1).problems().stream().filter(f -> f.problem() == problem).findFirst().orElseThrow().value();
+    }
+
+    @Test
+    void moreTrainsNeedMoreBlocks() {
+        RidePlan ride = round(TestTracks.dropRide(), 2);
+        int most = PlanReport.of(ride, 1).mostTrains();
+        assertEquals(2, most);
+        assertFalse(problems(ride.withTrains(most)).contains(Problem.TOO_MANY_TRAINS));
+        assertEquals(most, value(ride.withTrains(most + 1), Problem.TOO_MANY_TRAINS));
+        assertEquals(1, PlanReport.of(round(TestTracks.familyRide(), 2), 1).mostTrains());
+        assertEquals(1, PlanReport.of(Elements.station(START, 0, 18, 4), 1).mostTrains());
+    }
+
+    @Test
+    void movingPiecesHaveToFitTheTrainAndTheTrack() {
+        assertEquals(List.of(), problems(round(TestTracks.dropRide(), 2)));
+        assertEquals(List.of(), problems(round(TestTracks.turntableRide(), 2)));
+        assertTrue(value(round(TestTracks.turntableRide(), 8), Problem.PIECE_TOO_SHORT) < 8);
+        List<TrackNode> bent = new ArrayList<>(TestTracks.turntableRide());
+        bent.set(2, bent.get(2).withSection(Section.TURNTABLE, 30));
+        assertTrue(problems(round(bent, 2)).contains(Problem.NOT_LINED_UP));
+    }
+
+    @Test
+    void aSpurHasToHoldTheTrainAndStopIt() {
+        assertTrue(value(round(TestTracks.spurRide(), 2), Problem.HITS_BUFFER) > 10);
+        List<TrackNode> slow = new ArrayList<>(TestTracks.spurRide());
+        slow.set(1, slow.get(1).withSection(Section.LAUNCH, 16));
+        assertFalse(problems(round(slow, 2)).contains(Problem.HITS_BUFFER));
+        assertTrue(value(round(shortSpur(), 8), Problem.SPUR_TOO_SHORT) < 8);
+    }
+
+    /** The spur ride with a dead end of 12 blocks. */
+    private static List<TrackNode> shortSpur() {
+        List<TrackNode> nodes = new ArrayList<>(TestTracks.spurRide());
+        nodes.set(4, TrackNode.free(new Vec(78, 0, 0), Section.SPUR));
+        return nodes;
+    }
+
+    @Test
+    void aBlockShorterThanTheTrainIsFound() {
+        List<TrackNode> nodes = new ArrayList<>(TestTracks.dropRide());
+        nodes.set(10, nodes.get(10).withSection(Section.BLOCK));
+        assertFalse(problems(round(nodes, 2)).contains(Problem.BLOCK_TOO_SHORT));
+        // It would wait there with the train in the station right behind it.
+        assertTrue(value(round(nodes, 8), Problem.BLOCK_TOO_SHORT) > 15);
+    }
+
+    @Test
+    void aShortLaunchIsOnlyAWarning() {
+        RidePlan plan = with(with(Elements.station(START, 0, 18, 4), Part.LAUNCH, 8), Part.STRAIGHT, 30);
+        PlanReport report = PlanReport.of(plan, 1);
+        assertTrue(value(plan, Problem.LAUNCH_TOO_SHORT) < 22);
+        assertTrue(report.run().finished());
+        RidePlan fits = with(with(Elements.station(START, 0, 18, 4), Part.LAUNCH,
+                Elements.fitting(Part.LAUNCH, 0, 1, Family.STEEL, 4)), Part.STRAIGHT, 30);
+        assertFalse(problems(fits).contains(Problem.LAUNCH_TOO_SHORT));
+    }
+
+    @Test
+    void fittingDevicesWork() {
+        for (Family family : Family.values()) {
+            RidePlan launched = Elements.add(Elements.station(START, 0, 18, 4, Livery.of(family)), Part.LAUNCH,
+                    Elements.fitting(Part.LAUNCH, 0, 1, family, 4), false);
+            double speed = PlanReport.of(launched, 1).endSpeed();
+            assertTrue(speed > 22, family + " " + speed);
+            for (Part part : new Part[] {Part.BOOSTER, Part.BLOCK_BRAKE, Part.HOLDING_BRAKE, Part.CABLE_LIFT, Part.SPUR}) {
+                RidePlan plan = with(launched, part, Elements.fitting(part, speed, 1, family, 4));
+                plan = Elements.add(plan, Part.STRAIGHT, 20, false);
+                List<Problem> found = new ArrayList<>(problems(plan));
+                // Low families cannot build a dead end high enough for a full launch.
+                if (part == Part.SPUR && family.limits().tallest() < 40) {
+                    found.remove(Problem.HITS_BUFFER);
+                }
+                assertEquals(List.of(Problem.OPEN), found, family + " " + part);
+            }
+        }
     }
 
     @Test

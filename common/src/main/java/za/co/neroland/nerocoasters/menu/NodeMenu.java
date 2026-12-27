@@ -194,8 +194,14 @@ public class NodeMenu extends AbstractContainerMenu {
         return step == 0 ? null : node.withLean(true, TrackChain.wrap(node.lean() + step));
     }
 
-    /** A section's number changed by {@code step}, within its limits; never 0, which would mean the usual one. */
+    /**
+     * A section's number changed by {@code step}, within its limits; never 0, which would mean the usual one. Only
+     * brakes have it below their least: a crawl.
+     */
     private static int stepped(Section kind, int from, int step) {
+        if (kind == Section.BRAKE && step < 0 && from + step < kind.least()) {
+            return 0;
+        }
         int next = Math.max(kind.least(), Math.min(kind.most(), from + step));
         return next != 0 ? next : step > 0 ? 1 : -1;
     }

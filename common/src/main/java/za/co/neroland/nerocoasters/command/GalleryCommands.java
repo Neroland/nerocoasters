@@ -28,7 +28,7 @@ import za.co.neroland.nerocoasters.track.TrackNode;
 
 /**
  * {@code /nerocoasters gallery}, {@code gallery build} and {@code gallery clear}: a finished ride to try, a small ride of
- * every family and a planned one with a Builder Cart to watch, for operators in creative mode. They belong to nobody,
+ * every family, three with moving track and a planned one with a Builder Cart to watch, for operators in creative mode. They belong to nobody,
  * need no power, and are built through free space only. There is one gallery at a time in each dimension.
  */
 final class GalleryCommands {
@@ -49,15 +49,23 @@ final class GalleryCommands {
         for (Family family : Family.values()) {
             families.put(family, GalleryLayout.family(family, at.getX(), at.getY(), at.getZ()));
         }
+        BlockPos row = GalleryLayout.moving(at.getX(), at.getY(), at.getZ());
         if (!freeBeside(level, Ride.at(nodes.get(0))) || !free(level, nodes)
-                || !families.values().stream().allMatch(row -> free(level, row))) {
+                || !families.values().stream().allMatch(small -> free(level, small))
+                || !freeRow(level, row)) {
             c.getSource().sendFailure(Component.translatable("nerocoasters.gallery.no_room"));
             return 0;
         }
         Ride ride = TrackWork.buildShow(level, nodes, GalleryLayout.CARS);
         BlockPos first = Ride.at(nodes.get(0));
         TrackWork.showDesigner(level, ride, GalleryLayout.designer(first), Direction.NORTH);
-        families.forEach((family, row) -> TrackWork.buildShow(level, row, FamilyRow.CARS, Livery.of(family)));
+        families.forEach((family, small) -> TrackWork.buildShow(level, small, FamilyRow.CARS, Livery.of(family)));
+        for (MovingRow moving : MovingRow.values()) {
+            TrackWork.buildShow(level, moving.ride(row.getX(), row.getY(), row.getZ()), moving.cars(),
+                    Livery.of(moving.family()), moving.trains());
+        }
+        level.setBlock(MovingRow.desk(row.getX(), row.getY(), row.getZ()), ModBlocks.CONTROL_DESK.get().defaultBlockState()
+                .setValue(MachineBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
         for (BlockPos pos : GalleryLayout.posts(first)) {
             level.setBlock(pos, ModBlocks.STEEL_SUPPORT.get().defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -113,18 +121,31 @@ final class GalleryCommands {
                 TrackWork.removeShow(level, ride);
                 continue;
             }
+            MovingRow moving = MovingRow.of(ride.nodes());
+            if (moving != null) {
+                if (moving == MovingRow.YARD) {
+                    BlockPos row = moving.corner(ride.nodes());
+                    takeAway(level, MovingRow.desk(row.getX(), row.getY(), row.getZ()), ModBlocks.CONTROL_DESK.get());
+                }
+                TrackWork.removeShow(level, ride);
+                continue;
+            }
             BlockPos first = Ride.at(ride.nodes().get(0));
             List<BlockPos> spots = GalleryLayout.machines(first);
             for (int i = 0; i < spots.size(); i++) {
-                if (level.getBlockState(spots.get(i)).is(machine(i))) {
-                    level.setBlock(spots.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                }
+                takeAway(level, spots.get(i), machine(i));
             }
             takeAway(level, GalleryLayout.posts(first), ModBlocks.STEEL_SUPPORT.get());
             takeAway(level, GalleryLayout.trestles(first), ModBlocks.TIMBER_SUPPORT.get());
             TrackWork.removeShow(level, ride);
         }
         return shows.size();
+    }
+
+    private static void takeAway(ServerLevel level, BlockPos pos, Block machine) {
+        if (level.getBlockState(pos).is(machine)) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
     }
 
     private static void takeAway(ServerLevel level, List<BlockPos> posts, Block block) {
@@ -155,6 +176,15 @@ final class GalleryCommands {
             }
         }
         return true;
+    }
+
+    private static boolean freeRow(ServerLevel level, BlockPos row) {
+        for (MovingRow moving : MovingRow.values()) {
+            if (!free(level, moving.ride(row.getX(), row.getY(), row.getZ()))) {
+                return false;
+            }
+        }
+        return free(level, MovingRow.desk(row.getX(), row.getY(), row.getZ()));
     }
 
     private static boolean free(ServerLevel level, List<TrackNode> nodes) {

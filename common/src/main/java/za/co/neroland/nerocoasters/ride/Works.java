@@ -40,7 +40,8 @@ public record Works(@Nullable RidePlan plan, List<Support> supports, boolean bui
                     .forGetter(RidePlan::parts),
             Codec.INT.optionalFieldOf("cars", RidePlan.FEWEST_CARS).forGetter(RidePlan::cars),
             Codec.BOOL.optionalFieldOf("supports", true).forGetter(RidePlan::supports),
-            Ride.LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(RidePlan::livery))
+            Ride.LIVERY.optionalFieldOf("livery", Livery.PLAIN).forGetter(RidePlan::livery),
+            Codec.INT.optionalFieldOf("trains", 1).forGetter(RidePlan::trains))
             .apply(i, RidePlan::new));
 
     private static final Codec<Support> SUPPORT = RecordCodecBuilder.create(i -> i.group(

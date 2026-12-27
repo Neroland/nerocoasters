@@ -76,6 +76,11 @@ public final class GalleryLayout {
         return FamilyRow.ride(family, x - 45, y, z + 46);
     }
 
+    /** The north-west corner of the {@link MovingRow}, south of the families. */
+    static BlockPos moving(int x, int y, int z) {
+        return new BlockPos(x - 45, y, z + 80);
+    }
+
     /** The ride that is still to be built, north of the first one. */
     public static RidePlan site(int x, int y, int z) {
         return Presets.of(Presets.IDS.indexOf("loop_and_screw"), new Vec(x + 14.5, y + 1.5, z - 15.5), 90);

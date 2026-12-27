@@ -33,6 +33,8 @@ import za.co.neroland.nerocoasters.client.mesh.CarLook;
 import za.co.neroland.nerocoasters.client.mesh.CartMesh;
 import za.co.neroland.nerocoasters.client.mesh.Marks;
 import za.co.neroland.nerocoasters.client.mesh.Mesh;
+import za.co.neroland.nerocoasters.client.mesh.Prop;
+import za.co.neroland.nerocoasters.client.mesh.RideSigns;
 import za.co.neroland.nerocoasters.client.mesh.Skin;
 import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
@@ -44,7 +46,7 @@ import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
 /**
- * Draws every ride of the world: the track out of prepared meshes, stretch by stretch, with its supports, its train
+ * Draws every ride of the world: the track out of prepared meshes, stretch by stretch, with its supports, its trains
  * and its Builder Cart, and see-through the plans that are not built yet. Nothing is worked out
  * per frame but what is in sight and where the cars are.
  */
@@ -56,7 +58,10 @@ public final class RideRenderer {
             Identifier.fromNamespaceAndPath(NeroCoastersCommon.MOD_ID, "textures/entity/ride.png");
     /** Ticks after which a stretch looks up its light again. */
     private static final int LIGHT_EVERY = 40;
+    private static final int MOVING_LIGHT = 5;
     private static final int REST = 200;
+    /** How far the lights of a launch run in a tick, in blocks; less than half the way between two of them. */
+    private static final double LAUNCH_RUN = 0.11;
     private static final double CAR_REACH = 3.3;
     private static final double SMALL_CAR = 160;
 
@@ -80,7 +85,11 @@ public final class RideRenderer {
         }
 
         Draw(Mesh mesh, Vec at, @Nullable Quaternionf turn, int[] light, float alpha) {
-            this(mesh, (float) at.x(), (float) at.y(), (float) at.z(), turn, 1, light, 0, alpha);
+            this(mesh, at, turn, light, 0, alpha);
+        }
+
+        Draw(Mesh mesh, Vec at, @Nullable Quaternionf turn, int[] light, float shift, float alpha) {
+            this(mesh, (float) at.x(), (float) at.y(), (float) at.z(), turn, 1, light, shift, alpha);
         }
     }
 
@@ -167,20 +176,32 @@ public final class RideRenderer {
             if (model == null) {
                 continue;
             }
-            TrackModel.Stretch[] stretches = model.stretches();
-            for (int i = 0; i < stretches.length; i++) {
+            List<TrackModel.Stretch> stretches = model.all();
+            for (int i = 0; i < stretches.size(); i++) {
                 if ((ticks + i * 7) % LIGHT_EVERY == 0) {
-                    if (stretches[i].light != null) {
-                        light(level, stretches[i]);
+                    if (stretches.get(i).light != null) {
+                        light(level, stretches.get(i));
                     }
-                    stretches[i].rest(ticks - REST);
+                    stretches.get(i).rest(ticks - REST);
+                }
+            }
+            for (int i = 0; i < model.props().size(); i++) {
+                Prop prop = model.props().get(i);
+                if ((ticks + i * 7) % LIGHT_EVERY == 0 && prop.light != null) {
+                    light(level, prop);
+                }
+            }
+            for (TrackModel.Moving piece : model.moving()) {
+                // Often, for it may be on its way into a dark hall.
+                if ((ticks + piece.number()) % MOVING_LIGHT == 0 && piece.light != null) {
+                    light(level, ride, piece);
                 }
             }
         }
         for (ClientPlan plan : ClientRides.plans()) {
             TrackModel model = plan.look().model();
             if (model != null && ticks % LIGHT_EVERY == 0) {
-                for (TrackModel.Stretch stretch : model.stretches()) {
+                for (TrackModel.Stretch stretch : model.all()) {
                     stretch.rest(ticks - REST);
                 }
             }
@@ -220,30 +241,117 @@ public final class RideRenderer {
         if (model == null) {
             return;
         }
-        // The links run forwards: the picture at a place is what was further back before.
-        double pixels = ride.chain(partial) * Skin.SCALE;
-        float shift = (float) (Skin.LINK - (pixels - Math.floor(pixels / Skin.LINK) * Skin.LINK)) / Skin.SIZE;
+        float shift = shift(ride.chain(partial));
+        float run = shift((ticks + partial) * LAUNCH_RUN);
+        RideSigns signs = ride.signs();
+        Look look = new Look(level, cone, draws, shift, run, 1);
         for (TrackModel.Stretch stretch : model.stretches()) {
-            Vec at = stretch.middle();
-            double x = at.x() - camera.x;
-            double y = at.y() - camera.y;
-            double z = at.z() - camera.z;
-            if (!cone.sees(x, y, z, stretch.radius())) {
+            stretch(look, stretch, from(stretch.middle(), camera), null, null, signs);
+        }
+        for (TrackModel.Moving piece : model.moving()) {
+            if (piece.light == null) {
+                light(level, ride, piece);
+            }
+            moving(look, piece, from(piece.track().middle(), camera), ride.phase(piece.number(), partial), piece.light);
+        }
+        for (TrackModel.Switch one : model.switches()) {
+            swinging(look, one, camera, signs == null ? 0 : signs.thrown(one.number(), partial));
+        }
+        for (Prop prop : model.props()) {
+            Vec at = from(prop.middle(), camera);
+            if (!prop.seen(at.length()) || !cone.sees(at.x(), at.y(), at.z(), prop.radius())) {
                 continue;
             }
-            if (stretch.light == null) {
-                light(level, stretch);
+            if (prop.light == null) {
+                light(level, prop);
             }
-            TrackMesh.Built built = stretch.look(Math.sqrt(x * x + y * y + z * z) - stretch.radius(), ticks);
-            draws.add(new Draw(built.track(), (float) x, (float) y, (float) z, null, 1, stretch.light, 0));
-            if (built.glow().count() > 0) {
-                draws.add(new Draw(built.glow(), (float) x, (float) y, (float) z, null, 1, BRIGHT, 0));
-            }
-            if (built.chain().count() > 0) {
-                draws.add(new Draw(built.chain(), (float) x, (float) y, (float) z, null, 1,
-                        built.chainShines() ? BRIGHT : stretch.light, shift));
-            }
+            double turned = switch (prop.kind()) {
+                case DRUM -> ride.chain(partial) / Prop.DRUM;
+                case WHEEL -> ride.drive(partial) / Prop.WHEEL;
+                default -> 0;
+            };
+            prop(prop, at, turned, signs != null && prop.kind() == Prop.Kind.SIGNAL && !signs.free(prop.number()), prop.light, 1,
+                    draws);
         }
+    }
+
+    /** What the pieces of one track are drawn with. */
+    private record Look(@Nullable ClientLevel level, ViewCone cone, List<Draw> draws, float shift, float run, float alpha) {
+    }
+
+    /** The links run forwards: the picture at a place is what was further back before. */
+    private static float shift(double blocks) {
+        double pixels = blocks * Skin.SCALE;
+        return (float) (Skin.LINK - (pixels - Math.floor(pixels / Skin.LINK) * Skin.LINK)) / Skin.SIZE;
+    }
+
+    /**
+     * Draws a stretch of track where it lies or where it has moved to.
+     *
+     * @param given its light when it is not its own
+     */
+    private static void stretch(Look look, TrackModel.Stretch stretch, Vec at, @Nullable Quaternionf turn, int @Nullable [] given,
+            @Nullable RideSigns signs) {
+        if (!look.cone.sees(at.x(), at.y(), at.z(), stretch.radius())) {
+            return;
+        }
+        TrackMesh.Built built = stretch.look(at.length() - stretch.radius(), ticks);
+        if (built.empty()) {
+            return;
+        }
+        int[] light = given;
+        if (light == null) {
+            if (stretch.light == null && look.level != null) {
+                light(look.level, stretch);
+            }
+            light = stretch.light == null ? BRIGHT : stretch.light;
+        }
+        look.draws.add(new Draw(built.track(), at, turn, light, look.alpha));
+        if (built.glow().count() > 0) {
+            look.draws.add(new Draw(built.glow(), at, turn, BRIGHT, look.alpha));
+        }
+        if (built.chain().count() > 0) {
+            look.draws.add(new Draw(built.chain(), at, turn, built.chainShines() ? BRIGHT : light, look.shift, look.alpha));
+        }
+        if (built.run().count() > 0) {
+            boolean lit = signs != null && signs.launching(stretch);
+            look.draws.add(new Draw(built.run(), at, turn, lit ? BRIGHT : light, lit ? look.run : 0, look.alpha));
+        }
+    }
+
+    /** Draws a piece of moving track at {@code phase}, with its deck and what it runs in. */
+    private static void moving(Look look, TrackModel.Moving piece, Vec rest, double phase, int[] light) {
+        if (!look.cone.sees(rest.x(), rest.y(), rest.z(), piece.radius())) {
+            return;
+        }
+        Quaternionf turn = new Quaternionf().rotateY((float) -Math.toRadians(piece.mover().turned(phase)));
+        look.draws.add(new Draw(piece.frame(rest.length() - piece.radius()), rest, null, light, look.alpha));
+        look.draws.add(new Draw(piece.deck(rest.length() - piece.radius()), rest.plus(piece.shift(0, phase)), turn, light, look.alpha));
+        for (int lane = 0; lane < piece.lanes(); lane++) {
+            stretch(look, piece.track(), rest.plus(piece.shift(lane, phase)), turn, light, null);
+        }
+    }
+
+    private static void swinging(Look look, TrackModel.Switch one, Vec3 camera, double thrown) {
+        TrackModel.Stretch track = one.track(thrown);
+        double angle = one.angle(thrown);
+        Vec axis = one.axis();
+        stretch(look, track, from(track.middle(), camera), angle == 0 ? null
+                : new Quaternionf().rotateAxis((float) angle, (float) axis.x(), (float) axis.y(), (float) axis.z()), null, null);
+    }
+
+    private static void prop(Prop prop, Vec at, double turned, boolean second, int[] light, float alpha, List<Draw> draws) {
+        if (prop.fixed().count() > 0) {
+            draws.add(new Draw(prop.fixed(), at, null, light, alpha));
+        }
+        if (prop.looks().isEmpty()) {
+            return;
+        }
+        boolean shines = prop.kind() == Prop.Kind.SIGNAL || prop.kind() == Prop.Kind.LAMP;
+        Vec axis = prop.axis();
+        Quaternionf turn = turned == 0 ? null : new Quaternionf().rotateAxis((float) (turned % (2 * Math.PI)), (float) axis.x(),
+                (float) axis.y(), (float) axis.z());
+        draws.add(new Draw(prop.looks().get(second ? 1 : 0), at, turn, shines ? BRIGHT : light, alpha));
     }
 
     private static void supports(ClientRide ride, ClientLevel level, Vec3 camera, ViewCone cone, List<Draw> draws) {
@@ -318,14 +426,23 @@ public final class RideRenderer {
                 || alpha <= 0) {
             return;
         }
-        for (TrackModel.Stretch stretch : look.model().stretches()) {
-            Vec at = from(stretch.middle(), camera);
-            if (cone.sees(at.x(), at.y(), at.z(), stretch.radius())) {
-                TrackMesh.Built built = stretch.look(at.length() - stretch.radius(), ticks);
-                draws.add(new Draw(built.track(), at, null, BRIGHT, alpha));
-                if (built.glow().count() > 0) {
-                    draws.add(new Draw(built.glow(), at, null, BRIGHT, alpha));
-                }
+        GhostRun run = plan.run();
+        TrackModel model = look.model();
+        Look with = new Look(null, cone, draws, 0, 0, alpha);
+        for (TrackModel.Stretch stretch : model.stretches()) {
+            stretch(with, stretch, from(stretch.middle(), camera), null, BRIGHT, null);
+        }
+        for (TrackModel.Moving piece : model.moving()) {
+            double phase = run == null ? 0 : run.phase(piece.number(), partial);
+            moving(with, piece, from(piece.track().middle(), camera), phase, BRIGHT);
+        }
+        for (TrackModel.Switch one : model.switches()) {
+            swinging(with, one, camera, 0);
+        }
+        for (Prop prop : model.props()) {
+            Vec at = from(prop.middle(), camera);
+            if (prop.seen(at.length()) && cone.sees(at.x(), at.y(), at.z(), prop.radius())) {
+                prop(prop, at, 0, false, BRIGHT, alpha, draws);
             }
         }
         for (SupportModel.Group group : look.supports().groups()) {
@@ -346,14 +463,13 @@ public final class RideRenderer {
                 draws.add(new Draw(WARNING, at, new Quaternionf().rotateY(time * 0.05F), BRIGHT, 0.95F));
             }
         }
-        GhostRun run = plan.run();
         CarLook cars = CarLook.of(look.sync().livery());
         Spin spin = plan.spin();
         for (int i = 0; run != null && i < run.cars(); i++) {
             double s = run.car(i, partial);
-            Vec at = from(look.path().position(s), camera);
+            Vec at = from(run.position(s, partial), camera);
             if (cone.sees(at.x(), at.y(), at.z(), CAR_REACH)) {
-                car(cars, i == 0, at, RideView.frame(look.path().direction(s), look.path().up(s)), spin.at(s), BRIGHT,
+                car(cars, i == 0, at, RideView.frame(run.direction(s, partial), look.path().up(s)), spin.at(s), BRIGHT,
                         Math.min(1, alpha * 1.6F), draws);
             }
         }
@@ -433,6 +549,19 @@ public final class RideRenderer {
             light[i] = light(level, stretch.sample(i));
         }
         stretch.light = light;
+    }
+
+    private static void light(ClientLevel level, Prop prop) {
+        int[] light = new int[prop.samples()];
+        for (int i = 0; i < light.length; i++) {
+            light[i] = light(level, prop.sample(i));
+        }
+        prop.light = light;
+    }
+
+    private static void light(ClientLevel level, ClientRide ride, TrackModel.Moving piece) {
+        Vec at = piece.track().middle().plus(piece.shift(0, ride.phase(piece.number(), 1)));
+        piece.light = new int[] {light(level, at)};
     }
 
     private static void light(ClientLevel level, SupportModel.Group group) {

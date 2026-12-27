@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
+import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.physics.TestRun;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModMenus;
@@ -63,13 +64,29 @@ public class DeskMenu extends AbstractContainerMenu {
     public static final int FAMILY = 20;
     /** The paint of the track, the supports and the cars, as in {@link Livery}. */
     public static final int PAINT = 21;
-    public static final int DATA = 24;
+    /** All trains of the ride, the stored ones too, and the most it has room for. */
+    public static final int TRAINS = 24;
+    public static final int MOST_TRAINS = 25;
+    public static final int STORED = 26;
+    /** Whether a Transfer Track waits for a train to store. */
+    public static final int STORING = 27;
+    /** Whether the ride has a Transfer Track at all. */
+    public static final int TRANSFER = 28;
+    public static final int BLOCK_COUNT = 29;
+    /** The blocks and then the trains, see {@link DeskTrains}; 0 for a train that is not there. */
+    public static final int BLOCK = 30;
+    public static final int TRAIN = BLOCK + DeskTrains.BLOCKS;
+    public static final int DATA = TRAIN + RideTrack.MOST_TRAINS;
 
     public static final int BUTTON_SEND = 0;
     public static final int BUTTON_OPEN = 1;
     public static final int BUTTON_STOP = 2;
     public static final int BUTTON_DISPATCH = 3;
     public static final int BUTTON_TAKE_CAR = 4;
+    public static final int BUTTON_FEWER_TRAINS = 5;
+    public static final int BUTTON_MORE_TRAINS = 6;
+    public static final int BUTTON_STORE = 7;
+    public static final int BUTTON_BRING_BACK = 8;
     /** From here, every paint for the track, then for the supports, then for the cars. */
     public static final int BUTTON_PAINT = 10;
 
@@ -157,8 +174,11 @@ public class DeskMenu extends AbstractContainerMenu {
         for (Livery.Coat coat : Livery.Coat.values()) {
             out[PAINT + coat.ordinal()] = ride.livery().paint(coat);
         }
+        out[TRAINS] = ride.cars() == 0 ? 0 : ride.trains();
         RideTrack track = run.track();
         if (track != null) {
+            out[MOST_TRAINS] = Math.min(track.mostTrains(), NeroCoastersConfig.mostTrains());
+            DeskTrains.read(out, track, run.traffic());
             out[LONGEST] = Math.min(track.longest(), ride.livery().family().mostCars());
             out[LENGTH] = Halves.one(track.path().length(), 1);
             measured(out, track.test());
@@ -198,6 +218,10 @@ public class DeskMenu extends AbstractContainerMenu {
         return switch (button) {
             case BUTTON_SEND -> is(READY);
             case BUTTON_TAKE_CAR -> value(CARS) > 0;
+            case BUTTON_FEWER_TRAINS -> value(TRAINS) > 1;
+            case BUTTON_MORE_TRAINS -> value(TRAINS) > 0 && value(TRAINS) < value(MOST_TRAINS);
+            case BUTTON_STORE -> is(TRANSFER) && (is(STORING) || value(TRAINS) - value(STORED) > 1);
+            case BUTTON_BRING_BACK -> value(STORED) > 0;
             default -> true;
         };
     }
@@ -244,6 +268,18 @@ public class DeskMenu extends AbstractContainerMenu {
             case BUTTON_DISPATCH -> store.setDispatch(ride, ride.dispatch().next());
             case BUTTON_TAKE_CAR -> {
                 return TrackWork.removeCar(level, ride, sp);
+            }
+            case BUTTON_FEWER_TRAINS -> {
+                return TrackWork.removeTrain(level, ride, sp);
+            }
+            case BUTTON_MORE_TRAINS -> {
+                return TrackWork.addTrain(level, ride, sp);
+            }
+            case BUTTON_STORE -> {
+                return TrackWork.store(level, ride, sp);
+            }
+            case BUTTON_BRING_BACK -> {
+                return TrackWork.bringBack(level, ride, sp);
             }
             default -> {
                 Livery next = ride.livery().pressed(id - BUTTON_PAINT);

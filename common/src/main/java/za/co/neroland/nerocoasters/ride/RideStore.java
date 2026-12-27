@@ -30,6 +30,7 @@ import za.co.neroland.nerocoasters.track.Cell;
 import za.co.neroland.nerocoasters.track.Support;
 import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.TrackShape;
 
 /**
@@ -55,6 +56,8 @@ public final class RideStore extends SavedData {
     private final Map<BlockPos, Integer> blocks = new HashMap<>();
     private final Map<Integer, Set<BlockPos>> pieces = new HashMap<>();
     private final Map<Integer, Set<BlockPos>> posts = new HashMap<>();
+    /** The blocks that have to stay free for the moving pieces of a ride; only of rides that have some. */
+    private final Map<Integer, Set<BlockPos>> swept = new HashMap<>();
 
     public RideStore() {
     }
@@ -112,6 +115,21 @@ public final class RideStore extends SavedData {
         return Collections.unmodifiableSet(posts.getOrDefault(ride.id(), Set.of()));
     }
 
+    /** The blocks a ride's moving pieces of track pass on their way. */
+    public Set<BlockPos> swept(Ride ride) {
+        return Collections.unmodifiableSet(swept.getOrDefault(ride.id(), Set.of()));
+    }
+
+    /** Whether a moving piece of a ride other than {@code but} passes through {@code pos}. */
+    public boolean passed(BlockPos pos, @Nullable Ride but) {
+        for (Map.Entry<Integer, Set<BlockPos>> entry : swept.entrySet()) {
+            if ((but == null || entry.getKey() != but.id()) && entry.getValue().contains(pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether {@code pos} is one of the ride's nodes, pieces of track or supports. */
     public boolean belongs(Ride ride, BlockPos pos) {
         return at(pos) == ride;
@@ -129,8 +147,12 @@ public final class RideStore extends SavedData {
 
     /** The blocks of track {@code nodes} would need. */
     public static Set<BlockPos> piecesOf(List<TrackNode> nodes, boolean closed) {
+        return at(TrackCells.of(TrackShape.of(nodes, closed), nodes));
+    }
+
+    public static Set<BlockPos> at(Collection<Cell> cells) {
         Set<BlockPos> out = new java.util.LinkedHashSet<>();
-        for (Cell cell : TrackCells.of(TrackShape.of(nodes, closed), nodes)) {
+        for (Cell cell : cells) {
             out.add(Ride.pos(cell));
         }
         return out;
@@ -268,7 +290,11 @@ public final class RideStore extends SavedData {
     }
 
     private void index(Ride ride) {
-        Set<BlockPos> track = piecesOf(ride.nodes(), ride.closed());
+        TrackPath path = TrackShape.of(ride.nodes(), ride.closed());
+        Set<BlockPos> track = at(TrackCells.of(path, ride.nodes()));
+        if (path != null && !path.movers().isEmpty()) {
+            swept.put(ride.id(), at(TrackCells.swept(path)));
+        }
         pieces.put(ride.id(), track);
         for (BlockPos pos : track) {
             blocks.putIfAbsent(pos, ride.id());
@@ -299,5 +325,6 @@ public final class RideStore extends SavedData {
         }
         pieces.remove(ride.id());
         posts.remove(ride.id());
+        swept.remove(ride.id());
     }
 }

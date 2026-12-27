@@ -38,6 +38,11 @@ The quickest way to a coaster is to start from one of these. There is at least o
 | Sky Manta | A Wing coaster that starts with a dive loop. |
 | Razor Line | A Single Rail coaster with sharp hills and rolls. |
 | Star Glider | A Mag coaster, the tallest and fastest of them all. |
+| Rebound | A Mag coaster launched up a dead end. The rest of the ride goes backwards. |
+| Rush Hour | A Timber coaster with three trains and block brakes between them. |
+| Trapdoor | A Mine Train that stops, falls with its track and is launched away. |
+| Crazy Corners | Three Spinner trains and a turntable at the top. |
+| Night Shift | Two Steel trains, and a transfer track to put one away. |
 
 ## Family and paint
 
@@ -64,10 +69,15 @@ plan itself is kept.
 ## Adjust a node
 
 Pick a Track Node of the plan to change it by hand. You can move it one block at a time, steer it, lean it, make its
-stretch a station, chain lift or brakes, put a new node after it, or delete it. The settings are the same as on a Track
+stretch a station, a lift, brakes or [moving track](Moving-Track.md), put a new node after it, or delete it. The settings are the same as on a Track
 Node in the world; see [Track and nodes](Track-and-Nodes.md#node-settings).
 
 A node of a plan does not have to be in the middle of a block, but two nodes cannot share one.
+
+## Trains
+
+Set how many cars a train has and how many trains there are. The ride needs a free block for every train but the first; Block Brakes
+make more. See [Running several trains](Running-Several-Trains.md).
 
 ## Test it
 
@@ -105,6 +115,13 @@ strongest forces, and the most important problem with the node it is near.
 | The track leaves the world | Bring it down, or up. |
 | Protected land | Somebody else's claim is in the way. Move the track. |
 | The train is longer than the station | Use fewer cars. |
+| The block is too short | Make the brake longer than the train, or use fewer cars. |
+| Too many trains | Take one off, or add a Block Brake. |
+| The spur is too short | Make the spur longer, or use fewer cars. |
+| The train hits the buffer | Make the spur higher, or arrive slower. |
+| The moving piece is too short | Make it at least as long as the train. |
+| The moving piece is not lined up | It has to lie level, with straight track before and after it. |
+| The launch is too short | A warning. The train leaves slower than you set. Make the launch longer. |
 | Some of the ground isn't loaded | A warning. Go closer, and the plan is checked there. |
 
 A warning never stops you. A blocked place, a family that cannot do what is planned, a crossing, a ride that is too long, the edge of the world and protected land
@@ -119,6 +136,7 @@ The designer lists what the plan needs, what you have and what is missing.
 | Track Node | One for each node |
 | Track of the ride's family | One for each block of track |
 | Supports of the ride's family | One for each block of support |
+| Cars of the ride's family | As many as one train has, for each train |
 
 Put them into the designer's 18 slots, or into chests and other containers that touch it. Hoppers and pipes can fill the
 designer from every side, but take nothing out of it.

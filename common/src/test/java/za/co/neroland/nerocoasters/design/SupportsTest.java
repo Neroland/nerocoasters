@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -12,8 +13,11 @@ import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.Support;
+import za.co.neroland.nerocoasters.track.TestTracks;
 import za.co.neroland.nerocoasters.track.TrackCells;
+import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -112,5 +116,36 @@ class SupportsTest {
         assertTrue(moved.stream().noneMatch(s -> Math.floor(s.z()) == z));
         assertTrue(Supports.under(path, Family.STEEL, c -> false, new Flat(-64)).isEmpty(), "too far down");
         assertTrue(Supports.under(path, Family.STEEL, c -> c.y() == 70, new Flat(63)).isEmpty(), "nothing clear");
+    }
+
+    @Test
+    void supportsStandClearOfTrackThatMoves() {
+        for (List<TrackNode> nodes : List.of(TestTracks.dropRide(), TestTracks.turntableRide(), TestTracks.transferRide())) {
+            TrackPath path = TestTracks.path(nodes);
+            Set<Cell> swept = TrackCells.swept(path);
+            assertTrue(swept.size() > TrackCells.of(path, List.of()).size() / 20, "nothing moves");
+            assertEquals(Set.of(), new HashSet<>(Supports.crossed(path)), "the track is in its own way");
+            Set<Cell> track = new HashSet<>(TrackCells.of(path, List.of()));
+            for (Family family : Family.values()) {
+                List<Support> supports = Supports.under(path, family, track::contains, new Flat(-10));
+                assertFalse(supports.isEmpty());
+                for (Support support : supports) {
+                    for (Cell cell : support.cells()) {
+                        assertFalse(swept.contains(cell), family.id() + " has a support in the way at " + cell);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aTurntableHitsTrackBesideIt() {
+        List<TrackNode> nodes = new ArrayList<>(TestTracks.turntableRide());
+        TrackPath path = TestTracks.path(nodes);
+        Cell middle = Cell.of(path.origin().plus(path.localOf(path.index(path.movers().get(0).from()))));
+        assertFalse(TrackCells.swept(path).isEmpty());
+        // The way home comes back past the table, close to its middle line.
+        nodes.add(6, TrackNode.free(new Vec(middle.x() + 8.5, middle.y() + 0.5, middle.z() + 4.5), Section.TRACK));
+        assertFalse(Supports.crossed(TestTracks.path(nodes)).isEmpty());
     }
 }

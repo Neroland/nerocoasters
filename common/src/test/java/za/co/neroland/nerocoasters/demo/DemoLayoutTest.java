@@ -3,9 +3,12 @@ package za.co.neroland.nerocoasters.demo;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.command.FamilyRow;
+import za.co.neroland.nerocoasters.command.MovingRow;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.track.TrackNode;
@@ -44,5 +47,28 @@ class DemoLayoutTest {
                 assertTrue(node.pos().x() > 1.5 && node.pos().x() < DemoLayout.SIZE_X - 1.5, () -> family + " " + node.pos());
             }
         }
+    }
+
+    @Test
+    void theRidesWithMovingTrackStaySouthOfTheBigOne() {
+        assertTrue(MovingRow.WIDE <= DemoLayout.SIZE_X && DemoLayout.MOVING_Z + MovingRow.LONG <= DemoLayout.SIZE_Z);
+        TrackPath big = path(DemoLayout.ride(0, 0, 0), Family.STEEL, DemoLayout.CARS);
+        for (MovingRow row : MovingRow.values()) {
+            TrackPath path = path(DemoLayout.moving(row, 0, 0, 0), row.family(), row.cars());
+            for (double s = 0; s < path.length(); s += 0.5) {
+                Vec at = path.position(s);
+                assertTrue(at.y() - row.family().room().below() > 1, () -> row + " " + at);
+                for (double t = 0; t < big.length(); t += 0.5) {
+                    Vec other = big.position(t);
+                    assertTrue(at.minus(other).length() > 3.5, () -> row + " is too close to the big ride at " + at);
+                }
+            }
+        }
+    }
+
+    private static TrackPath path(List<TrackNode> nodes, Family family, int cars) {
+        RideTrack track = RideTrack.of(nodes, true, family.forces(1, cars));
+        assertNotNull(track);
+        return track.path();
     }
 }

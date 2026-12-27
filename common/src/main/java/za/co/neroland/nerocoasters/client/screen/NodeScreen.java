@@ -3,6 +3,7 @@ package za.co.neroland.nerocoasters.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,9 +19,8 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
     private static final int INNER = WIDTH - 2 * PAD;
     private static final int GAP = 4;
     private static final int SECTION_Y = 24;
-    private static final int NAME_X = PAD + 21;
-    private static final int NAME_W = 66;
-    private static final int SETTING_X = NAME_X + NAME_W + 26;
+    private static final int NAME_W = 92;
+    private static final int SETTING_X = PAD + NAME_W + GAP;
     private static final int SWITCH_Y = 48;
     private static final int ROWS_Y = 70;
     private static final int ROW = 20;
@@ -30,6 +30,8 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
     private static final int AFTER_X = WIDTH - PAD - 3 * (STEP_W + 1) + 1;
     /** Between the steps of a section's number. */
     private static final int NUMBER_W = WIDTH - PAD - SETTING_X - 4 * STEP_W - 4;
+    /** The kinds of track to choose from lie over everything below the first row. */
+    private static final DesignerLayout.Box CHOICE = new DesignerLayout.Box(PAD, SWITCH_Y, INNER, SectionChoice.HIGH);
     private static final int DRAW_Y = 144;
     private static final int DRAW = 50;
     private static final int SIDE_X = PAD + 3 * (DRAW + GAP) + 2;
@@ -40,7 +42,10 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
     private final List<Flat.Push> sections = new ArrayList<>();
     private final List<Flat.Push> settings = new ArrayList<>();
     private final List<Flat.Push> steps = new ArrayList<>();
-    private Flat.Reading sectionName;
+    /** Everything the choice lies on. */
+    private final List<Flat.Piece> below = new ArrayList<>();
+    private Flat.Push sectionName;
+    private boolean picking;
     private Flat.Push steer;
     private Flat.Push fixLean;
     private Flat.Push reverse;
@@ -54,9 +59,15 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
         settings.clear();
         sections.clear();
         steps.clear();
-        section(PAD, "<", -1);
-        section(NAME_X + NAME_W + 1, ">", 1);
-        sectionName = reading(NAME_X, SECTION_Y, NAME_W, 18);
+        below.clear();
+        sectionName = own(new DesignerLayout.Box(PAD, SECTION_Y, NAME_W, 18), Section.TRACK, () -> picking = !picking)
+                .beside(Glyph.section(Section.TRACK));
+        for (Section section : Section.values()) {
+            sections.add(own(SectionChoice.at(CHOICE, section.ordinal()), section, () -> {
+                picking = false;
+                press(NodeMenu.BUTTON_SECTION + section.ordinal());
+            }).beside(Glyph.section(section)));
+        }
         for (int i = 0; i < 4; i++) {
             settings.add(push(i < 2 ? SETTING_X + i * (STEP_W + 1) : WIDTH - PAD - (4 - i) * (STEP_W + 1) + 1, SECTION_Y,
                     STEP_W, 18, Flat.Kind.PLAIN, step(NodeMenu.STEPS[i + 1]),
@@ -75,21 +86,27 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
                         Flat.Kind.PLAIN, step(step),
                         Component.translatable("nerocoasters.node.hover." + TURNS[row]), FIRST[row] + i));
             }
-            reading(PAD, ROWS_Y + row * ROW, STEP_X - PAD - 2, 18)
-                    .say(Component.translatable("nerocoasters.node.hover." + TURNS[row]));
-            reading(PAD + row * (DRAW + GAP), DRAW_Y, DRAW, DRAW)
-                    .say(Component.translatable("nerocoasters.node.drawing." + TURNS[row]));
+            Flat.Reading name = reading(PAD, ROWS_Y + row * ROW, STEP_X - PAD - 2, 18);
+            name.say(Component.translatable("nerocoasters.node.hover." + TURNS[row]));
+            Flat.Reading drawing = reading(PAD + row * (DRAW + GAP), DRAW_Y, DRAW, DRAW);
+            drawing.say(Component.translatable("nerocoasters.node.drawing." + TURNS[row]));
+            below.add(name);
+            below.add(drawing);
         }
         reverse = push(SIDE_X, DRAW_Y, WIDTH - PAD - SIDE_X, 18, Flat.Kind.PLAIN,
                 Component.translatable("nerocoasters.node.reverse"),
                 Component.translatable("nerocoasters.node.reverse.hover"), NodeMenu.BUTTON_REVERSE);
+        below.addAll(steps);
+        below.addAll(List.of(steer, fixLean, reverse));
     }
 
-    private void section(int x, String sign, int way) {
-        sections.add(addRenderableWidget(new Flat.Push(leftPos + x, topPos + SECTION_Y, STEP_W, 18, Flat.Kind.PLAIN,
-                Component.literal(sign), Component.translatable("nerocoasters.node.section.hover"),
-                () -> press(NodeMenu.BUTTON_SECTION
-                        + Math.floorMod(section().ordinal() + way, Section.values().length)))));
+    /** A button for the choice of the kind of track. */
+    private Flat.Push own(DesignerLayout.Box at, Section section, Runnable press) {
+        return addRenderableWidget(new Flat.Push(leftPos + at.x(), topPos + at.y(), at.w(), at.h(), Flat.Kind.PLAIN,
+                SectionChoice.name(section), SectionChoice.hover(section), () -> {
+                    press.run();
+                    refresh();
+                }));
     }
 
     private static Component step(int step) {
@@ -107,8 +124,16 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
     @Override
     protected void refresh() {
         boolean works = is(NodeMenu.EDITABLE);
-        sections.forEach(button -> button.show(works, false));
-        sectionName.say(Component.translatable("nerocoasters.section.hover." + section().id()));
+        picking &= works;
+        below.forEach(piece -> piece.there(!picking));
+        for (int i = 0; i < sections.size(); i++) {
+            sections.get(i).there(picking);
+            sections.get(i).show(works, section().ordinal() == i);
+        }
+        sectionName.with(Glyph.section(section())).setMessage(SectionChoice.name(section()));
+        sectionName.say(SectionChoice.hover(section()).copy().append("\n")
+                .append(Component.translatable("nerocoasters.node.section.hover").withStyle(ChatFormatting.GRAY)));
+        sectionName.show(works, picking);
         settings.forEach(button -> button.show(works && section().adjustable(), false));
         steer.show(works, is(NodeMenu.STEERED));
         fixLean.show(works, is(NodeMenu.LEANING));
@@ -118,8 +143,10 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
 
     @Override
     protected void plates(GuiGraphicsExtractor graphics, int x, int y) {
-        Flat.well(graphics, x + NAME_X, y + SECTION_Y, NAME_W, 18);
         Flat.well(graphics, x + SETTING_X + 2 * STEP_W + 2, y + SECTION_Y, NUMBER_W, 18);
+        if (picking) {
+            return;
+        }
         for (int row = 0; row < TURNS.length; row++) {
             Flat.well(graphics, x + VALUE_X, y + ROWS_Y + row * ROW, AFTER_X - VALUE_X - 1, 18);
             Flat.well(graphics, x + PAD + row * (DRAW + GAP), y + DRAW_Y, DRAW, DRAW);
@@ -171,11 +198,12 @@ public class NodeScreen extends PanelScreen<NodeMenu> {
     protected void paint(GuiGraphicsExtractor graphics) {
         Flat.text(graphics, font, Component.translatable("nerocoasters.node.number", menu.value(NodeMenu.NUMBER),
                 menu.value(NodeMenu.COUNT)).getString(), WIDTH / 2, 8, WIDTH / 2 - PAD, Flat.SUBTLE, Flat.Align.RIGHT);
-        Flat.text(graphics, font, Component.translatable("nerocoasters.section." + section().id()).getString(),
-                NAME_X + 2, SECTION_Y + 5, NAME_W - 4, Flat.LIME, Flat.Align.MIDDLE);
-        Flat.text(graphics, font, section().adjustable() ? Integer.toString(menu.value(NodeMenu.SETTING)) : "-",
+        Flat.text(graphics, font, SectionChoice.number(section(), menu.value(NodeMenu.SETTING)).getString(),
                 SETTING_X + 2 * STEP_W + 3, SECTION_Y + 5, NUMBER_W - 2,
                 section().adjustable() ? Flat.TEXT : Flat.SUBTLE, Flat.Align.MIDDLE);
+        if (picking) {
+            return;
+        }
         for (int row = 0; row < TURNS.length; row++) {
             int y = ROWS_Y + row * ROW + 5;
             boolean fixed = is(row == 2 ? NodeMenu.LEANING : NodeMenu.STEERED);

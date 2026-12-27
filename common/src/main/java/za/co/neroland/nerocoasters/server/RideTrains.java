@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
+import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
@@ -34,8 +35,11 @@ final class RideTrains {
     static final int BOOSTER_COST = 90;
     /** For a piece of track that moves. */
     static final int MOVING_COST = 40;
-    /** What must be stored before a ride that ran dry starts again. */
+    /** What must be stored before a ride that ran dry starts again; a ride with a launch needs enough for all of it. */
     private static final int ENOUGH = 2000;
+    private static final int MOST_NEEDED = 30_000;
+    /** How fast a launch speeds a train up at least, in blocks a second each second. */
+    private static final double LAUNCHING = 12;
     /** Ticks between the first rider sitting down and the train leaving; fewer once every seat is taken. */
     static final int WAIT = 200;
     private static final int WAIT_FULL = 60;
@@ -68,6 +72,7 @@ final class RideTrains {
     private final Traffic traffic;
     /** Every train by its number, the stored ones too. */
     private final List<Crew> crews = new ArrayList<>();
+    private final int needed;
     private boolean powered;
     private boolean held;
     private boolean changed = true;
@@ -80,11 +85,28 @@ final class RideTrains {
         this.ride = ride;
         this.track = track;
         this.places = places;
-        this.traffic = new Traffic(track, ride.trains(), ride.away());
+        this.traffic = new Traffic(track, Math.min(ride.trains(), NeroCoastersConfig.mostTrains()), ride.away());
         List<Traffic.Train> all = new ArrayList<>(traffic.trains());
         all.addAll(traffic.away());
         all.stream().sorted((a, b) -> Integer.compare(a.number(), b.number())).forEach(t -> crews.add(new Crew(t)));
-        this.powered = ride.show() || RidePower.stored(inlets) >= LIFT_COST;
+        this.needed = needed(track);
+        this.powered = ride.show() || RidePower.stored(inlets) >= (needed > ENOUGH ? needed : LIFT_COST);
+    }
+
+    /** What has to be stored so that a train gets off the longest launch, which it could not leave at half its speed. */
+    private static int needed(RideTrack track) {
+        TrackPath path = track.path();
+        int longest = 0;
+        int run = 0;
+        for (int i = 0; i < path.size(); i++) {
+            run = path.sectionAt(i * path.step()) == Section.LAUNCH ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        if (longest == 0) {
+            return ENOUGH;
+        }
+        double seconds = Math.sqrt(2 * (longest * path.step() + track.forces().reach()) / LAUNCHING);
+        return (int) Math.max(ENOUGH, Math.min(MOST_NEEDED, seconds * 20 * LAUNCH_COST));
     }
 
     Traffic traffic() {
@@ -285,7 +307,9 @@ final class RideTrains {
         }
         int cost = hold ? 0 : cost();
         long stored = RidePower.stored(inlets);
-        boolean now = stored >= (powered ? Math.max(cost, LIFT_COST) : ENOUGH);
+        // No train leaves for a launch that would run dry under it.
+        boolean start = !powered || needed > ENOUGH && !hold && cost == 0;
+        boolean now = stored >= (start ? needed : Math.max(cost, LIFT_COST));
         if (now && cost > 0) {
             RidePower.take(inlets, cost);
         }

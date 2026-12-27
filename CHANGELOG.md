@@ -6,6 +6,34 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0-beta.1] - 2026-12-27
+
+### Added
+
+- **Track that drives a train.** Launches, fast cable lifts and boosters.
+- **Track that moves.** A drop track falls with the train on it, a turntable turns it, and a transfer track takes a train off the ride and
+  puts it back.
+- **Spurs.** A dead end with a switch: the train runs in, and goes on backwards.
+- **Several trains.** Up to eight on one ride. Block brakes keep them apart, and each goes on by itself when the track ahead is free.
+- **Holding brakes** that stop a train for a few seconds, just before the drop.
+- **Nine new parts** in the Ride Designer, and the same choices on every Track Node, with a number for speed, time, depth or angle.
+- **Trains on the Control Desk.** Add one, take one off, store one, bring it back, and see where each of them is.
+- **Five ready-made rides:** Rebound, Rush Hour, Trapdoor, Crazy Corners and Night Shift.
+- `/nerocoasters gallery` and the Nero Mods Demo world show every moving piece on three small rides.
+- Sounds for launches, cables, boosters, block brakes and moving track.
+- Server settings for the most trains on a ride and the most cars in a train: `mostTrains` and `mostCars` (both 8).
+- Two wiki pages: Moving track, and Running several trains.
+
+### Changed
+
+- A ride uses energy for every train that is under way. Boosters, launches and moving track use more.
+- A car used on the station of a ride with several trains makes all of them longer, so it takes one car for each.
+- The exhibit in the Nero Mods Demo world is larger.
+
+### Privacy
+
+- Nothing new is kept about players. Trains and moving track belong to the ride.
+
 ## [0.2.0-beta.1] - 2026-12-27
 
 ### Added

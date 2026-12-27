@@ -30,6 +30,19 @@ public record RideLines(float[] points, int[] colours, float[] nodes, float[] po
     private static final int STATION = 0xFFC8F02E;
     private static final int LIFT = 0xFFFFC95C;
     private static final int BRAKE = 0xFFFF7A6E;
+    private static final int LAUNCH = 0xFF57D9F2;
+    private static final int BOOSTER = 0xFF4F9BFF;
+    private static final int BLOCK = 0xFFE0455F;
+    private static final int PAUSE = 0xFFFFE08A;
+    private static final int CABLE = 0xFFFF9F43;
+    private static final int DROP = 0xFFB57BFF;
+    private static final int TURNTABLE = 0xFFD07BFF;
+    private static final int TRANSFER = 0xFF9AA7FF;
+    private static final int SPUR = 0xFF8FA0B0;
+    /** The way a piece of track moves, between the two places it joins. */
+    private static final int MOVES = 0xFF6F7A88;
+    /** How close to a break in the line the last point before it is. */
+    private static final double SEAM = 1.0E-6;
 
     /**
      * @param seat      as in a plan; empty: the sections show instead
@@ -55,10 +68,12 @@ public record RideLines(float[] points, int[] colours, float[] nodes, float[] po
         float[] points = new float[line.length * 3];
         int[] colours = new int[line.length];
         double reach = 1;
+        double[] seams = path.seams();
         for (int i = 0; i < line.length; i++) {
             Vec p = line[i].minus(middle);
             put(points, i, p);
-            colours[i] = SeatColour.at(seat, at.get(i), section(path.sectionAt(at.get(i))));
+            colours[i] = jumps(seams, at.get(i), path.length()) ? MOVES
+                    : SeatColour.at(seat, at.get(i), section(path.sectionAt(at.get(i))));
             reach = Math.max(reach, Math.hypot(p.x(), p.z()));
         }
         float[] nodes = new float[path.nodes() * 3];
@@ -91,23 +106,64 @@ public record RideLines(float[] points, int[] colours, float[] nodes, float[] po
             case STATION -> STATION;
             case LIFT -> LIFT;
             case BRAKE -> BRAKE;
+            case LAUNCH -> LAUNCH;
+            case BOOSTER -> BOOSTER;
+            case BLOCK -> BLOCK;
+            case PAUSE -> PAUSE;
+            case CABLE -> CABLE;
+            case DROP -> DROP;
+            case TURNTABLE -> TURNTABLE;
+            case TRANSFER -> TRANSFER;
+            case SPUR -> SPUR;
             default -> PLAIN;
         };
     }
 
-    /** Points close enough that no piece turns by more than {@code sharp} degrees. */
+    /** Whether the line breaks off right after {@code s}. */
+    private static boolean jumps(double[] seams, double s, double length) {
+        for (double seam : seams) {
+            double on = (seam < SEAM ? length : seam) - s;
+            if (on > 0 && on < 2 * SEAM) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Points close enough that no piece turns by more than {@code sharp} degrees, and both sides of every break. */
     private static List<Double> places(TrackPath path, double sharp) {
         double straight = Math.cos(Math.toRadians(sharp));
         double longest = Math.max(4, path.length() / 200);
         List<Double> out = new ArrayList<>();
         out.add(0.0);
         double from = 0;
+        double[] seams = path.seams();
+        int next = 0;
+        while (next < seams.length && seams[next] < SEAM) {
+            next++;
+        }
         for (double s = path.step(); s < path.length() - 1.0E-6; s += path.step()) {
+            if (next < seams.length && s > seams[next] - SEAM) {
+                double seam = seams[next++];
+                out.add(seam - SEAM);
+                out.add(seam);
+                from = seam;
+                continue;
+            }
             if (s - from > longest || path.direction(s).dot(path.direction(from)) < straight
                     || path.sectionAt(s) != path.sectionAt(from + 1.0E-6)) {
                 out.add(s);
                 from = s;
             }
+        }
+        for (; next < seams.length; next++) {
+            out.add(seams[next] - SEAM);
+            if (seams[next] < path.length() - SEAM) {
+                out.add(seams[next]);
+            }
+        }
+        if (path.closed() && seams.length > 0 && seams[0] < SEAM) {
+            out.add(path.length() - SEAM);
         }
         out.add(path.length());
         return out;

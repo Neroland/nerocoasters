@@ -15,9 +15,14 @@ import za.co.neroland.nerocoasters.physics.Force;
 import za.co.neroland.nerocoasters.physics.Rating;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TestRun;
+import za.co.neroland.nerocoasters.physics.TrainMotion;
 import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.Hold;
 import za.co.neroland.nerocoasters.ride.RideTrack;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Mover;
+import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.Spur;
 import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.TrackShape;
@@ -37,10 +42,11 @@ import za.co.neroland.nerocoasters.track.Vec;
  *                   train did not reach have {@link #UNREACHED}; empty without a run
  * @param endSpeed   the speed the train reaches the end of an open plan with, in blocks a second
  * @param height     from the lowest to the highest point of the track, in blocks
+ * @param mostTrains how many trains can go round at once
  * @param problems   heaviest first
  */
 public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track, @Nullable TestRun run, Rating rating,
-        short[] seat, double endSpeed, double height, List<Found> problems) {
+        short[] seat, double endSpeed, double height, int mostTrains, List<Found> problems) {
 
     public static final short UNREACHED = Short.MIN_VALUE;
 
@@ -49,12 +55,21 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
     /** Two stretches of track closer than this run into each other, unless they are neighbours along the way. */
     private static final double CLEAR = 1.5;
     private static final double ELSEWHERE = 6;
+    /** How far before and after a switch its two ways share the same room. */
+    private static final double SHARED = 14;
     /** Track this far inside the room a train needs is in its way. */
     private static final double SLACK = 0.4;
     /** Track whose up points further down than this is upside down. */
     public static final double OVER = -0.1;
     /** The boxes that near track is looked for in, in blocks. */
     private static final double BOX = 4;
+    /** Beside the switch of a spur the two ways are still close together, for this many blocks. */
+    private static final double PARTING = 45;
+    /** The speed a train may hit a buffer with, in blocks a second. */
+    private static final double BUMP = 4;
+    /** The bend, in degrees, a train still takes over the end of a piece that moves, and how far from it that is measured. */
+    private static final double LINED_UP = 25;
+    private static final double BESIDE = 1.5;
 
     /**
      * A problem and where it is.
@@ -72,7 +87,8 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
         if (flat == null) {
             found.add(new Found(Problem.NO_STATION, 0, 0));
             found.add(new Found(Problem.OPEN, 0, 0));
-            return new PlanReport(null, new short[0], Set.of(), null, Rating.NONE, new short[0], 0, 0, List.copyOf(found));
+            return new PlanReport(null, new short[0], Set.of(), null, Rating.NONE, new short[0], 0, 0, 1,
+                    List.copyOf(found));
         }
         Family family = plan.livery().family();
         RideForces forces = family.forces(gravity, plan.cars());
@@ -89,6 +105,8 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
         Rating rating = Rating.NONE;
         short[] seat = new short[0];
         double endSpeed = 0;
+        int mostTrains = 1;
+        pieces(flat, forces, plan.cars(), found);
         if (stations.isEmpty()) {
             found.add(new Found(Problem.NO_STATION, 0, 0));
         } else {
@@ -110,6 +128,16 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
                 found.add(new Found(Problem.STALLS, run.stalledAt(), 0));
             } else if (plan.closed()) {
                 rating = Rating.of(path, run, kinds(plan), gravity);
+            }
+            launches(path, speeds, forces, found);
+            if (run.bump() > BUMP) {
+                found.add(new Found(Problem.HITS_BUFFER, run.bumpAt(), run.bump()));
+            }
+            if (plan.closed()) {
+                mostTrains = trains(path, forces, found);
+                if (plan.trains() > mostTrains) {
+                    found.add(new Found(Problem.TOO_MANY_TRAINS, 0, mostTrains));
+                }
             }
             seat = seats(path, forces, speeds, family.limits(), found);
         }
@@ -138,7 +166,72 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
         }
         found.sort(Comparator.comparingInt((Found f) -> -f.problem().weight()).thenComparingDouble(Found::at));
         return new PlanReport(path, lean, TrackCells.of(path, plan.nodes()), run, rating, seat, endSpeed, high - low,
-                List.copyOf(found));
+                mostTrains, List.copyOf(found));
+    }
+
+    /** Whether the train fits every spur and every piece that moves, and whether the track meets those pieces straight. */
+    private static void pieces(TrackPath path, RideForces forces, int cars, List<Found> found) {
+        for (Spur spur : path.spurs()) {
+            int longest = RideTrack.longest(spur.end() - spur.enter() - TrainMotion.BUFFER, forces);
+            if (longest < cars) {
+                found.add(new Found(Problem.SPUR_TOO_SHORT, spur.end(), longest));
+                break;
+            }
+        }
+        for (Mover mover : path.movers()) {
+            int longest = RideTrack.longest(mover.to() - mover.from(), forces);
+            if (longest < cars) {
+                found.add(new Found(Problem.PIECE_TOO_SHORT, mover.from(), longest));
+                break;
+            }
+        }
+        for (Mover mover : path.movers()) {
+            Vec along = path.direction((mover.from() + mover.to()) / 2);
+            boolean before = path.closed() || mover.from() > BESIDE;
+            boolean after = path.closed() || mover.to() < path.length() - BESIDE;
+            double limit = Math.cos(Math.toRadians(LINED_UP));
+            if (Math.abs(along.y()) > 0.05 || before && path.direction(mover.from() - BESIDE).dot(along) < limit
+                    || after && path.direction(mover.to() + BESIDE).dot(mover.turn(along, 1)) < limit) {
+                found.add(new Found(Problem.NOT_LINED_UP, mover.from(), 0));
+                break;
+            }
+        }
+    }
+
+    /** The first launch that does not bring the train up to its speed. */
+    private static void launches(TrackPath path, float[] speeds, RideForces forces, List<Found> found) {
+        for (double[] piece : RideTrack.pieces(path, Section.LAUNCH)) {
+            double end = piece[1] + forces.reach() / 2;
+            if (!path.closed() && end > path.length()) {
+                continue;
+            }
+            // What comes next may already slow the first cars while the last are still pushed.
+            double speed = 0;
+            for (double at = piece[0]; at <= end; at += path.step()) {
+                speed = Math.max(speed, speeds[path.index(at)]);
+            }
+            if (speed > 0 && speed < 0.92 * path.settingAt(piece[0] + 0.1)) {
+                found.add(new Found(Problem.LAUNCH_TOO_SHORT, path.onTrack(piece[0]), speed));
+                return;
+            }
+        }
+    }
+
+    /** How many trains can go round at once; a block brake where none can wait is a problem. */
+    private static int trains(TrackPath path, RideForces forces, List<Found> found) {
+        List<Hold> holds = new ArrayList<>(Hold.of(path, forces));
+        for (double[] piece : RideTrack.pieces(path, Section.BLOCK)) {
+            double stop = piece[1] - TestRun.END;
+            boolean spur = path.spurs().stream().anyMatch(s -> s.holds(path.onTrack(stop)));
+            if (!spur && holds.stream().noneMatch(h -> h.kind() == Section.BLOCK && Math.abs(h.stop() - stop) < 0.1)) {
+                found.add(new Found(Problem.BLOCK_TOO_SHORT, path.onTrack(piece[0]), forces.cars() * forces.spacing()));
+                break;
+            }
+        }
+        for (List<Hold> weak = Hold.weak(holds, path, forces); !weak.isEmpty(); weak = Hold.weak(holds, path, forces)) {
+            holds.removeAll(weak);
+        }
+        return Hold.mostTrains(holds);
     }
 
     /** The different parts of a plan; plain track does not count. */
@@ -199,7 +292,7 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
                         for (int j : boxes.getOrDefault(new Cell(box.x() + x, box.y() + y, box.z() + z), List.of())) {
                             double along = (i - j) * path.step();
                             along = path.closed() ? Math.min(along, length - along) : along;
-                            if (along <= ELSEWHERE) {
+                            if (along <= ELSEWHERE || onOneSpur(path, i * path.step(), j * path.step())) {
                                 continue;
                             }
                             Vec way = path.localOf(j).minus(at);
@@ -213,6 +306,23 @@ public record PlanReport(@Nullable TrackPath path, short[] lean, Set<Cell> track
             boxes.computeIfAbsent(box, b -> new ArrayList<>()).add(i);
         }
         return null;
+    }
+
+    /** Whether both spots are on the rails of one spur, or so near its switch that they still share them. */
+    private static boolean onOneSpur(TrackPath path, double a, double b) {
+        for (Spur spur : path.spurs()) {
+            double near = Math.min(Math.abs(a - spur.enter()), Math.abs(a - spur.leave()));
+            double other = Math.min(Math.abs(b - spur.enter()), Math.abs(b - spur.leave()));
+            if (Math.max(near, other) < PARTING && Math.abs(near - other) <= ELSEWHERE) {
+                return true;
+            }
+            double from = spur.enter() - SHARED;
+            double to = spur.leave() + SHARED;
+            if (a > from && a < to && b > from && b < to) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether what is {@code way} off sample {@code i} is where a train goes there. */

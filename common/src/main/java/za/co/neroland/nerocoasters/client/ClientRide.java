@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 
 import za.co.neroland.nerocoasters.client.mesh.RideLines;
+import za.co.neroland.nerocoasters.client.mesh.RideSigns;
 import za.co.neroland.nerocoasters.client.mesh.SupportModel;
 import za.co.neroland.nerocoasters.client.mesh.TrackMesh;
 import za.co.neroland.nerocoasters.client.mesh.TrackModel;
@@ -48,6 +49,9 @@ public final class ClientRide {
     private record Ask(RideSync sync, Vec eye) {
     }
 
+    /** How far a drive wheel rolls in a tick. */
+    private static final double DRIVE = 0.3;
+
     private RideSync sync;
     private Shape shape;
     private final Newest<Ask, Shape> work;
@@ -63,6 +67,9 @@ public final class ClientRide {
     private double[] phases = new double[0];
     private double chainBefore;
     private double chain;
+    private @Nullable RideSigns signs;
+    private double driveBefore;
+    private double drive;
     private boolean moved;
 
     ClientRide(RideSync sync, Vec eye) {
@@ -124,12 +131,18 @@ public final class ClientRide {
             return;
         }
         boolean other = next.path != shape.path;
+        boolean longer = next.sync.cars() != shape.sync.cars() || next.sync.livery().family() != shape.sync.livery().family();
         shape = next;
         Family family = next.sync.livery().family();
         if (next.path == null) {
             places = null;
         } else if (other || places == null || places.family() != family) {
             places = CarPlaces.of(next.path, family);
+        }
+        if (next.path == null) {
+            signs = null;
+        } else if (other || longer || signs == null) {
+            signs = new RideSigns(next.path, shown());
         }
         if (other) {
             trains.forEach(train -> train.moved(shown()));
@@ -191,6 +204,7 @@ public final class ClientRide {
         moved = true;
         swap();
         chainBefore = chain;
+        driveBefore = drive;
         phasesBefore = phases;
         TrackPath path = shape.path;
         if (path == null || last == null || places == null) {
@@ -210,6 +224,20 @@ public final class ClientRide {
         if (lifting) {
             chain += forces.liftSpeed() / 20;
         }
+        if (last.powered() && !last.held()) {
+            drive += DRIVE;
+        }
+        if (signs != null) {
+            signs.tick(trains.stream().filter(train -> train.state() != TrainState.STORED && train.state() != TrainState.NONE)
+                    .map(train -> span(train, forces.spacing() / 2)).toList());
+        }
+    }
+
+    private static RideSigns.Span span(ClientTrain train, double end) {
+        double first = train.car(0);
+        double last = train.car(train.cars() - 1);
+        return new RideSigns.Span(Math.min(first, last) - end, Math.max(first, last) + end, train.state() == TrainState.WAITING,
+                train.launching());
     }
 
     /** How far the moving track is for one train: a transfer track only moves the train it stores. */
@@ -282,6 +310,22 @@ public final class ClientRide {
     double phase(int mover, float partial) {
         double from = mover < phasesBefore.length ? phasesBefore[mover] : 0;
         return mover < phases.length ? from + (phases[mover] - from) * partial : 0;
+    }
+
+    /** Which way its switches lie and what its signals show; null without a track. */
+    @Nullable RideSigns signs() {
+        return signs;
+    }
+
+    /** How far its drive wheels have rolled, in blocks. */
+    double drive(float partial) {
+        return driveBefore + (drive - driveBefore) * partial;
+    }
+
+    /** Which way a piece of {@link TrackPath#movers()} moved in the last tick: 1 out, -1 back, 0 when it stood still. */
+    int moves(int mover) {
+        return mover < phases.length && mover < phasesBefore.length
+                ? (int) Math.signum(phases[mover] - phasesBefore[mover]) : 0;
     }
 
     /** How far the lift chain has run, in blocks. */

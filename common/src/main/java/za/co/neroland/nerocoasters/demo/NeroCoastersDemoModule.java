@@ -21,16 +21,18 @@ import za.co.neroland.nerolandcore.demo.DemoRegistry;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.block.MachineBlock;
 import za.co.neroland.nerocoasters.command.FamilyRow;
+import za.co.neroland.nerocoasters.command.MovingRow;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.server.TrackWork;
+import za.co.neroland.nerocoasters.track.TrackNode;
 
 // NeroCoasters' exhibit in a Neroland Core Nero Mods Demo world: a small ride of every family north of the path, and
-// south of it a coaster with a loop, its station and machines, and a chest of parts. They are show rides, so they have
-// no owner and nothing about a visitor is stored.
+// south of it a coaster with a loop, its station and machines, a chest of parts, and three rides with moving track. They
+// are show rides, so they have no owner and nothing about a visitor is stored.
 public final class NeroCoastersDemoModule implements DemoModule {
 
     private static final DemoFootprint FOOTPRINT = DemoFootprint.of(DemoLayout.SIZE_X, DemoLayout.SIZE_Z);
@@ -81,11 +83,26 @@ public final class NeroCoastersDemoModule implements DemoModule {
             ctx.guide(name, List.of(Component.translatable("demo.nerocoasters." + family.id() + ".title"),
                     Component.translatable("demo.nerocoasters." + family.id() + ".try")));
         }
+        moving(ctx);
         station(ctx);
         TrackWork.showDesigner(ctx.level(), ride, at(ctx, 23, 1, 28), Direction.NORTH);
         sign(ctx, "designer", 23, 5, 28);
         workshop(ctx);
         sign(ctx, "loop", 52, 5, 14);
+    }
+
+    // The rides with moving track, and a desk to store a train with.
+    private static void moving(DemoBuildContext ctx) {
+        BlockPos o = ctx.origin();
+        for (MovingRow row : MovingRow.values()) {
+            List<TrackNode> nodes = DemoLayout.moving(row, o.getX(), o.getY(), o.getZ());
+            TrackWork.buildShow(ctx.level(), nodes, row.cars(), Livery.of(row.family()), row.trains());
+            ctx.guide(Ride.at(nodes.get(0)).offset(row == MovingRow.YARD ? -3 : 3, 3, row == MovingRow.YARD ? -4 : -2),
+                    List.of(Component.translatable("demo.nerocoasters." + row.id() + ".title"),
+                            Component.translatable("demo.nerocoasters." + row.id() + ".try")));
+        }
+        ctx.set(MovingRow.desk(o.getX(), o.getY() + 1, o.getZ() + DemoLayout.MOVING_Z),
+                ModBlocks.CONTROL_DESK.get().defaultBlockState().setValue(MachineBlock.FACING, Direction.WEST));
     }
 
     // The platform beside the station, and the machines that run a ride on it.

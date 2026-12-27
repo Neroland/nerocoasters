@@ -33,6 +33,18 @@ class NodeMenuTest {
     }
 
     @Test
+    void aBrakeStepsDownToACrawlAndUpAgain() {
+        TrackNode brake = NODE.withSection(Section.BRAKE, 2);
+        TrackNode crawl = NodeMenu.pressed(brake, NodeMenu.BUTTON_SETTING, 0, 0);
+        assertEquals(0, crawl.setting());
+        for (int i = 0; i < NodeMenu.STEPS.length; i++) {
+            int next = NodeMenu.pressed(crawl, NodeMenu.BUTTON_SETTING + i, 0, 0).setting();
+            assertTrue(next == 0 || next >= Section.BRAKE.least(), "step " + i + " gives " + next);
+        }
+        assertTrue(NodeMenu.pressed(crawl, NodeMenu.BUTTON_SETTING + 3, 0, 0).setting() > 0);
+    }
+
+    @Test
     void sectionsAreChosenAndUnknownButtonsDoNothing() {
         assertEquals(Section.LIFT, NodeMenu.pressed(NODE, NodeMenu.BUTTON_SECTION + 2, 0, 0).section());
         assertNull(NodeMenu.pressed(NODE, 99, 0, 0));

@@ -8,6 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.physics.TestRun;
+import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.ride.Traffic;
+import za.co.neroland.nerocoasters.ride.TrainState;
+import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TestTracks;
 
 class DeskMenuTest {
 
@@ -40,6 +46,38 @@ class DeskMenuTest {
         DeskMenu.measured(none, null);
         DeskMenu.measured(none, new TestRun(false, 80, 30, 9, 2, 0, 1, 0, new float[0]));
         assertArrayEquals(new int[DeskMenu.DATA], none);
+    }
+
+    @Test
+    void blocksAndTrainsFitANumberEach() {
+        for (Section section : Section.values()) {
+            for (double at : new double[] {0, 40, 80}) {
+                int sent = DeskTrains.block(at, 80, section);
+                assertEquals(new DeskTrains.Block((int) (at / 80 * DeskTrains.LAP), section), DeskTrains.block(sent));
+                assertTrue(sent >= 0 && sent <= Short.MAX_VALUE);
+            }
+        }
+        for (TrainState state : TrainState.values()) {
+            int sent = DeskTrains.train(state, 15, 79.99, 80);
+            assertEquals(new DeskTrains.Train(state, 16, 995), DeskTrains.train(sent));
+            assertTrue(sent > 0 && sent <= Short.MAX_VALUE);
+            assertEquals(new DeskTrains.Train(state, 1, 500), DeskTrains.train(DeskTrains.train(state, 0, 40, 80)));
+        }
+    }
+
+    @Test
+    void theLineShowsEveryBlockAndTrain() {
+        RideTrack track = RideTrack.of(TestTracks.dropRide(), true, Family.STEEL.forces(1, 2));
+        int[] out = new int[DeskMenu.DATA];
+        DeskTrains.read(out, track, new Traffic(track, 2, 0));
+        assertEquals(track.holds().size(), out[DeskMenu.BLOCK_COUNT]);
+        assertEquals(0, out[DeskMenu.TRANSFER]);
+        assertTrue(out[DeskMenu.TRAIN] != 0 && out[DeskMenu.TRAIN + 1] != 0);
+        assertEquals(0, out[DeskMenu.TRAIN + 2]);
+        assertTrue(DeskTrains.train(out[DeskMenu.TRAIN]).block() != DeskTrains.train(out[DeskMenu.TRAIN + 1]).block());
+        int[] still = new int[DeskMenu.DATA];
+        DeskTrains.read(still, track, null);
+        assertEquals(0, still[DeskMenu.TRAIN]);
     }
 
     @Test

@@ -12,6 +12,8 @@ public enum Skin {
     CHAIN(128, 0, 16, 64),
     STRIPE(144, 0, 48, 16),
     RUBBER(192, 0, 32, 32),
+    /** A steel rope running down the picture, its twist over again every {@link #LINK} pixels. */
+    ROPE(224, 0, 16, 64),
     SEAT(0, 64, 32, 32),
     PANEL(64, 64, 64, 64),
     GRATE(128, 64, 64, 64),

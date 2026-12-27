@@ -132,8 +132,8 @@ public final class TrackPath {
         return seams.length > 0 && !Double.isNaN(seamIn(sample));
     }
 
-    /** The first sample behind a seam. */
-    static int after(double seam, double step) {
+    /** The first sample at or after a place on the track, so the first one behind a seam there. */
+    public static int after(double seam, double step) {
         return (int) Math.ceil(seam / step - 1.0E-9);
     }
 

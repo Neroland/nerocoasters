@@ -37,6 +37,8 @@ final class Shapes {
             case HELIX -> helix(size);
             case TOP_HAT -> topHat(size);
             case STRAIGHT, FINISH -> level(size, Section.TRACK);
+            case CABLE_LIFT, LAUNCH, BOOSTER, BLOCK_BRAKE, HOLDING_BRAKE, DROP_TRACK, TURNTABLE, TRANSFER, SPUR ->
+                    Devices.of(part, size);
         };
     }
 

@@ -1,7 +1,9 @@
 package za.co.neroland.nerocoasters.client;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -16,9 +18,12 @@ import net.minecraft.world.phys.Vec3;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.registry.ModSounds;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
+import za.co.neroland.nerocoasters.track.Mover;
+import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
-/** The sounds of the rides near the listener: rolling and wind as loops, the lift chain and the brakes one by one. */
+/** The sounds of the rides near the listener: rolling and wind as loops, everything else one by one. */
 final class RideSounds {
 
     private static final double HEARD = 56;
@@ -27,9 +32,13 @@ final class RideSounds {
     /** The speed at which rolling and wind are at their loudest. */
     private static final double FAST = 28;
     private static final int CHAIN_TICKS = 4;
+    private static final int CABLE_TICKS = 14;
+    private static final int MOTOR_TICKS = 12;
 
     private static final Map<ClientTrain, Rolling> ROLLING = new HashMap<>();
-    private static final Map<ClientTrain, Boolean> BRAKING = new HashMap<>();
+    private static final Map<ClientTrain, Set<SoundEvent>> SOUNDING = new HashMap<>();
+    /** The rides with a piece of track that is falling. */
+    private static final Set<ClientRide> DROPPING = new HashSet<>();
     private static @Nullable Wind wind;
     private static int ticks;
 
@@ -41,7 +50,8 @@ final class RideSounds {
         ticks++;
         ClientLevel level = minecraft.level;
         ROLLING.values().removeIf(Rolling::isStopped);
-        BRAKING.keySet().removeIf(train -> ClientRides.rides().stream().noneMatch(ride -> ride.trains().contains(train)));
+        DROPPING.retainAll(ClientRides.rides());
+        SOUNDING.keySet().removeIf(train -> ClientRides.rides().stream().noneMatch(ride -> ride.trains().contains(train)));
         if (level == null || minecraft.player == null) {
             return;
         }
@@ -50,6 +60,7 @@ final class RideSounds {
             for (ClientTrain train : ride.trains()) {
                 hear(minecraft, level, ears, ride, train);
             }
+            hearTrack(level, ears, ride);
         }
         if (minecraft.player.getVehicle() instanceof CarEntity car && (wind == null || wind.isStopped())) {
             ClientRide ride = ClientRides.ride(car.ride());
@@ -69,15 +80,57 @@ final class RideSounds {
             ROLLING.put(train, rolling);
             minecraft.getSoundManager().play(rolling);
         }
-        if (near && train.lifting() && ticks % CHAIN_TICKS == 0) {
-            level.playLocalSound(at.x(), at.y(), at.z(), ModSounds.LIFT_CHAIN.get(), SoundSource.BLOCKS,
-                    0.5F, 0.9F + 0.1F * (ticks / CHAIN_TICKS % 2), false);
+        if (near && train.cabled() && ticks % CABLE_TICKS == 0) {
+            play(level, at, ModSounds.CABLE_HUM.get(), 0.6F, 1);
+        } else if (near && train.lifting() && !train.cabled() && ticks % CHAIN_TICKS == 0) {
+            play(level, at, ModSounds.LIFT_CHAIN.get(), 0.5F, 0.9F + 0.1F * (ticks / CHAIN_TICKS % 2));
         }
-        boolean before = Boolean.TRUE.equals(BRAKING.put(train, train.braking()));
-        if (near && train.braking() && !before) {
-            level.playLocalSound(at.x(), at.y(), at.z(), ModSounds.BRAKE_HISS.get(), SoundSource.BLOCKS,
-                    0.6F, 1, false);
+        Set<SoundEvent> sounding = SOUNDING.computeIfAbsent(train, any -> new HashSet<>());
+        begin(level, near ? at : null, sounding, train.braking() && !train.blocked(), ModSounds.BRAKE_HISS.get());
+        begin(level, near ? at : null, sounding, train.blocked(), ModSounds.BLOCK_CLUNK.get());
+        begin(level, near ? at : null, sounding, train.launching(), ModSounds.LAUNCH_WHOOSH.get());
+        begin(level, near ? at : null, sounding, train.boosted(), ModSounds.BOOSTER_WHEELS.get());
+    }
+
+    /** The pieces of track that move: a drop whooshes as it falls, a motor moves everything else. */
+    private static void hearTrack(ClientLevel level, Vec3 ears, ClientRide ride) {
+        TrackPath path = ride.path();
+        boolean drops = false;
+        for (int i = 0; path != null && i < path.movers().size(); i++) {
+            Mover mover = path.movers().get(i);
+            int way = ride.moves(i);
+            Vec at = path.origin().plus(mover.middle());
+            if (way == 0) {
+                continue;
+            }
+            boolean near = ears.distanceTo(new Vec3(at.x(), at.y(), at.z())) < HEARD;
+            if (mover.kind() == Section.DROP && way > 0) {
+                drops = true;
+                if (near && !DROPPING.contains(ride)) {
+                    play(level, at, ModSounds.TRACK_DROPS.get(), 0.9F, 1);
+                }
+            } else if (near && ticks % MOTOR_TICKS == 0) {
+                play(level, at, ModSounds.TRACK_MOTOR.get(), 0.6F, 1);
+            }
         }
+        if (drops) {
+            DROPPING.add(ride);
+        } else {
+            DROPPING.remove(ride);
+        }
+    }
+
+    /** Plays a sound at {@code at} when what makes it has just begun; a train nobody hears has no place. */
+    private static void begin(ClientLevel level, @Nullable Vec at, Set<SoundEvent> sounding, boolean now, SoundEvent sound) {
+        if (!now) {
+            sounding.remove(sound);
+        } else if (sounding.add(sound) && at != null) {
+            play(level, at, sound, 0.6F, 1);
+        }
+    }
+
+    private static void play(ClientLevel level, Vec at, SoundEvent sound, float volume, float pitch) {
+        level.playLocalSound(at.x(), at.y(), at.z(), sound, SoundSource.BLOCKS, volume, pitch, false);
     }
 
     /** The middle of the car nearest to the listener. */

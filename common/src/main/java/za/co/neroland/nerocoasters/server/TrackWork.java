@@ -32,9 +32,12 @@ import za.co.neroland.nerolandcore.repair.FieldRepairable;
 import za.co.neroland.nerocoasters.block.RideDesignerBlock;
 import za.co.neroland.nerocoasters.block.RideDesignerBlockEntity;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
+import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.design.PlanReport;
 import za.co.neroland.nerocoasters.design.RidePlan;
 import za.co.neroland.nerocoasters.design.Supports;
+import za.co.neroland.nerocoasters.physics.RideForces;
+import za.co.neroland.nerocoasters.physics.TrainMotion;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.ride.Dispatch;
@@ -44,9 +47,14 @@ import za.co.neroland.nerocoasters.ride.Material;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.ride.Traffic;
 import za.co.neroland.nerocoasters.ride.Works;
+import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Mover;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.Spur;
 import za.co.neroland.nerocoasters.track.Support;
+import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackChain;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackPath;
@@ -64,6 +72,8 @@ public final class TrackWork {
     public static final int LONGEST_STRETCH = 64;
     public static final double LONGEST_RIDE = 4000;
     private static final int REPAIR_REACH = 6;
+    /** The steepest a turntable may lie. */
+    private static final double LEVEL = 0.02;
 
     /** The node a player's wrench holds. */
     private record Picked(ServerLevel level, BlockPos pos) { }
@@ -278,7 +288,71 @@ public final class TrackWork {
 
     /** Changes one node of a ride. False, and the reason on the player's screen, when the track cannot be laid so. */
     public static boolean change(ServerLevel level, Ride ride, int index, TrackNode node, ServerPlayer player) {
-        return !refused(player, level, ride) && lay(level, ride, null, ride.with(index, node), ride.closed(), player);
+        if (refused(player, level, ride)) {
+            return false;
+        }
+        List<TrackNode> nodes = ride.with(index, node);
+        TrackNode was = ride.nodes().get(index);
+        if ((node.section() != was.section() || node.value() != was.value())
+                && !works(player, ride, nodes, index)) {
+            return false;
+        }
+        return lay(level, ride, null, nodes, ride.closed(), player);
+    }
+
+    /** Whether a train could use the section that starts at node {@code index} as it is now; tells the player why not. */
+    private static boolean works(ServerPlayer player, Ride ride, List<TrackNode> nodes, int index) {
+        Section kind = nodes.get(index).section();
+        if (!kind.moves() && kind != Section.SPUR && kind != Section.BLOCK) {
+            return true;
+        }
+        Component name = Component.translatable("nerocoasters.section." + kind.id());
+        RideForces forces = ride.forces(1);
+        TrackPath path = TrackShape.of(nodes, ride.closed());
+        if (kind == Section.SPUR) {
+            Spur spur = path == null ? null
+                    : path.spurs().stream().filter(s -> s.node() == index).findFirst().orElse(null);
+            if (spur == null) {
+                say(player, "spur_no_place", name);
+                return false;
+            }
+            return roomy(player, name, spur.end() - spur.enter() - TrainMotion.BUFFER, forces);
+        }
+        if (kind.moves()) {
+            Mover mover = path == null ? null
+                    : path.movers().stream().filter(m -> m.node() == index).findFirst().orElse(null);
+            if (mover == null) {
+                say(player, "piece_no_end", name);
+                return false;
+            }
+            if (!roomy(player, name, mover.to() - mover.from(), forces)) {
+                return false;
+            }
+            if (kind == Section.TURNTABLE && Math.abs(path.directionOf(path.index(
+                    (mover.from() + mover.to()) / 2)).y()) > LEVEL) {
+                say(player, "piece_level", name);
+                return false;
+            }
+        }
+        RideTrack track = ride.closed() ? RideTrack.of(nodes, true, forces) : null;
+        if (track != null) {
+            double at = track.path().nodeAt(index);
+            if (track.weak().stream().anyMatch(hold -> hold.kind() == kind && hold.from() <= at + 1 && hold.to() > at)) {
+                say(player, "piece_weak", name);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether a train fits on {@code length} blocks of track. */
+    private static boolean roomy(ServerPlayer player, Component name, double length, RideForces forces) {
+        double train = forces.reach() + forces.spacing();
+        if (length < train - 1.0E-3) {
+            say(player, "piece_short", name, (int) Math.floor(length), (int) Math.ceil(train));
+            return false;
+        }
+        return true;
     }
 
     /** Turns the ride round, so trains run the other way. */
@@ -318,14 +392,29 @@ public final class TrackWork {
                 continue;
             }
             // The track may go where a support of its own is; the support makes room.
-            String problem = problem(level, store, pos, player, posts.contains(pos));
+            String problem = problem(level, store, ride, pos, player, posts.contains(pos));
             if (problem != null) {
                 say(player, problem, pos.getX(), pos.getY(), pos.getZ());
                 return false;
             }
             fresh.add(pos);
         }
-        supports.removeIf(support -> !holds(support, nodes, next));
+        Set<BlockPos> swept = RideStore.at(TrackCells.swept(path));
+        Set<BlockPos> own = new HashSet<>(old);
+        own.addAll(next);
+        nodes.forEach(node -> own.add(Ride.at(node)));
+        for (TrackNode node : nodes) {
+            BlockPos pos = Ride.at(node);
+            if (store.passed(pos, ride) && (other == null || store.passed(pos, other))) {
+                say(player, "piece_passes", pos.getX(), pos.getY(), pos.getZ());
+                return false;
+            }
+        }
+        if (!swept.isEmpty() && !free(level, store, ride, path, swept, own, posts, player)) {
+            return false;
+        }
+        supports.removeIf(support -> !holds(support, nodes, next)
+                || support.cells().stream().anyMatch(cell -> swept.contains(Ride.pos(cell))));
         Set<BlockPos> kept = cells(supports);
         List<BlockPos> gone = new ArrayList<>();
         int back = 0;
@@ -353,15 +442,16 @@ public final class TrackWork {
         if (other != null) {
             store.remove(other);
             if (!other.show()) {
-                giveBack(player, ModItems.carOf(other.livery().family()), other.cars());
+                giveBack(player, ModItems.carOf(other.livery().family()), other.carItems());
             }
         }
         if (livery.family() != ride.livery().family() && ride.cars() > 0) {
             // Cars of another kind do not fit this track.
             if (!ride.show()) {
-                giveBack(player, ModItems.carOf(ride.livery().family()), ride.cars());
+                giveBack(player, ModItems.carOf(ride.livery().family()), ride.carItems());
             }
             store.setCars(ride, 0);
+            store.setTrains(ride, 1);
         }
         store.setTrack(ride, nodes, closed);
         store.setWorks(ride, works.withSupports(supports));
@@ -445,8 +535,8 @@ public final class TrackWork {
     }
 
     /** Why a piece of track cannot go to {@code pos}; null when it can. */
-    private static @Nullable String problem(ServerLevel level, RideStore store, BlockPos pos, ServerPlayer player,
-            boolean own) {
+    private static @Nullable String problem(ServerLevel level, RideStore store, Ride ride, BlockPos pos,
+            ServerPlayer player, boolean own) {
         if (!level.isLoaded(pos)) {
             return "far_away";
         }
@@ -458,7 +548,34 @@ public final class TrackWork {
                 : store.at(pos) != null || !replaceable(level, pos)) {
             return "in_the_way";
         }
+        if (store.passed(pos, ride)) {
+            return "piece_passes";
+        }
         return ClaimChecks.mayInteract(player, level, pos) ? null : "protected";
+    }
+
+    /** Whether the pieces of {@code path} that move have all of their way free; tells the player what is in it. */
+    private static boolean free(ServerLevel level, RideStore store, Ride ride, TrackPath path, Set<BlockPos> swept,
+            Set<BlockPos> own, Set<BlockPos> posts, ServerPlayer player) {
+        for (Mover mover : path.movers()) {
+            for (Cell cell : TrackCells.crossed(path, mover)) {
+                say(player, "piece_crosses", cell.x(), cell.y(), cell.z());
+                return false;
+            }
+        }
+        Set<BlockPos> before = store.swept(ride);
+        for (BlockPos pos : swept) {
+            // Its own track there is where the moving piece joins on, or comes up with this change.
+            if (before.contains(pos) || own.contains(pos)) {
+                continue;
+            }
+            String problem = problem(level, store, ride, pos, player, posts.contains(pos));
+            if (problem != null) {
+                say(player, problem.equals("in_the_way") ? "piece_in_the_way" : problem, pos.getX(), pos.getY(), pos.getZ());
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean replaceable(ServerLevel level, BlockPos pos) {
@@ -523,7 +640,7 @@ public final class TrackWork {
             if (ride.works().plan() == null) {
                 store.remove(ride);
                 if (!ride.show()) {
-                    drop(level, pos, ModItems.carOf(ride.livery().family()), ride.cars());
+                    drop(level, pos, ModItems.carOf(ride.livery().family()), ride.carItems());
                 }
             } else {
                 // Its plan waits for the next designer.
@@ -725,8 +842,8 @@ public final class TrackWork {
     // ---- cars -------------------------------------------------------------------------------------------------
 
     /**
-     * Puts one more car on the train of the ride whose station is at {@code pos}. The first car says what kind of coaster
-     * the ride is. Whether the item was used.
+     * Puts one more car on every train of the ride whose station is at {@code pos}, for one item each. The first car says
+     * what kind of coaster the ride is.
      */
     public static boolean addCar(ServerLevel level, BlockPos pos, Family family, ServerPlayer player) {
         Ride ride = RideStore.get(level).at(pos);
@@ -755,9 +872,13 @@ public final class TrackWork {
             say(player, unfit);
             return false;
         }
-        int most = Math.min(track.longest(), family.mostCars());
+        int most = Math.min(track.longest(), Math.min(family.mostCars(), NeroCoastersConfig.mostCars()));
         if (ride.cars() >= most) {
             say(player, "station_full", most);
+            return false;
+        }
+        if (!pay(player, ModItems.carOf(family), ride.trains())) {
+            say(player, "need_cars", ride.trains());
             return false;
         }
         RideStore.get(level).setLivery(ride, ride.livery().with(family));
@@ -788,17 +909,137 @@ public final class TrackWork {
         return high - low > family.limits().tallest() + 1 ? "car_too_tall" : null;
     }
 
-    /** Takes the last car off and gives it back. */
+    /** Takes the last car off every train and gives them back. */
     public static boolean removeCar(ServerLevel level, Ride ride, ServerPlayer player) {
         if (ride.cars() == 0 || refused(player, level, ride)) {
             return false;
         }
+        int trains = ride.trains();
         RideStore.get(level).setCars(ride, ride.cars() - 1);
+        if (ride.cars() == 0) {
+            RideStore.get(level).setTrains(ride, 1);
+        }
         RideServer.changed(level, ride);
         if (!ride.show()) {
-            give(player, new ItemStack(ModItems.carOf(ride.livery().family())));
+            giveBack(player, ModItems.carOf(ride.livery().family()), trains);
         }
         return true;
+    }
+
+    /** Puts one more train on a ride. It takes as many car items as the others have cars. */
+    public static boolean addTrain(ServerLevel level, Ride ride, ServerPlayer player) {
+        if (refused(player, level, ride)) {
+            return false;
+        }
+        RideRun run = RideServer.run(level, ride);
+        RideTrack track = run == null ? null : run.track();
+        if (track == null || ride.cars() == 0) {
+            say(player, "no_trains");
+            return false;
+        }
+        int most = Math.min(track.mostTrains(), NeroCoastersConfig.mostTrains());
+        if (ride.trains() >= most) {
+            say(player, "trains_full", most);
+            return false;
+        }
+        if (!pay(player, ModItems.carOf(ride.livery().family()), ride.cars())) {
+            say(player, "need_cars", ride.cars());
+            return false;
+        }
+        RideStore.get(level).setTrains(ride, ride.trains() + 1);
+        RideServer.changed(level, ride);
+        say(player, "train_added", ride.trains(), most);
+        return true;
+    }
+
+    /** Takes one train off a ride and gives its cars back. The last one stays. */
+    public static boolean removeTrain(ServerLevel level, Ride ride, ServerPlayer player) {
+        if (refused(player, level, ride)) {
+            return false;
+        }
+        if (ride.trains() <= 1) {
+            say(player, "last_train");
+            return false;
+        }
+        RideRun run = RideServer.run(level, ride);
+        if (run != null && run.riders() > 0) {
+            say(player, "riders");
+            return false;
+        }
+        RideStore.get(level).setTrains(ride, ride.trains() - 1);
+        RideServer.changed(level, ride);
+        if (!ride.show()) {
+            giveBack(player, ModItems.carOf(ride.livery().family()), ride.cars());
+        }
+        say(player, "train_removed", ride.trains());
+        return true;
+    }
+
+    /** Sends the next empty train that comes to a transfer track off the ride, or calls that off. */
+    public static boolean store(ServerLevel level, Ride ride, ServerPlayer player) {
+        Traffic traffic = traffic(level, ride, player);
+        if (traffic == null) {
+            return false;
+        }
+        boolean waited = traffic.storing();
+        if (!RideServer.run(level, ride).store()) {
+            boolean sled = traffic.movers().stream().anyMatch(moving -> moving.mover().kind() == Section.TRANSFER);
+            say(player, !sled ? "no_transfer" : traffic.trains().size() < 2 ? "last_train" : "transfer_full");
+            return false;
+        }
+        say(player, waited ? "store_off" : "store_on");
+        return true;
+    }
+
+    /** Puts a train that stands on a transfer track back on the ride. */
+    public static boolean bringBack(ServerLevel level, Ride ride, ServerPlayer player) {
+        Traffic traffic = traffic(level, ride, player);
+        if (traffic == null) {
+            return false;
+        }
+        if (traffic.away().isEmpty()) {
+            say(player, "none_stored");
+            return false;
+        }
+        if (!RideServer.run(level, ride).bringBack()) {
+            say(player, "transfer_busy");
+            return false;
+        }
+        say(player, "brought_back");
+        return true;
+    }
+
+    /** The running trains of a ride for somebody who may run it; tells them when there are none. */
+    private static @Nullable Traffic traffic(ServerLevel level, Ride ride, ServerPlayer player) {
+        if (!mayEdit(player, ride)) {
+            say(player, "not_yours");
+            return null;
+        }
+        if (BuildRun.building(ride)) {
+            say(player, "building");
+            return null;
+        }
+        RideRun run = RideServer.run(level, ride);
+        Traffic traffic = run == null ? null : run.traffic();
+        if (traffic == null) {
+            say(player, "no_trains");
+        }
+        return traffic;
+    }
+
+    /** The track has room for {@code most} trains only: the cars of the others drop at the designer or the station. */
+    static void fewerTrains(ServerLevel level, Ride ride, int most) {
+        int over = ride.trains() - Math.max(1, most);
+        BlockPos at = ride.works().designer() != null ? ride.works().designer().above()
+                : ride.nodes().stream().filter(node -> node.section() == Section.STATION).map(Ride::at).findFirst()
+                        .orElse(null);
+        if (over <= 0 || at == null || !level.isLoaded(at)) {
+            return;
+        }
+        RideStore.get(level).setTrains(ride, ride.trains() - over);
+        if (!ride.show()) {
+            drop(level, at, ModItems.carOf(ride.livery().family()), over * ride.cars());
+        }
     }
 
     /** Paints what stands, for free. Only paint: another family is another ride. */
@@ -888,6 +1129,11 @@ public final class TrackWork {
 
     /** Builds a finished show ride: free, ownerless and without need of power. Places nothing over other blocks. */
     public static Ride buildShow(ServerLevel level, List<TrackNode> nodes, int cars, Livery livery) {
+        return buildShow(level, nodes, cars, livery, 1);
+    }
+
+    /** The same with several trains. */
+    public static Ride buildShow(ServerLevel level, List<TrackNode> nodes, int cars, Livery livery, int trains) {
         RideStore store = RideStore.get(level);
         for (TrackNode node : nodes) {
             level.setBlock(Ride.at(node), ModBlocks.TRACK_NODE.get().defaultBlockState()
@@ -904,6 +1150,7 @@ public final class TrackWork {
         }
         prop(level, store, ride, cars);
         store.setCars(ride, cars);
+        store.setTrains(ride, trains);
         store.setDispatch(ride, Dispatch.NON_STOP);
         return ride;
     }

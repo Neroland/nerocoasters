@@ -31,6 +31,14 @@ public final class NeroCoastersConfig {
             "builderBlocksPerSecond", 4, 1, 40, true,
             "how many blocks a Builder Cart lays in a second");
 
+    private static final ConfigValue<Integer> MOST_TRAINS = SCHEMA.intRange(
+            "mostTrains", 8, 1, 8, true,
+            "the most trains one ride may have");
+
+    private static final ConfigValue<Integer> MOST_CARS = SCHEMA.intRange(
+            "mostCars", 8, 1, 8, true,
+            "the most cars one train may have; some kinds of coaster allow fewer");
+
     private NeroCoastersConfig() {
     }
 
@@ -45,6 +53,16 @@ public final class NeroCoastersConfig {
     /** How many blocks a Builder Cart lays in a second. */
     public static int builderBlocksPerSecond() {
         return BUILDER_SPEED.get();
+    }
+
+    /** The most trains one ride may have. */
+    public static int mostTrains() {
+        return MOST_TRAINS.get();
+    }
+
+    /** The most cars one train may have. */
+    public static int mostCars() {
+        return MOST_CARS.get();
     }
 
     /** Registers the schema with Core's ConfigManager. Called once from common init. */

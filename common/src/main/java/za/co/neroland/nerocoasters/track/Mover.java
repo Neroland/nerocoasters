@@ -52,6 +52,33 @@ public record Mover(Section kind, int node, double from, double to, int value, V
         return kind == Section.TURNTABLE ? value * phase : 0;
     }
 
+    /**
+     * The phases to look at to see all of its way, at most {@code apart} blocks from one to the next, without the one at
+     * rest. A transfer track counts from -1: that is where its second lane stands.
+     */
+    public double[] sweep(double apart) {
+        double way = switch (kind) {
+            case DROP -> value;
+            case TURNTABLE -> Math.toRadians(Math.abs(value)) * (to - from) / 2;
+            default -> Section.LANE;
+        };
+        int steps = Math.max(1, (int) Math.ceil(way / apart));
+        int back = kind == Section.TRANSFER ? steps : 0;
+        double[] out = new double[steps + back];
+        for (int i = 0; i < steps; i++) {
+            out[i] = (i + 1.0) / steps;
+        }
+        for (int i = 0; i < back; i++) {
+            out[steps + i] = -(i + 1.0) / steps;
+        }
+        return out;
+    }
+
+    /** Whether the piece itself, and not the track after it, is at {@code s}. */
+    boolean carries(double s) {
+        return s > from - 1.0E-6 && s < to - 1.0E-6;
+    }
+
     public boolean holds(double s) {
         return s >= from && s <= to;
     }

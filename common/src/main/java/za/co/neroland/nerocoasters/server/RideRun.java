@@ -315,6 +315,9 @@ public final class RideRun {
 
     private void take(@Nullable RideTrack next) {
         track = next;
+        if (next != null && next.longest() > 0) {
+            TrackWork.fewerTrains(level, ride, next.mostTrains());
+        }
         places = next == null ? null : CarPlaces.of(next.path(), ride.livery().family());
         rest();
         moved = true;

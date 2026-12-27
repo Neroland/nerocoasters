@@ -80,9 +80,8 @@ public class RideTool extends Item {
                         : InteractionResult.PASS;
             }
             case ADD_CAR -> {
-                if (this instanceof CarItem car && TrackWork.addCar(level, pos, car.family(), player)
-                        && !player.hasInfiniteMaterials()) {
-                    stack.shrink(1);
+                if (this instanceof CarItem car) {
+                    TrackWork.addCar(level, pos, car.family(), player);
                 }
             }
             case DOCK -> {

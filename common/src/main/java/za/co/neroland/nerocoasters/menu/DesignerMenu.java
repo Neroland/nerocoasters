@@ -189,12 +189,14 @@ public class DesignerMenu extends AbstractContainerMenu {
         two(out, DesignerData.RIDE, ride.id());
         out[DesignerData.NODES] = plan.nodes().size();
         out[DesignerData.CARS] = plan.cars();
+        out[DesignerData.TRAINS] = plan.trains();
         out[DesignerData.CART] = run.build().state().ordinal();
         int[] have = run.build().stock();
         for (int kind = 0; kind < have.length; kind++) {
             two(out, DesignerData.HAVE_NODES + 2 * kind, have[kind]);
         }
         PlanReport report = known == null ? null : known.report();
+        out[DesignerData.MOST_TRAINS] = most(report);
         if (known != null) {
             two(out, DesignerData.LEFT, known.left());
             two(out, DesignerData.WHOLE, known.whole());
@@ -222,6 +224,11 @@ public class DesignerMenu extends AbstractContainerMenu {
                 | flag(work.working(), DesignerData.FLAG_WORKING)
                 | flag(report != null && report.rideable(), DesignerData.FLAG_RIDEABLE);
         return out;
+    }
+
+    /** How many trains a plan with this report may have; one until it is worked out. */
+    private static int most(@Nullable PlanReport report) {
+        return report == null ? 1 : Math.max(1, Math.min(report.mostTrains(), NeroCoastersConfig.mostTrains()));
     }
 
     private static int flag(boolean on, int bit) {
@@ -395,8 +402,11 @@ public class DesignerMenu extends AbstractContainerMenu {
             case DesignerData.BUTTON_REPAIRS -> run.build().switchRepairs(sp);
             case DesignerData.BUTTON_FEWER_CARS -> work.edit(plan.withCars(plan.cars() - 1), sp);
             case DesignerData.BUTTON_MORE_CARS -> work.edit(plan.withCars(plan.cars() + 1), sp);
+            case DesignerData.BUTTON_FEWER_TRAINS -> plan.trains() > 1 && work.edit(plan.withTrains(plan.trains() - 1), sp);
+            case DesignerData.BUTTON_MORE_TRAINS -> plan.trains() < most(report)
+                    && work.edit(plan.withTrains(plan.trains() + 1), sp);
             case DesignerData.BUTTON_FIT -> resize(Elements.fitting(part, report == null ? 0 : report.endSpeed(), 1,
-                    livery.family()));
+                    livery.family(), plan.cars()));
             case DesignerData.BUTTON_TAKE_CART -> run.build().takeCart(sp);
             case DesignerData.BUTTON_NODE_BEFORE -> pick(node - 1, plan);
             case DesignerData.BUTTON_NODE_AFTER -> pick(node + 1, plan);
@@ -487,7 +497,7 @@ public class DesignerMenu extends AbstractContainerMenu {
         } else {
             nodes.set(index, next);
         }
-        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery());
+        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery(), plan.trains());
     }
 
     /** {@code plan} with a node halfway between node {@code index} and the next; null behind the last of an open one. */
@@ -504,12 +514,13 @@ public class DesignerMenu extends AbstractContainerMenu {
             double b = index + 1 < size ? path.nodeAt(index + 1) : path.length();
             middle = path.position((a + b) / 2);
         }
-        Section section = from.section();
+        // Only one node of a moving piece or a dead end is one.
+        Section section = from.section().moves() || from.section() == Section.SPUR ? Section.TRACK : from.section();
         List<TrackNode> nodes = new ArrayList<>(plan.nodes());
         List<Part> parts = new ArrayList<>(plan.parts());
-        nodes.add(index + 1, TrackNode.free(middle, section).withSection(section, from.value()));
+        nodes.add(index + 1, TrackNode.free(middle, section).withSection(section, section == from.section() ? from.value() : 0));
         parts.add(index + 1, plan.parts().get(index));
-        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery());
+        return new RidePlan(nodes, plan.closed(), parts, plan.cars(), plan.supports(), plan.livery(), plan.trains());
     }
 
     // ---- the slots --------------------------------------------------------------------------------------------

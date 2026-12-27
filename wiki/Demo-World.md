@@ -7,6 +7,8 @@ Neroland Core has a ready-made world that shows every Nero mod you have installe
 
 - **The eight families.** North of the path is a small ride of every [family](Coaster-Families.md), from the Mine Train to
   the Mag. Try them all.
+- **Moving track.** South of the big ride are three small ones: a launch with a dead end, a drop track with three trains, and a yard with a
+  turntable. Press Store on the desk there to put a train away. See [Moving track](Moving-Track.md).
 - **The big ride.** South of the path is a steel coaster of about 250 blocks with a chain lift, a drop and a loop. Sit in a car
   and it leaves soon after.
 - **The Control Desk,** open to read and to use.

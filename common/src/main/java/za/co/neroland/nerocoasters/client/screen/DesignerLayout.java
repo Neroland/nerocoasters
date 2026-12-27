@@ -36,19 +36,22 @@ final class DesignerLayout {
 
     /** Two columns of ready-made rides in the picture's place. */
     private static final int READY_W = 90;
-    private static final int READY_H = 14;
-    static final Box START = new Box(LEFT_X + 24, 36, LEFT_W - 48, 22);
-    static final Box OR = new Box(LEFT_X + 8, 63, LEFT_W - 16, 8);
+    private static final int READY_H = 11;
+    static final Box START = new Box(LEFT_X + 24, 24, LEFT_W - 48, 18);
+    static final Box OR = new Box(LEFT_X + 8, 44, LEFT_W - 16, 8);
 
     static final int TOP = 24;
     static final int PARTS_A_ROW = 9;
-    static final int PART = 18;
-    private static final int SIZE_Y = TOP + 2 * PART + 3;
-    private static final int ADD_Y = SIZE_Y + 17;
-    static final Box SIZE_VALUE = new Box(RIGHT_X + 38, SIZE_Y, 26, 15);
-    static final Box SIDE = new Box(RIGHT_X + 105, SIZE_Y, RIGHT_W - 105, 15);
-    static final Box FIT = new Box(RIGHT_X, ADD_Y, 50, 15);
-    static final Box ADD = new Box(RIGHT_X + 53, ADD_Y, RIGHT_W - 53, 15);
+    private static final int PART = 18;
+    private static final int PART_H = 16;
+    private static final int PARTS_Y = 22;
+    private static final int SIZE_Y = PARTS_Y + 3 * PART_H + 1;
+    private static final int ADD_Y = SIZE_Y + 13;
+    private static final int CARD_H = 11;
+    static final Box SIZE_VALUE = new Box(RIGHT_X + 38, SIZE_Y, 26, CARD_H);
+    static final Box SIDE = new Box(RIGHT_X + 105, SIZE_Y, RIGHT_W - 105, CARD_H);
+    static final Box FIT = new Box(RIGHT_X, ADD_Y, 50, CARD_H);
+    static final Box ADD = new Box(RIGHT_X + 53, ADD_Y, RIGHT_W - 53, CARD_H);
 
     private static final int ROW = 12;
     private static final int ROW_H = 11;
@@ -58,16 +61,17 @@ final class DesignerLayout {
     static final Box NODE_INSERT = new Box(RIGHT_X + 120, TOP, 20, ROW_H);
     static final Box NODE_DELETE = new Box(RIGHT_X + 142, TOP, 20, ROW_H);
     /** What the stretch after the node is, and the number that goes with it. */
-    static final Box SECTION_BEFORE = new Box(RIGHT_X, TOP + 5 * ROW, 12, ROW_H);
-    static final Box SECTION = new Box(RIGHT_X + 13, TOP + 5 * ROW, 57, ROW_H);
-    static final Box SECTION_AFTER = new Box(RIGHT_X + 71, TOP + 5 * ROW, 12, ROW_H);
-    static final Box SETTING = new Box(RIGHT_X + 115, TOP + 5 * ROW, 17, ROW_H);
+    static final Box SECTION = new Box(RIGHT_X, TOP + 5 * ROW, 70, ROW_H);
+    static final Box SETTING = new Box(RIGHT_X + 97, TOP + 5 * ROW, 40, ROW_H);
 
-    static final Box FEWER_CARS = new Box(RIGHT_X, TOP, 16, 13);
-    static final Box CARS = new Box(RIGHT_X + 17, TOP, 34, 13);
-    static final Box MORE_CARS = new Box(RIGHT_X + 52, TOP, 16, 13);
-    static final Box SUPPORTS = new Box(RIGHT_X + 71, TOP, 43, 13);
-    static final Box READY_MADE = new Box(RIGHT_X + 117, TOP, RIGHT_W - 117, 13);
+    static final Box FEWER_CARS = new Box(RIGHT_X, TOP, 14, ROW_H);
+    static final Box CARS = new Box(RIGHT_X + 15, TOP, 48, ROW_H);
+    static final Box MORE_CARS = new Box(RIGHT_X + 64, TOP, 14, ROW_H);
+    static final Box SUPPORTS = new Box(RIGHT_X + 82, TOP, RIGHT_W - 82, ROW_H);
+    static final Box FEWER_TRAINS = new Box(RIGHT_X, TOP + ROW, 14, ROW_H);
+    static final Box TRAINS = new Box(RIGHT_X + 15, TOP + ROW, 48, ROW_H);
+    static final Box MORE_TRAINS = new Box(RIGHT_X + 64, TOP + ROW, 14, ROW_H);
+    static final Box READY_MADE = new Box(RIGHT_X + 82, TOP + ROW, RIGHT_W - 82, ROW_H);
 
     private static final int PAINT_ROW = 10;
     private static final int SWATCH = 8;
@@ -84,7 +88,7 @@ final class DesignerLayout {
     }
 
     static Box readyMade(int i) {
-        return new Box(VIEW.x + 6 + i % 2 * (READY_W + 4), 74 + i / 2 * (READY_H + 1), READY_W, READY_H);
+        return new Box(VIEW.x + 6 + i % 2 * (READY_W + 4), 54 + i / 2 * (READY_H + 1), READY_W, READY_H);
     }
 
     static Box tab(int i) {
@@ -92,12 +96,12 @@ final class DesignerLayout {
     }
 
     static Box part(int i) {
-        return new Box(RIGHT_X + i % PARTS_A_ROW * PART, TOP + i / PARTS_A_ROW * PART, PART, PART);
+        return new Box(RIGHT_X + i % PARTS_A_ROW * PART, PARTS_Y + i / PARTS_A_ROW * PART_H, PART, PART_H);
     }
 
     /** The buttons that change the size: two on each side of the number. */
     static Box size(int i) {
-        return new Box(RIGHT_X + (i < 2 ? i * 19 : 65 + (i - 2) * 19), SIZE_Y, 18, 15);
+        return new Box(RIGHT_X + (i < 2 ? i * 19 : 65 + (i - 2) * 19), SIZE_Y, 18, CARD_H);
     }
 
     static Box move(int i) {
@@ -119,7 +123,7 @@ final class DesignerLayout {
 
     /** The four middle steps, two on each side of the number. */
     static Box setting(int i) {
-        return new Box(RIGHT_X + (i < 2 ? 86 + i * 14 : 134 + (i - 2) * 14), TOP + 5 * ROW, 14, ROW_H);
+        return new Box(RIGHT_X + (i < 2 ? 72 + i * 12 : 138 + (i - 2) * 12), TOP + 5 * ROW, 12, ROW_H);
     }
 
     static Box family(int i) {
@@ -135,12 +139,12 @@ final class DesignerLayout {
     }
 
     static Box rating(int i) {
-        return new Box(RIGHT_X, TOP + 16 + i * 9, RIGHT_W, 8);
+        return new Box(RIGHT_X, TOP + 24 + i * 8, RIGHT_W, 8);
     }
 
     /** Six numbers in two columns. */
     static Box fact(int i) {
-        return new Box(RIGHT_X + i % 2 * 83, TOP + 44 + i / 2 * 9, 79, 8);
+        return new Box(RIGHT_X + i % 2 * 83, TOP + 48 + i / 2 * 8, 79, 8);
     }
 
     /** What is needed of a material, above the slots it goes into. */

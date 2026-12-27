@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,21 @@ class DesignerMenuTest {
     }
 
     @Test
+    void theTrainsStayWithThePlan() {
+        RidePlan two = PLAN.withTrains(2);
+        assertEquals(2, DesignerMenu.inserted(two, 0, null).trains());
+        assertEquals(2, two.withCars(3).trains());
+    }
+
+    @Test
+    void behindAMovingPieceThereIsPlainTrack() {
+        List<TrackNode> nodes = new ArrayList<>(PLAN.nodes());
+        nodes.set(0, nodes.get(0).withSection(Section.DROP, 6));
+        RidePlan plan = RidePlan.of(nodes, PLAN.closed(), 2, Livery.PLAIN);
+        assertEquals(Section.TRACK, DesignerMenu.inserted(plan, 0, null).nodes().get(1).section());
+    }
+
+    @Test
     void theButtonsDoNotOverlap() {
         assertTrue(DesignerData.BUTTON_SIZE > DesignerData.BUTTON_MORE_TRAINS);
         assertTrue(DesignerData.BUTTON_SIZE + DesignerData.SIZE_STEPS.length <= DesignerData.BUTTON_PART);
@@ -72,6 +88,6 @@ class DesignerMenuTest {
         assertTrue(DesignerData.BUTTON_PAINT + PAINTS - 1 <= DesignerData.LAST_BUTTON);
         assertEquals(DesignerData.TIME_LEFT + 2, DesignerData.FAMILY);
         assertEquals(DesignerData.NODE_SETTING, DesignerData.PAINT + Livery.Coat.values().length);
-        assertEquals(DesignerData.COUNT, DesignerData.TRAINS + 1);
+        assertEquals(DesignerData.COUNT, DesignerData.MOST_TRAINS + 1);
     }
 }

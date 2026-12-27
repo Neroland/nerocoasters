@@ -42,6 +42,8 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
     private static final double ROOT = 1.2;
     /** Blocks between two level beams of a trestle. */
     private static final double TIER = 3.6;
+    /** A support is taken to hold track that always lies there, unless other track is this much nearer. */
+    private static final double ELSEWHERE = 2;
     private static final Vec AHEAD = new Vec(0, 0, -1);
 
     /** The ways a post is made. */
@@ -398,7 +400,7 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
         for (int ahead = -1; ahead <= 1; ahead += 2) {
             double s = hold.s + ahead * Math.min(2.4, head[0].y() - foot[0].y());
             if (!path.closed() && (s < 0 || s > path.length())
-                    || broken.contains(Cell.of(path.position(path.onTrack(s))))) {
+                    || path.sectionAt(s).moves() || broken.contains(Cell.of(path.position(path.onTrack(s))))) {
                 continue;
             }
             Vec up = path.up(s);
@@ -430,8 +432,11 @@ record SupportPost(TrackPath path, Support support, Set<Cell> broken, Vec base, 
         int best = 0;
         double least = Double.MAX_VALUE;
         for (int i = 0; i < path.size(); i++) {
-            Vec way = path.localOf(i).minus(top);
-            double far = way.dot(way);
+            double far = path.localOf(i).minus(top).length();
+            double s = i * path.step();
+            if (path.sectionOf(i).moves() || path.spurs().stream().anyMatch(spur -> s > spur.end() && s < spur.leave())) {
+                far += ELSEWHERE;
+            }
             if (far < least) {
                 least = far;
                 best = i;

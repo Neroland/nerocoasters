@@ -1,11 +1,12 @@
 package za.co.neroland.nerocoasters.client.screen;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +18,7 @@ import za.co.neroland.nerocoasters.menu.DesignerMenu;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
+import za.co.neroland.nerocoasters.track.Section;
 
 /** Everything on the Ride Designer's screen has its own place on the panel, whichever tab is open. */
 class DesignerLayoutTest {
@@ -81,8 +83,7 @@ class DesignerLayoutTest {
                 all.add(DesignerLayout.step(row, i));
             }
         }
-        all.addAll(List.of(DesignerLayout.SECTION_BEFORE, DesignerLayout.SECTION, DesignerLayout.SECTION_AFTER,
-                DesignerLayout.SETTING));
+        all.addAll(List.of(DesignerLayout.SECTION, DesignerLayout.SETTING));
         for (int i = 0; i < 4; i++) {
             all.add(DesignerLayout.setting(i));
         }
@@ -90,10 +91,24 @@ class DesignerLayoutTest {
     }
 
     @Test
+    void theKindsOfTrackAreInThePicture() {
+        List<Box> all = always();
+        for (Section section : Section.values()) {
+            Box box = SectionChoice.at(DesignerLayout.VIEW, section.ordinal());
+            all.add(box);
+            assertTrue(DesignerLayout.VIEW.holds(box.x(), box.y()));
+            assertTrue(DesignerLayout.VIEW.holds(box.x() + box.w() - 1, box.y() + box.h() - 1), section.id());
+        }
+        apart(all);
+        assertTrue(Section.values().length <= SectionChoice.COLUMNS * SectionChoice.ROWS);
+    }
+
+    @Test
     void theRidesNumbersAreApart() {
         List<Box> all = always();
         all.addAll(List.of(DesignerLayout.VIEW, DesignerLayout.FEWER_CARS, DesignerLayout.CARS,
-                DesignerLayout.MORE_CARS, DesignerLayout.SUPPORTS, DesignerLayout.READY_MADE));
+                DesignerLayout.MORE_CARS, DesignerLayout.SUPPORTS, DesignerLayout.READY_MADE,
+                DesignerLayout.FEWER_TRAINS, DesignerLayout.TRAINS, DesignerLayout.MORE_TRAINS));
         for (int i = 0; i < 3; i++) {
             all.add(DesignerLayout.rating(i));
         }
@@ -134,21 +149,25 @@ class DesignerLayoutTest {
 
     @Test
     void everyPartHasItsOwnDrawing() {
-        List<String> seen = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (Part part : Part.values()) {
-            StringBuilder drawing = new StringBuilder();
-            int dots = 0;
-            for (int y = 0; y < Glyph.SIZE; y++) {
-                for (int x = 0; x < Glyph.SIZE; x++) {
-                    boolean dot = Glyph.of(part).at(x, y);
-                    drawing.append(dot ? '#' : '.');
-                    dots += dot ? 1 : 0;
-                }
-            }
-            assertTrue(dots >= 14, part + " is hardly there");
-            assertFalse(seen.contains(drawing.toString()), part + " looks like another");
-            seen.add(drawing.toString());
+            assertTrue(seen.add(drawing(Glyph.of(part))), part + " looks like another");
         }
-        assertEquals(Part.values().length, seen.size());
+        seen.clear();
+        for (Section section : Section.values()) {
+            assertTrue(seen.add(drawing(Glyph.section(section))), section + " looks like another");
+        }
+    }
+
+    private static String drawing(Glyph glyph) {
+        StringBuilder drawing = new StringBuilder();
+        for (int y = 0; y < Glyph.SIZE; y++) {
+            for (int x = 0; x < Glyph.SIZE; x++) {
+                drawing.append(glyph.at(x, y) ? '#' : '.');
+            }
+            drawing.append('\n');
+        }
+        assertTrue(drawing.chars().filter(dot -> dot == '#').count() >= 14, "hardly there:\n" + drawing);
+        return drawing.toString();
     }
 }

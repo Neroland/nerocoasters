@@ -84,9 +84,11 @@ public final class PlanWork {
      *
      * @param trains the blocks trains sweep through; null when the plan gets no supports
      * @param room   what riders beside or under the track need free, with its place along the track
+     * @param swept  what the pieces of track that move need free
+     * @param crossed where the track itself is in the way of one of them
      */
     private record Sums(@Nullable PlanReport report, BuildOrder order, @Nullable Set<Cell> trains,
-            List<Supports.Spot> room) {
+            List<Supports.Spot> room, List<Supports.Spot> swept, List<Supports.Spot> crossed) {
     }
 
     /**
@@ -134,6 +136,7 @@ public final class PlanWork {
     private @Nullable Sums sums;
     private int looked;
     private int roomed;
+    private int freed;
     private final List<BlockPos> blocked = new ArrayList<>();
     private final List<Found> found = new ArrayList<>();
     private Supports.@Nullable Placer placer;
@@ -266,9 +269,10 @@ public final class PlanWork {
     RidePlan standing() {
         int cars = Math.max(RidePlan.FEWEST_CARS, ride.cars());
         if (built != null && built.nodes().equals(ride.nodes()) && built.closed() == ride.closed()) {
-            return built.withLivery(ride.livery()).withCars(cars);
+            return built.withLivery(ride.livery()).withCars(cars).withTrains(ride.trains());
         }
-        return RidePlan.of(ride.nodes(), ride.closed(), cars, ride.livery()).withSupports(!ride.works().supports().isEmpty());
+        return RidePlan.of(ride.nodes(), ride.closed(), cars, ride.livery()).withSupports(!ride.works().supports().isEmpty())
+                .withTrains(ride.trains());
     }
 
     public boolean canUndo() {
@@ -348,7 +352,7 @@ public final class PlanWork {
             RideStore.get(level).remove(ride);
             if (!ride.show()) {
                 // Of a ride that was built once: its cars outlived its track.
-                TrackWork.giveBack(player, ModItems.carOf(ride.livery().family()), ride.cars());
+                TrackWork.giveBack(player, ModItems.carOf(ride.livery().family()), ride.carItems());
             }
             if (designer != null && level.isLoaded(designer)) {
                 look(level, designer);
@@ -463,6 +467,7 @@ public final class PlanWork {
         unsure = null;
         looked = 0;
         roomed = 0;
+        freed = 0;
         placer = null;
         blocked.clear();
         found.clear();
@@ -480,7 +485,8 @@ public final class PlanWork {
         TrackPath path = report == null ? null : report.path();
         return new Sums(report, BuildOrder.of(plan.nodes(), plan.closed(), List.of()),
                 plan.supports() && path != null ? Supports.trains(path, plan.livery().family()) : null,
-                path == null ? List.of() : Supports.room(path, plan.livery().family()));
+                path == null ? List.of() : Supports.room(path, plan.livery().family()),
+                path == null ? List.of() : Supports.swept(path), path == null ? List.of() : Supports.crossed(path));
     }
 
     /** Looks at the next blocks of the plan, and finishes the report after the last. */
@@ -496,15 +502,13 @@ public final class PlanWork {
             if (problem == Problem.NONE) {
                 continue;
             }
-            if (problem == Problem.BLOCKED && blocked.size() < MOST_SHOWN) {
-                blocked.add(Ride.pos(step.cell()));
-            }
-            if (found.stream().noneMatch(f -> f.problem() == problem)) {
-                double at = step.at() + on.order.start();
-                found.add(new Found(problem, at >= on.order.length() ? at - on.order.length() : at, 0));
-            }
+            double at = step.at() + on.order.start();
+            stop(problem, Ride.pos(step.cell()), at >= on.order.length() ? at - on.order.length() : at);
         }
         if (planned && looked < steps.size()) {
+            return;
+        }
+        if (planned && !freed(store, on)) {
             return;
         }
         for (int i = 0; planned && i < BLOCKS_A_TICK && roomed < on.room.size(); i++) {
@@ -542,6 +546,33 @@ public final class PlanWork {
         }
     }
 
+    /** Looks at the way of the pieces of track that move. Whether that was all of it. */
+    private boolean freed(RideStore store, Sums on) {
+        if (freed == 0) {
+            on.crossed.forEach(spot -> stop(Problem.BLOCKED, Ride.pos(spot.cell()), spot.at()));
+        }
+        int end = Math.min(on.swept.size(), freed + BLOCKS_A_TICK);
+        for (; freed < end; freed++) {
+            Supports.Spot spot = on.swept.get(freed);
+            BlockPos pos = Ride.pos(spot.cell());
+            // Track of the ride there is where the piece joins on, or comes up with the plan.
+            Problem problem = store.at(pos) == ride ? Problem.NONE : problem(store, pos);
+            if (problem != Problem.NONE) {
+                stop(problem, pos, spot.at());
+            }
+        }
+        return freed == on.swept.size();
+    }
+
+    private void stop(Problem problem, BlockPos pos, double at) {
+        if (problem == Problem.BLOCKED && blocked.size() < MOST_SHOWN) {
+            blocked.add(pos);
+        }
+        if (found.stream().noneMatch(f -> f.problem() == problem)) {
+            found.add(new Found(problem, at, 0));
+        }
+    }
+
     /** Remembers that nobody could see what is at {@code pos}. */
     private void unseen(BlockPos pos) {
         if (level.isInWorldBounds(pos)) {
@@ -558,7 +589,7 @@ public final class PlanWork {
         if (there == ride && !ride.broken().contains(pos)) {
             return Problem.NONE;
         }
-        if (there != null && there != ride) {
+        if (there != null && there != ride || store.passed(pos, ride)) {
             return Problem.BLOCKED;
         }
         if (planner != null && !planner.isRemoved() && !ClaimChecks.mayInteract(planner, level, pos)) {
@@ -622,7 +653,7 @@ public final class PlanWork {
                 return false;
             }
             return store.at(pos) == ride && !ride.broken().contains(pos)
-                    || RideBlock.SUPPORT.fits(level, pos, material)
+                    || RideBlock.SUPPORT.fits(level, pos, material) && !store.passed(pos, ride)
                     && (planner == null || planner.isRemoved() || ClaimChecks.mayInteract(planner, level, pos));
         }
 

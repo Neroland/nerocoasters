@@ -447,6 +447,6 @@ final class WayHome {
         int last = nodes.size() - 1;
         nodes.set(last, nodes.get(last).withSection(way.brakes() > 0 ? Section.BRAKE : Section.TRACK));
         parts.set(last, Part.FINISH);
-        return new RidePlan(nodes, true, parts, plan.cars(), plan.supports(), plan.livery());
+        return new RidePlan(nodes, true, parts, plan.cars(), plan.supports(), plan.livery(), plan.trains());
     }
 }

@@ -3,6 +3,7 @@ package za.co.neroland.nerocoasters.demo;
 import java.util.List;
 
 import za.co.neroland.nerocoasters.command.FamilyRow;
+import za.co.neroland.nerocoasters.command.MovingRow;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
@@ -12,9 +13,11 @@ import za.co.neroland.nerocoasters.track.Vec;
 public final class DemoLayout {
 
     static final int SIZE_X = 96;
-    static final int SIZE_Z = 80;
+    static final int SIZE_Z = 96;
     /** The big ride's part of the plot starts here; the row of families is north of it. */
-    static final int RIDE_Z = 40;
+    static final int RIDE_Z = 48;
+    /** The rides with moving track are south of it. */
+    static final int MOVING_Z = SIZE_Z - MovingRow.LONG;
     static final int CARS = 3;
 
     private DemoLayout() {
@@ -23,6 +26,11 @@ public final class DemoLayout {
     /** The small ride of a family, in a row along the north side. */
     public static List<TrackNode> family(Family family, int x, int y, int z) {
         return FamilyRow.ride(family, x, y + 1, z + 2);
+    }
+
+    /** One of the rides with moving track, along the south side. */
+    public static List<TrackNode> moving(MovingRow row, int x, int y, int z) {
+        return row.ride(x, y + 1, z + MOVING_Z);
     }
 
     /** East out of the station and up the lift, round and down into a loop, over a hill and back over the workshop. */

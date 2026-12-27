@@ -8,7 +8,9 @@ import java.util.function.Predicate;
 
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Mover;
 import za.co.neroland.nerocoasters.track.Support;
+import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackPath;
 import za.co.neroland.nerocoasters.track.Vec;
 
@@ -46,6 +48,8 @@ public final class Supports {
     private static final double UPRIGHT = 0.35;
     /** This far under the track only its own train is near a post that holds it. */
     private static final double OWN = 3;
+    /** How finely the room of a train is looked at. */
+    private static final double FINE = 0.75;
     /** How far beside the track a post that reaches over may stand, nearest first. */
     private static final double[] BESIDE = {2.2, 2.8, 3.4, REACH};
 
@@ -69,6 +73,8 @@ public final class Supports {
         private final TrackPath path;
         private final Family family;
         private final Set<Cell> trains;
+        /** Where pieces of track that move take trains to. */
+        private final Set<Cell> moved = new HashSet<>();
         private final Predicate<Cell> taken;
         private final Ground ground;
         private final List<Support> out = new ArrayList<>();
@@ -81,6 +87,9 @@ public final class Supports {
             this.path = path;
             this.family = family;
             this.trains = trains;
+            for (Mover mover : path.movers()) {
+                carried(path, family, mover, moved);
+            }
             this.taken = taken;
             this.ground = ground;
             this.s = path.closed() ? 0 : 1;
@@ -160,7 +169,7 @@ public final class Supports {
             for (double t = 0; t < 1; t += 0.2) {
                 Vec arm = at.plus(off.times(t));
                 Cell cell = Cell.of(new Vec(arm.x(), top + 0.5, arm.z()));
-                if (blocked(cell) || trains.contains(cell)) {
+                if (blocked(cell) || trains.contains(cell) || moved.contains(cell)) {
                     return false;
                 }
             }
@@ -178,7 +187,7 @@ public final class Supports {
                 if (ground.solid(cell)) {
                     return y + 1;
                 }
-                if (blocked(cell) || y < own && trains.contains(cell)) {
+                if (blocked(cell) || y < own && trains.contains(cell) || moved.contains(cell)) {
                     return Integer.MAX_VALUE;
                 }
             }
@@ -207,39 +216,81 @@ public final class Supports {
             return out;
         }
         Set<Cell> seen = new HashSet<>();
-        double wide = room.beside() * 0.7;
         for (int i = 0; i < path.size(); i += 2) {
-            Vec at = path.origin().plus(path.localOf(i));
-            Vec up = path.upOf(i);
-            Vec right = path.directionOf(i).cross(up);
-            for (double h = room.below(); h > 0.8; h--) {
-                for (int w = -1; w <= 1; w++) {
-                    Cell cell = Cell.of(at.minus(up.times(h)).plus(right.times(w * wide)));
-                    // A wing's track itself may rest on the ground.
-                    if ((w != 0 || family.hangs()) && seen.add(cell)) {
-                        out.add(new Spot(cell, i * path.step()));
-                    }
+            legs(family, path.localOf(i).plus(path.origin()), path.directionOf(i), path.upOf(i), i * path.step(), seen, out);
+        }
+        for (Mover mover : path.movers()) {
+            for (double phase : mover.sweep(FINE)) {
+                for (int i = TrackPath.after(mover.from(), path.step()); i < path.size() && i * path.step() < mover.to(); i += 2) {
+                    legs(family, path.origin().plus(mover.place(path.localOf(i), phase)),
+                            mover.turn(path.directionOf(i), phase), mover.turn(path.upOf(i), phase), mover.from(), seen, out);
                 }
             }
         }
         return out;
     }
 
-    /** The blocks trains of {@code family} sweep through. */
-    public static Set<Cell> trains(TrackPath path, Family family) {
-        Family.Room room = family.room();
-        double low = room.below() < 1 ? 0 : -room.below();
-        Set<Cell> out = new HashSet<>();
-        for (int i = 0; i < path.size(); i += 2) {
-            Vec at = path.origin().plus(path.localOf(i));
-            Vec up = path.upOf(i);
-            Vec right = path.directionOf(i).cross(up);
-            for (double h = low; h <= room.above(); h += 0.75) {
-                for (double w = -room.beside(); w <= room.beside() + 1.0E-6; w += room.beside() / 2) {
-                    out.add(Cell.of(at.plus(up.times(h)).plus(right.times(w))));
+    private static void legs(Family family, Vec at, Vec along, Vec up, double s, Set<Cell> seen, List<Spot> out) {
+        Vec right = along.cross(up);
+        double wide = family.room().beside() * 0.7;
+        for (double h = family.room().below(); h > 0.8; h--) {
+            for (int w = -1; w <= 1; w++) {
+                Cell cell = Cell.of(at.minus(up.times(h)).plus(right.times(w * wide)));
+                // A wing's track itself may rest on the ground.
+                if ((w != 0 || family.hangs()) && seen.add(cell)) {
+                    out.add(new Spot(cell, s));
                 }
             }
         }
+    }
+
+    /** The blocks that have to stay free for each piece of track that moves, with the place where that piece starts. */
+    public static List<Spot> swept(TrackPath path) {
+        List<Spot> out = new ArrayList<>();
+        for (Mover mover : path.movers()) {
+            TrackCells.swept(path, mover).forEach(cell -> out.add(new Spot(cell, mover.from())));
+        }
         return out;
+    }
+
+    /** Where the track is in the way of one of its own pieces that move. */
+    public static List<Spot> crossed(TrackPath path) {
+        List<Spot> out = new ArrayList<>();
+        for (Mover mover : path.movers()) {
+            TrackCells.crossed(path, mover).forEach(cell -> out.add(new Spot(cell, mover.from())));
+        }
+        return out;
+    }
+
+    /** The blocks trains of {@code family} sweep through, on pieces of track that move too. */
+    public static Set<Cell> trains(TrackPath path, Family family) {
+        Set<Cell> out = new HashSet<>();
+        for (int i = 0; i < path.size(); i += 2) {
+            around(family, path.localOf(i).plus(path.origin()), path.directionOf(i), path.upOf(i), out);
+        }
+        for (Mover mover : path.movers()) {
+            carried(path, family, mover, out);
+        }
+        return out;
+    }
+
+    /** The blocks trains on {@code mover} take up once it moves. */
+    private static void carried(TrackPath path, Family family, Mover mover, Set<Cell> out) {
+        for (double phase : mover.sweep(FINE)) {
+            for (int i = TrackPath.after(mover.from(), path.step()); i < path.size() && i * path.step() < mover.to(); i += 2) {
+                around(family, path.origin().plus(mover.place(path.localOf(i), phase)),
+                        mover.turn(path.directionOf(i), phase), mover.turn(path.upOf(i), phase), out);
+            }
+        }
+    }
+
+    private static void around(Family family, Vec at, Vec along, Vec up, Set<Cell> out) {
+        Family.Room room = family.room();
+        Vec right = along.cross(up);
+        for (double h = room.below() < 1 ? 0 : -room.below(); h <= room.above(); h += FINE) {
+            for (double w = -room.beside(); w <= room.beside() + 1.0E-6; w += room.beside() / 2) {
+                out.add(Cell.of(at.plus(up.times(h)).plus(right.times(w))));
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package za.co.neroland.nerocoasters.ride;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -90,6 +91,18 @@ class TrafficTest {
     }
 
     @Test
+    void aTrainThatWaitsRightBeforeADropTrackDoesNotKeepItDown() {
+        List<TrackNode> nodes = TestTracks.dropRide();
+        nodes.set(2, nodes.get(2).withSection(Section.LAUNCH, 12));
+        nodes.set(4, nodes.get(4).withSection(Section.STATION));
+        nodes.set(5, nodes.get(5).withSection(Section.CABLE));
+        RideTrack ride = ride(nodes);
+        Traffic traffic = new Traffic(ride, 4, 0);
+        assertEquals(4, traffic.trains().size(), ride.holds().toString());
+        run(ride, traffic, 9000);
+    }
+
+    @Test
     void aSpurTurnsTheTrainRound() {
         RideTrack ride = ride(TestTracks.spurRide());
         Traffic traffic = new Traffic(ride, 1, 0);
@@ -160,5 +173,30 @@ class TrafficTest {
         assertNotNull(ride);
         assertTrue(ride.weak().stream().anyMatch(hold -> hold.kind() == Section.BLOCK));
         assertTrue(ride.holds().stream().noneMatch(hold -> hold.kind() == Section.BLOCK));
+    }
+
+    /** Prints what twenty trains cost a server tick; a slow machine is no reason to fail. */
+    @Test
+    void whatTwentyTrainsCost() {
+        RideTrack ride = ride(TestTracks.blocks());
+        List<Traffic> all = new ArrayList<>();
+        int trains = 0;
+        while (trains < 20) {
+            Traffic traffic = new Traffic(ride, Math.min(ride.mostTrains(), 20 - trains), 0);
+            trains += traffic.trains().size();
+            all.add(traffic);
+        }
+        long start = 0;
+        int ticks = 4000;
+        for (int t = -ticks; t < ticks; t++) {
+            if (t == 0) {
+                start = System.nanoTime();
+            }
+            for (Traffic traffic : all) {
+                traffic.tick(true, NONE, NONE);
+                traffic.trains().stream().filter(train -> train.waited() > 40).forEach(traffic::send);
+            }
+        }
+        System.out.printf("%d trains: %.4f ms a tick%n", trains, (System.nanoTime() - start) / 1.0e6 / ticks);
     }
 }

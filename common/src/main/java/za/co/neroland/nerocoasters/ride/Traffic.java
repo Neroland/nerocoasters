@@ -375,9 +375,12 @@ public final class Traffic {
 
     private boolean empty(Mover mover) {
         for (Train train : trains) {
+            // One that waits right beside the piece is not on it: it may wait for the very piece to come back.
+            boolean waits = train.state == TrainState.WAITING || train.state == TrainState.BOARDING;
+            double margin = waits ? 0 : forces.spacing() / 2;
             double lead = track.onTrack(train.motion.distance);
-            double tail = lead - forces.reach() - forces.spacing() / 2;
-            if (lead + forces.spacing() / 2 >= mover.from() && tail <= mover.to()) {
+            double tail = lead - forces.reach();
+            if (lead + margin >= mover.from() && tail - margin <= mover.to()) {
                 return false;
             }
         }

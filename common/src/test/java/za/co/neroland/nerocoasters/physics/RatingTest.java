@@ -3,11 +3,13 @@ package za.co.neroland.nerocoasters.physics;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.nerocoasters.ride.Family;
+import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TestTracks;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.TrackPath;
@@ -35,6 +37,26 @@ class RatingTest {
     void aRideWithoutARunHasNoRating() {
         TestRun stalled = new TestRun(false, 40, 9, 5, 2, 0, 1, 0, new float[0]);
         assertEquals(Rating.NONE, Rating.of(track, stalled, 5));
+    }
+
+    @Test
+    void launchesDropsAndGoingBackwardsMakeItMoreExciting() {
+        TestRun same = new TestRun(true, Double.NaN, 60, 20, 3, 0, 1, 2, new float[0]);
+        for (List<TrackNode> nodes : List.of(TestTracks.spurRide(), TestTracks.dropRide())) {
+            List<TrackNode> plain = nodes.stream()
+                    .map(node -> node.section() == Section.LAUNCH || node.section() == Section.DROP
+                            ? node.withSection(Section.TRACK) : node)
+                    .toList();
+            assertTrue(excitement(nodes, same) > excitement(plain, same) + 0.2);
+        }
+    }
+
+    private static double excitement(List<TrackNode> nodes, TestRun run) {
+        TrackPath path = TestTracks.path(nodes);
+        float[] speeds = new float[path.size()];
+        Arrays.fill(speeds, 10);
+        return Rating.of(path, new TestRun(true, Double.NaN, run.seconds(), run.topSpeed(), run.mostSeat(), run.leastSeat(),
+                run.mostSide(), run.airtime(), speeds), 5).excitement();
     }
 
     @Test

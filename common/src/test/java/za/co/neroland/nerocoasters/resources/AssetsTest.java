@@ -204,7 +204,8 @@ class AssetsTest {
     @Test
     void everySoundIsVanillasAndHasASubtitle() {
         JsonObject sounds = Resources.object(ASSETS.resolve("sounds.json"));
-        for (String id : List.of("rolling_steel", "rolling_wood", "rolling_mag", "lift_chain", "brake_hiss", "ride_wind")) {
+        for (String id : List.of("rolling_steel", "rolling_wood", "rolling_mag", "lift_chain", "brake_hiss", "ride_wind",
+                "launch_whoosh", "cable_hum", "booster_wheels", "block_clunk", "track_drops", "track_motor")) {
             JsonObject sound = sounds.getAsJsonObject(id);
             assertNotNull(sound, id);
             assertTrue(Resources.lang().has(sound.get("subtitle").getAsString()), id + " has no subtitle");

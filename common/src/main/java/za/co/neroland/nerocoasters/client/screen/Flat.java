@@ -133,6 +133,8 @@ final class Flat {
         /** Chosen, or switched on. */
         private boolean on;
         private Glyph glyph;
+        /** The label stands beside the drawing. */
+        private boolean named;
         /** The paint it stands for: 0 for the kind's own colours, -1 when it is no paint. */
         private int paint = -1;
         private String said;
@@ -168,6 +170,12 @@ final class Flat {
             return this;
         }
 
+        /** Shows a drawing with its label beside it. */
+        Push beside(Glyph drawing) {
+            named = true;
+            return with(drawing);
+        }
+
         /** Shows a paint in place of its label. */
         Push painted(int number) {
             paint = number;
@@ -199,6 +207,12 @@ final class Flat {
                     : kind == Kind.STOP && !on ? hot ? RED_HOT : RED : hot ? PLATE_HOT : PLATE;
             int color = lime ? DARK : active ? TEXT : DIM;
             frame(graphics, getX(), getY(), getWidth(), getHeight(), fill, hot ? LIME : lime ? fill : EDGE);
+            if (named) {
+                glyph.draw(graphics, getX() + 2, getY() + (getHeight() - Glyph.SIZE) / 2, color);
+                text(graphics, font, getMessage().getString(), getX() + Glyph.SIZE + 5, getY() + (getHeight() - 8) / 2,
+                        getWidth() - Glyph.SIZE - 8, color, Align.LEFT);
+                return;
+            }
             if (glyph != null) {
                 glyph.draw(graphics, getX() + (getWidth() - Glyph.SIZE) / 2, getY() + (getHeight() - Glyph.SIZE) / 2, color);
                 return;

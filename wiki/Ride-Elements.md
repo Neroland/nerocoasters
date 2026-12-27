@@ -18,6 +18,22 @@ Not every [family](Coaster-Families.md) can do every part. The ones it cannot do
 | Brakes | Slows the train down. | Length | Put them before the station, so the train rolls in gently. |
 | Way home | Lays the track back to the station and closes the circuit. | None | Always the last card. Leave some room between the end of the ride and the station. |
 
+## Launches, brakes and moving track
+
+[Moving track](Moving-Track.md) shows what each of them looks like and how it works. All of them can be used by every family.
+
+| Card | What it does | Size | Tips |
+|------|--------------|------|------|
+| Cable lift | A fast lift. | Height | The train arrives at the top with speed, so give it room there. |
+| Launch | Throws the train forward. | Length | The faster it should be, the longer it has to be. |
+| Booster | Rolls a slow train on. | Length | Good after anything that stops a train. |
+| Block brake | Holds a train while another one is ahead. | Length | Longer than the train. You need them for [more trains](Running-Several-Trains.md). |
+| Holding brake | Stops every train for a few seconds. | Length | Put it right before a drop. |
+| Drop track | Falls with the train on it. | Length | Leave room below. The train starts from nothing at the bottom, so add a Launch or Booster. |
+| Turntable | Turns with the train on it, left or right. | Length | Sharp corners without any speed. |
+| Transfer track | Takes trains off the ride. | Length | Keep four blocks free on both sides. Best near the station. |
+| Spur | A dead end with a switch. The train comes back out of it backwards. | Height | Put a Launch before it. Too low, and the train hits the buffer. |
+
 ## Hills and turns
 
 | Card | What it does | Size | Tips |

@@ -253,6 +253,11 @@ public final class Ride {
         return livery.family().forces(gravity, cars);
     }
 
+    /** The car items in it: those of every train. */
+    public int carItems() {
+        return cars * trains;
+    }
+
     /** A copy of the nodes with one of them changed. */
     public List<TrackNode> with(int index, TrackNode node) {
         List<TrackNode> next = new ArrayList<>(nodes);

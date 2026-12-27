@@ -82,6 +82,10 @@ public final class TrackMesh {
     /** The fins of a brake. */
     private static final int FIN = 0xFFDDE3E6;
 
+    /** The tips of a block brake and of a holding brake. */
+    private static final int RED = 0xFFE4574F;
+    static final int AMBER = 0xFFF5B73A;
+
     /** How thick the edge of a station is. */
     private static final double LIP = 0.12;
 
@@ -96,13 +100,25 @@ public final class TrackMesh {
     private final Mesh mesh = new Mesh();
     private final Mesh glow = new Mesh();
     private final Mesh chain = new Mesh();
+    private final Mesh run = new Mesh();
+    /** The whole piece that is being built, and whether something is drawn apart from it at its ends. */
+    private double start;
+    private double stop;
+    private boolean cutStart;
+    private boolean cutStop;
 
     /**
-     * One stretch: its track, what shines on it, and the chain that can move apart from it.
+     * One stretch: its track, what shines on it, and what can move apart from it.
      *
+     * @param chain       the chain or the rope of a lift
      * @param chainShines whether the chain is a row of lights
+     * @param run         the lights of a launch
      */
-    public record Built(Mesh track, Mesh glow, Mesh chain, boolean chainShines) {
+    public record Built(Mesh track, Mesh glow, Mesh chain, boolean chainShines, Mesh run) {
+
+        public boolean empty() {
+            return track.count() == 0;
+        }
     }
 
     /** One cross-section of the track. */
@@ -135,7 +151,14 @@ public final class TrackMesh {
 
     public static Built build(TrackPath path, BitSet gone, double from, double to, Detail detail, Vec base,
             Style style) {
-        return new TrackMesh(path, gone, from, to, detail, base, style).build();
+        return new TrackMesh(path, gone, from, to, detail, base, style).staying();
+    }
+
+    /** The same for a piece that is drawn apart, and so whole: one that moves, or a way through a switch. */
+    static Built apart(TrackPath path, BitSet gone, double from, double to, Detail detail, Vec base, Style style) {
+        TrackMesh mesh = new TrackMesh(path, gone, from, to, detail, base, style);
+        mesh.piece(from, to, true, true);
+        return mesh.built();
     }
 
     /** The distances at which the stretches of a track start, and its length at the end. */
@@ -172,27 +195,47 @@ public final class TrackMesh {
         return out;
     }
 
-    private Built build() {
-        List<Ring> run = new ArrayList<>();
-        double s = from;
+    private Built staying() {
+        TrackParts parts = TrackParts.of(path);
+        for (double[] piece : parts.staying(from, to)) {
+            piece(piece[0], piece[1], parts.cut(piece[0], true), parts.cut(piece[1], false));
+        }
+        return built();
+    }
+
+    private Built built() {
+        return new Built(mesh.trim(), glow.trim(), chain.trim(), look.ties == Ties.PLATES, run.trim());
+    }
+
+    private void piece(double first, double last, boolean cutFirst, boolean cutLast) {
+        start = first;
+        stop = last;
+        cutStart = cutFirst;
+        cutStop = cutLast;
+        List<Ring> rings = new ArrayList<>();
+        double s = start;
         while (true) {
-            if (gone.get(path.index(Math.min(s, path.length() - 1.0E-6)))) {
-                run(run, true);
-                run.clear();
-                if (s >= to) {
-                    break;
+            if (missing(s)) {
+                run(rings, true);
+                rings.clear();
+                if (s >= stop) {
+                    return;
                 }
-                s = Math.min(to, s + path.step());
+                s = Math.min(stop, s + path.step());
                 continue;
             }
-            run.add(ring(s));
-            if (s >= to) {
-                run(run, false);
-                break;
+            rings.add(ring(s));
+            if (s >= stop) {
+                run(rings, false);
+                return;
             }
             s = next(s);
         }
-        return new Built(mesh.trim(), glow.trim(), chain.trim(), look.ties == Ties.PLATES);
+    }
+
+    /** Whether there is no track at {@code s}. The end of a track belongs to what is before it. */
+    private boolean missing(double s) {
+        return gone.get(path.index(Math.abs(s - path.length()) < 1.0E-6 ? s - 1.0E-6 : s));
     }
 
     /** The next cross-section: as far on as the track stays nearly straight, whole and in one section. */
@@ -202,18 +245,18 @@ public final class TrackMesh {
         double at = s;
         while (true) {
             double further = at + path.step();
-            if (further >= to - path.step() / 2) {
-                further = to;
+            if (further >= stop - path.step() / 2) {
+                further = stop;
             }
-            boolean bends = path.direction(further).dot(here.along) < detail.sharpest
-                    || path.up(further).dot(here.up) < detail.sharpest;
+            Ring there = ring(further);
+            boolean bends = there.along.dot(here.along) < detail.sharpest || there.up.dot(here.up) < detail.sharpest;
             if (at > s && (bends || further - s > detail.longest)) {
                 return at;
             }
-            if (at > s && gone.get(path.index(Math.min(further, path.length() - 1.0E-6)))) {
+            if (at > s && missing(further)) {
                 return at;
             }
-            if (further >= to || gone.get(path.index(further)) || path.sectionAt(further + 1.0E-6) != section) {
+            if (further >= stop || missing(further) || path.sectionAt(further + 1.0E-6) != section) {
                 return further;
             }
             at = further;
@@ -221,10 +264,12 @@ public final class TrackMesh {
     }
 
     private Ring ring(double s) {
-        Vec along = path.direction(s);
-        Vec up = path.up(s);
+        // Where the line breaks off, a piece keeps to its own side.
+        double at = cutStop && s > stop - 1.0E-5 ? stop - 1.0E-5 : cutStart && s < start + 1.0E-5 ? start + 1.0E-5 : s;
+        Vec along = path.direction(at);
+        Vec up = path.up(at);
         // Not wrapped: the end of a closed track is its start again.
-        return new Ring(s, path.local(s).minus(base), along, up, along.cross(up));
+        return new Ring(s, path.local(at).minus(base), along, up, along.cross(up));
     }
 
     private int slotOf(Ring ring) {
@@ -234,6 +279,7 @@ public final class TrackMesh {
     private void slot(Ring ring) {
         mesh.slot(slotOf(ring));
         chain.slot(slotOf(ring));
+        run.slot(slotOf(ring));
     }
 
     /** A whole piece of track through these rings. */
@@ -243,8 +289,8 @@ public final class TrackMesh {
         }
         Ring first = rings.get(0);
         Ring last = rings.get(rings.size() - 1);
-        boolean brokenBefore = first.s > from || atOpenStart(first);
-        boolean brokenAfter = broken || atOpenEnd(last);
+        boolean tornBefore = first.s > start || path.closed() && !cutStart && atOpenStart(first);
+        boolean tornAfter = broken || path.closed() && !cutStop && atOpenEnd(last);
         for (int i = 0; i + 1 < rings.size(); i++) {
             Ring a = rings.get(i);
             Ring b = rings.get(i + 1);
@@ -271,11 +317,12 @@ public final class TrackMesh {
         }
         if (detail != Detail.FAR) {
             ties(first.s, last.s);
-            if (brokenBefore) {
-                ends(first, -1, style.torn && (first.s > from || path.closed()));
+            fittings(first.s, last.s);
+            if (tornBefore || cutStart || atOpenStart(first)) {
+                ends(first, -1, style.torn && tornBefore);
             }
-            if (brokenAfter) {
-                ends(last, 1, style.torn && (broken || path.closed()));
+            if (tornAfter || cutStop || atOpenEnd(last)) {
+                ends(last, 1, style.torn && tornAfter);
             }
         }
     }
@@ -319,7 +366,8 @@ public final class TrackMesh {
     /** Closes what is only beside a station, or only beside all other track, where one becomes the other. */
     private void platformEnd(Ring ring, boolean station, int way) {
         double next = path.onTrack(ring.s + way * 0.01);
-        if ((path.sectionAt(next) == Section.STATION) == station) {
+        boolean cut = way < 0 ? cutStart && ring.s <= start : cutStop && ring.s >= stop;
+        if (cut ? !station : (path.sectionAt(next) == Section.STATION) == station) {
             return;
         }
         Vec out = ring.along.times(way);
@@ -516,10 +564,91 @@ public final class TrackMesh {
     private void section(Ring a, Ring b) {
         switch (path.sectionAt((a.s + b.s) / 2)) {
             case STATION -> station(a, b);
-            case LIFT -> lift(a, b);
-            case BRAKE -> brake(a, b);
+            case LIFT -> lift(a, b, look.ties == Ties.PLATES ? Skin.PULSE : Skin.CHAIN);
+            case CABLE -> lift(a, b, Skin.ROPE);
+            case BRAKE -> brake(a, b, Skin.METAL, look.accent);
+            case BLOCK -> brake(a, b, Skin.STRIPE, RED);
+            case PAUSE -> brake(a, b, Skin.STRIPE, AMBER);
+            case LAUNCH -> launch(a, b);
+            case BOOSTER -> trough(a, b, 0.24, look.fins - 0.02, DARK);
+            case DROP, TURNTABLE, TRANSFER -> belt(a, b);
             default -> { }
         }
+    }
+
+    /** What a section adds every block or two. */
+    private void fittings(double from, double to) {
+        for (int k = (int) Math.ceil(from - 0.5); k + 0.5 <= to; k++) {
+            Section section = path.sectionAt(k + 0.5);
+            if (section == Section.LAUNCH) {
+                magnets(ring(k + 0.5));
+            } else if (section == Section.CABLE && k % 2 == 0) {
+                roller(ring(k + 0.5));
+            }
+        }
+    }
+
+    /** A flat plate in the middle of the track. */
+    private void trough(Ring a, Ring b, double half, double away, int colour) {
+        strip(a, b, -half, look.way * away, half, look.way * away, look.way, Skin.METAL, colour);
+    }
+
+    /** A rubber belt that carries a train on and off a piece that moves. */
+    private void belt(Ring a, Ring b) {
+        double top = look.way * (look.fins + 0.26);
+        double low = top - look.way * 0.14;
+        strip(a, b, -0.13, top, 0.13, top, look.way, Skin.RUBBER, GRAPHITE);
+        for (int side = -1; side <= 1; side += 2) {
+            strip(a, b, side * 0.13, low, side * 0.13, top, side, Skin.METAL, look.accent);
+        }
+    }
+
+    /** Lights in the middle of a launch; the magnets stand beside them. */
+    private void launch(Ring a, Ring b) {
+        trough(a, b, 0.12, look.fins, GRAPHITE);
+        if (detail == Detail.FAR) {
+            double tip = look.way * (look.fins + 0.3);
+            for (int side = -1; side <= 1; side += 2) {
+                strip(a, b, side * look.magnets, look.way * look.fins, side * look.magnets, tip, side, Skin.METAL, look.light);
+            }
+        }
+        if (look.ties == Ties.BANDS) {
+            // The middle is hidden under a single rail, so its lights run along both sides.
+            for (int side = -1; side <= 1; side += 2) {
+                running(run, a, b, side * 0.186, -0.3, side * 0.186, -0.12, a.right.times(side), Skin.PULSE, look.light);
+            }
+            return;
+        }
+        double y = look.way * (look.fins + 0.02);
+        running(run, a, b, -0.09, y, 0.09, y, a.up.times(look.way), Skin.PULSE, look.light);
+    }
+
+    /** One pair of magnets of a launch, with a line of light along their tips. */
+    private void magnets(Ring r) {
+        slot(r);
+        double root = look.way * look.fins;
+        double tip = look.way * (look.fins + 0.26);
+        double low = Math.min(root, tip);
+        double high = Math.max(root, tip);
+        for (int side = -1; side <= 1; side += 2) {
+            double in = side * (look.magnets - 0.045);
+            double out = side * (look.magnets + 0.045);
+            Vec[] ends = {new Vec(Math.min(in, out), low, -0.36), new Vec(Math.max(in, out), high, 0.36)};
+            mesh.box(r.at, r.right, r.up, r.along, ends[0], ends[1], Skin.METAL, FIN);
+            double line = tip + look.way * 0.004;
+            Vec back = r.along.times(-0.36);
+            Vec ahead = r.along.times(0.36);
+            glow.face(r.point(in, line).plus(back), r.point(out, line).plus(back), r.point(out, line).plus(ahead),
+                    r.point(in, line).plus(ahead), r.up.times(look.way), Skin.GLOW, 4, 20, look.light);
+        }
+    }
+
+    /** What the rope of a cable lift runs over. */
+    private void roller(Ring r) {
+        slot(r);
+        double y = look.way * (look.chain - 0.075);
+        mesh.tube(r.point(-0.12, y), r.point(0.12, y), r.up, 0.055, 6, slotOf(r), slotOf(r), Skin.METAL, look.accent);
+        slot(r);
     }
 
     /** A flat edge along both sides, with a bright lip. */
@@ -558,32 +687,37 @@ public final class TrackMesh {
         }
     }
 
-    /** The chain in its trough, and a stair beside the track for whoever looks after it. */
-    private void lift(Ring a, Ring b) {
-        boolean lights = look.ties == Ties.PLATES;
-        Skin links = lights ? Skin.PULSE : Skin.CHAIN;
+    /** The chain or the rope in its trough, and a stair beside the track for whoever looks after it. */
+    private void lift(Ring a, Ring b, Skin links) {
+        boolean lights = links == Skin.PULSE;
         int way = look.way;
-        double half = lights ? 0.16 : 0.09;
+        double half = lights ? 0.16 : links == Skin.ROPE ? 0.045 : 0.09;
         double y = way * look.chain;
         // A single rail carries the chain on its own top.
         if (look.ties != Ties.BANDS) {
-            strip(a, b, -half - 0.03, y - way * 0.06, half + 0.03, y - way * 0.06, way, Skin.METAL, lights ? look.tie : DARK);
+            trough(a, b, links == Skin.ROPE ? 0.14 : half + 0.03, look.chain - (links == Skin.ROPE ? 0.15 : 0.06),
+                    lights ? look.tie : links == Skin.ROPE ? GRAPHITE : DARK);
         }
-        // The chain is cut into blocks, so a moving link never runs off its part of the texture.
+        running(chain, a, b, -half, y, half, y, a.up.times(way), links, lights ? TrackLook.GLOW : WHITE);
+        if (detail != Detail.FAR) {
+            stair(a, b);
+        }
+    }
+
+    /** A strip whose picture can move along it: cut into blocks, so that it never runs off its part of the texture. */
+    private void running(Mesh into, Ring a, Ring b, double x0, double y0, double x1, double y1, Vec normal, Skin skin,
+            int colour) {
         int parts = Math.max(1, (int) Math.ceil(b.s - a.s - 1.0E-6));
         for (int i = 0; i < parts; i++) {
             double s0 = a.s + (b.s - a.s) * i / parts;
             double s1 = a.s + (b.s - a.s) * (i + 1) / parts;
-            Ring p = parts == 1 ? a : ring(s0);
-            Ring q = parts == 1 ? b : ring(s1);
+            Ring p = i == 0 ? a : ring(s0);
+            Ring q = i == parts - 1 ? b : ring(s1);
             slot(p);
             double pixels = s0 * Skin.SCALE;
             double v0 = pixels - Math.floor(pixels / Skin.LINK) * Skin.LINK + Skin.LINK;
-            chain.quad(p.point(-half, y), p.point(half, y), q.point(half, y), q.point(-half, y), p.up.times(way), links.u(0),
-                    links.v(v0), links.u(links.width), links.v(v0 + (s1 - s0) * Skin.SCALE), lights ? TrackLook.GLOW : WHITE);
-        }
-        if (detail != Detail.FAR) {
-            stair(a, b);
+            into.quad(p.point(x0, y0), p.point(x1, y1), q.point(x1, y1), q.point(x0, y0), normal, skin.u(0), skin.v(v0),
+                    skin.u(skin.width), skin.v(v0 + (s1 - s0) * Skin.SCALE), colour);
         }
     }
 
@@ -625,7 +759,7 @@ public final class TrackMesh {
     }
 
     /** Two upright fins in the middle that the cars run over; under a single rail, which has no middle. */
-    private void brake(Ring a, Ring b) {
+    private void brake(Ring a, Ring b, Skin tips, int colour) {
         double root = look.way * look.fins;
         double tip = look.way * (look.fins + 0.3);
         double low = Math.min(root, tip);
@@ -634,7 +768,7 @@ public final class TrackMesh {
             double x = side * 0.13;
             strip(a, b, x + 0.025, low, x + 0.025, high, 1, Skin.METAL, FIN);
             strip(a, b, x - 0.025, low, x - 0.025, high, -1, Skin.METAL, FIN);
-            strip(a, b, x - 0.025, tip, x + 0.025, tip, look.way, Skin.METAL, look.accent);
+            strip(a, b, x - 0.025, tip, x + 0.025, tip, look.way, tips, colour);
         }
         if (detail != Detail.FAR) {
             strip(a, b, -0.17, root, 0.17, root, -look.way, Skin.METAL, DARK);

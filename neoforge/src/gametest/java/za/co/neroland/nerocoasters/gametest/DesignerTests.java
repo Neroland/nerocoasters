@@ -320,4 +320,22 @@ final class DesignerTests {
                     built.check(table.ride().nodes().equals(built.plan), "the old track stands again");
                 }).start();
     }
+
+    /** A plan costs the cars of all its trains; those the track has no room for come back. */
+    static void trainsWithoutRoomComeBack(GameTestHelper helper) {
+        Table table = new Table(helper);
+        BuiltRide built = table.built;
+        table.steps().now(() -> {
+            table.place();
+            built.check(PlanWork.start(built.level, table.designer,
+                    RidePlan.of(built.plan, true, 1, Livery.PLAIN).withTrains(3), built.player), "the plan was refused");
+        }).then(table::worked).now(() -> {
+            table.dock();
+            built.player.getInventory().setItem(9, new ItemStack(ModItems.STEEL_CAR.get(), 2));
+            built.check(table.press(DesignerData.BUTTON_BUILD), "the build did not start");
+            built.check(built.held(ModItems.STEEL_CAR.get()) == 0, "the cars come from the player");
+            built.check(table.ride().carItems() == 2, "two cars are there, not " + table.ride().carItems());
+        }).then(() -> table.ride().trains() == 1).now(() -> built.check(table.dropped(ModItems.STEEL_CAR.get()),
+                "the other train should come back")).start();
+    }
 }

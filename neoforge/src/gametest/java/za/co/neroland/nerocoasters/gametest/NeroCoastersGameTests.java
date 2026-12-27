@@ -33,6 +33,12 @@ public final class NeroCoastersGameTests {
         FUNCTIONS.register("another_material_loses_nothing", () -> FamilyTests::anotherMaterialLosesNothing);
         FUNCTIONS.register("paint_stays", () -> FamilyTests::paintStays);
         FUNCTIONS.register("every_family_goes_round", () -> FamilyRowTests::everyFamilyGoesRound);
+        FUNCTIONS.register("trains_without_room_come_back", () -> DesignerTests::trainsWithoutRoomComeBack);
+        FUNCTIONS.register("two_trains_share_a_ride", () -> TrainTests::twoTrainsShareARide);
+        FUNCTIONS.register("moving_track_goes_round", () -> TrainTests::movingTrackGoesRound);
+        FUNCTIONS.register("a_turntable_stops_and_goes_on", () -> TrainTests::aTurntableStopsAndGoesOn);
+        FUNCTIONS.register("a_launch_waits_for_power", () -> TrainTests::aLaunchWaitsForPower);
+        FUNCTIONS.register("a_train_is_stored_and_comes_back", () -> TrainTests::aTrainIsStoredAndComesBack);
     }
 
     public NeroCoastersGameTests(IEventBus modEventBus) {

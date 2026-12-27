@@ -37,7 +37,9 @@ import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.ride.Works;
 import za.co.neroland.nerocoasters.track.Section;
+import za.co.neroland.nerocoasters.track.TrackCells;
 import za.co.neroland.nerocoasters.track.TrackNode;
+import za.co.neroland.nerocoasters.track.TrackShape;
 
 /**
  * The building of one ride: turning its plan into missing blocks, and the Builder Cart that lays them one after the
@@ -294,10 +296,18 @@ public final class BuildRun {
             }
             Ride there = store.at(pos);
             String problem = there != null && there != ride ? "in_the_way"
+                    : store.passed(pos, ride) ? "piece_passes"
                     : !level.isInWorldBounds(pos) ? "out_of_world"
                     : !ClaimChecks.mayInteract(player, level, pos) ? "protected" : null;
             if (problem != null) {
                 TrackWork.say(player, problem, pos.getX(), pos.getY(), pos.getZ());
+                return false;
+            }
+        }
+        for (BlockPos pos : RideStore.at(TrackCells.swept(TrackShape.of(plan.nodes(), plan.closed())))) {
+            Ride there = store.at(pos);
+            if (there != null && there != ride) {
+                TrackWork.say(player, "piece_in_the_way", pos.getX(), pos.getY(), pos.getZ());
                 return false;
             }
         }
@@ -333,34 +343,44 @@ public final class BuildRun {
             }
         }
         TrackWork.dress(level, ride);
-        cars(plan.cars(), plan.livery().family(), player);
+        trains(plan, player);
         store.setLivery(ride, plan.livery());
         run.plan().committed(before, plan);
         RideServer.changed(level, ride);
         return true;
     }
 
-    /** Gives the train the cars of the plan. A survival player pays for them with cars of its kind, or gets them back. */
-    private void cars(int wanted, Family family, ServerPlayer player) {
-        int have = ride.cars();
+    /**
+     * Gives the ride the trains of the plan. A survival player pays for their cars with cars of its kind, or gets them
+     * back. With too few of them there are fewer trains, and then a shorter one.
+     */
+    private void trains(RidePlan plan, ServerPlayer player) {
+        Family family = plan.livery().family();
+        int cars = Math.min(plan.cars(), NeroCoastersConfig.mostCars());
+        int trains = Math.min(plan.trains(), NeroCoastersConfig.mostTrains());
+        int wanted = cars * trains;
+        int have = ride.carItems();
         if (family != ride.livery().family()) {
             if (!ride.show()) {
                 TrackWork.giveBack(player, ModItems.carOf(ride.livery().family()), have);
             }
             have = 0;
         }
-        int next = wanted;
         if (!player.hasInfiniteMaterials()) {
             if (wanted > have) {
-                next = have + TrackWork.take(player, ModItems.carOf(family), wanted - have);
-                if (next < wanted) {
-                    PlanWork.say(player, "cars_short", wanted - next);
+                have += TrackWork.take(player, ModItems.carOf(family), wanted - have);
+                if (have < wanted) {
+                    PlanWork.say(player, "cars_short", wanted - have);
+                    trains = Math.max(1, have / cars);
+                    cars = Math.min(cars, have);
                 }
-            } else if (!ride.show()) {
-                TrackWork.giveBack(player, ModItems.carOf(family), have - wanted);
+            }
+            if (!ride.show()) {
+                TrackWork.giveBack(player, ModItems.carOf(family), have - cars * trains);
             }
         }
-        RideStore.get(level).setCars(ride, next);
+        RideStore.get(level).setCars(ride, cars);
+        RideStore.get(level).setTrains(ride, trains);
     }
 
     // ---- one tick ---------------------------------------------------------------------------------------------

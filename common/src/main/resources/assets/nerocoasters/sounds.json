@@ -62,5 +62,71 @@
         "volume": 0.8
       }
     ]
+  },
+  "launch_whoosh": {
+    "subtitle": "subtitles.nerocoasters.launch_whoosh",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_2",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "cable_hum": {
+    "subtitle": "subtitles.nerocoasters.cable_hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.ambient.short",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "booster_wheels": {
+    "subtitle": "subtitles.nerocoasters.booster_wheels",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "block_clunk": {
+    "subtitle": "subtitles.nerocoasters.block_clunk",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "track_drops": {
+    "subtitle": "subtitles.nerocoasters.track_drops",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "track_motor": {
+    "subtitle": "subtitles.nerocoasters.track_motor",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.5
+      }
+    ]
   }
 }

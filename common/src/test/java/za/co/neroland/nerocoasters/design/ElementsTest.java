@@ -38,6 +38,13 @@ class ElementsTest {
         }
     }
 
+    /** Where the track jumps with a moving piece, or turns back in a dead end. */
+    private static boolean seam(TrackPath path, int i) {
+        double s = (i - 0.5) * path.step();
+        return path.movers().stream().anyMatch(m -> Math.min(Math.abs(s - m.from()), Math.abs(s - m.to())) <= path.step())
+                || path.spurs().stream().anyMatch(spur -> Math.abs(s - spur.end()) <= path.step());
+    }
+
     private static boolean has(PlanReport report, Problem problem) {
         return report.problems().stream().anyMatch(f -> f.problem() == problem);
     }
@@ -61,6 +68,9 @@ class ElementsTest {
                     assertEquals(0, path.directionOf(last).y(), 0.005, name + " ends level");
                     assertEquals(1, path.upOf(last).y(), 0.005, name + " ends without a lean");
                     for (int i = 1; i <= last; i++) {
+                        if (seam(path, i)) {
+                            continue;
+                        }
                         double bend = Math.toDegrees(Math.acos(Math.min(1, path.directionOf(i).dot(path.directionOf(i - 1)))));
                         double turn = Math.toDegrees(Math.acos(Math.min(1, path.upOf(i).dot(path.upOf(i - 1)))));
                         assertTrue(bend < 6, name + " bends " + bend + " degrees at once");
@@ -124,15 +134,17 @@ class ElementsTest {
                 TrackNode end = Elements.end(plan);
                 double up = end.pos().y() - START.y();
                 double expected = switch (part) {
-                    case LIFT_HILL, IMMELMANN -> size;
-                    case DROP, DIVE_LOOP -> -size;
+                    case LIFT_HILL, CABLE_LIFT, IMMELMANN -> size;
+                    case DROP, DROP_TRACK, DIVE_LOOP -> -size;
                     case HELIX -> -1.5 * Shapes.HELIX_DROP;
                     default -> 0;
                 };
-                assertEquals(expected, up, 0.01, part + " height");
+                if (part != Part.SPUR) {
+                    assertEquals(expected, up, 0.01, part + " height");
+                }
                 // The station runs west, so a right turn ends north and a left one south.
                 Vec to = switch (part) {
-                    case TURN -> new Vec(0, 0, left ? 1 : -1);
+                    case TURN, TURNTABLE, SPUR -> new Vec(0, 0, left ? 1 : -1);
                     case OVERBANK, IMMELMANN, DIVE_LOOP, COBRA_ROLL, HELIX -> new Vec(1, 0, 0);
                     default -> new Vec(-1, 0, 0);
                 };

@@ -68,7 +68,9 @@ public final class DesignerData {
     public static final int NODE_SETTING = 52;
     /** How many trains the plan's ride has. */
     public static final int TRAINS = 53;
-    public static final int COUNT = 54;
+    /** The most trains that can run on it at once. */
+    public static final int MOST_TRAINS = 54;
+    public static final int COUNT = 55;
 
     /** The viewer may change this ride. */
     public static final int FLAG_EDITABLE = 1;

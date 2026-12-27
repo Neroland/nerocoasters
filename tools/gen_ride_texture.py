@@ -22,6 +22,7 @@ PARTS = {
     "chain": (128, 0, 16, 64),
     "stripe": (144, 0, 48, 16),
     "rubber": (192, 0, 32, 32),
+    "rope": (224, 0, 16, 64),
     "seat": (0, 64, 32, 32),
     "panel": (64, 64, 64, 64),
     "grate": (128, 64, 64, 64),
@@ -77,6 +78,12 @@ def stripe(x, y, w, h, rnd):
 
 def rubber(x, y, w, h, rnd):
     return grey(222 + rnd.randint(-10, 10) - (26 if (x + 2) % 8 == 0 else 0))
+
+
+def rope(x, y, w, h, rnd):
+    """Strands of steel wound around each other, darker at the sides."""
+    turn = (y + x // 2) % LINK
+    return grey((236, 250, 236, 196, 128, 84, 128, 196)[turn] - abs(x - (w - 1) / 2) * 7)
 
 
 def seat(x, y, w, h, rnd):

@@ -98,6 +98,9 @@ final class TrackLook {
     double held = 0.24;
     double chain = -0.04;
     double fins = -0.22;
+    /** How far beside the middle the magnets of a launch stand, and the colour of its lights. */
+    double magnets = 0.24;
+    int light = LIME;
     Edge edge = new Edge(0.74, 1.1, -0.05, Skin.GRATE, false);
     Stair stair = new Stair(1.32, -0.3, Skin.METAL, GRAPHITE, 0xFFFFFFFF);
     Torn torn = new Torn(TrackMesh.GAUGE, -TrackMesh.RAIL_DROP, TrackMesh.RAIL, Skin.RAIL, STEEL, DARK);
@@ -107,6 +110,11 @@ final class TrackLook {
     private TrackLook(Family family) {
         this.family = family;
         this.way = family.hangs() ? -1 : 1;
+    }
+
+    /** Whether what stands around the track is made of wood. */
+    boolean wooden() {
+        return ties == Ties.SLEEPERS || ties == Ties.LEDGERS;
     }
 
     static TrackLook of(Livery livery) {
@@ -224,6 +232,7 @@ final class TrackLook {
         held = 0.22;
         chain = 0.03;
         fins = -0.76;
+        magnets = 0.26;
         double top = -0.01;
         for (int side = -1; side <= 1; side += 2) {
             beam(Detail.NEAR, Detail.MIDDLE, Math.min(side * 0.1, side * 0.18), Math.max(side * 0.1, side * 0.18), -0.48,
@@ -245,6 +254,8 @@ final class TrackLook {
         ties = Ties.PLATES;
         tie = BLACK;
         accent = GLOW;
+        light = GLOW;
+        magnets = 0.17;
         hold = 0.6;
         held = 0.31;
         spine = 0.46;

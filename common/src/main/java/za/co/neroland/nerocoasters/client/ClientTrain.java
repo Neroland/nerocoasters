@@ -33,8 +33,11 @@ public final class ClientTrain {
     private double barsBefore;
     private double bars;
     private boolean lifting;
+    private boolean cabled;
+    private boolean boosted;
     private boolean launching;
     private boolean braking;
+    private boolean blocked;
     private RideForces forces;
     private @Nullable CarPlaces placesBefore;
     private @Nullable CarPlaces places;
@@ -107,10 +110,13 @@ public final class ClientTrain {
         double want = last.state().locked() ? 1 : 0;
         bars += Math.max(-0.08, Math.min(0.08, want - bars));
         boolean driven = moving && powered;
-        lifting = driven && (motion.touches(path, forces, Section.LIFT) || motion.touches(path, forces, Section.CABLE));
+        cabled = driven && motion.touches(path, forces, Section.CABLE);
+        lifting = cabled || driven && motion.touches(path, forces, Section.LIFT);
+        boosted = driven && motion.touches(path, forces, Section.BOOSTER);
         launching = driven && motion.touches(path, forces, Section.LAUNCH);
+        blocked = moving && motion.touches(path, forces, Section.BLOCK);
         braking = moving && motion.speed > forces.brakeSpeed() + 0.5
-                && (motion.touches(path, forces, Section.BRAKE) || motion.touches(path, forces, Section.BLOCK));
+                && (blocked || motion.touches(path, forces, Section.BRAKE));
         CarPlaces next = rest.posed(phases, motion.turns);
         placesBefore = places == null || places.track() != path ? next : places;
         places = next;
@@ -170,11 +176,26 @@ public final class ClientTrain {
         return lifting;
     }
 
+    /** Whether it is a cable that pulls it. */
+    boolean cabled() {
+        return cabled;
+    }
+
+    /** Whether the wheels of a booster drive it. */
+    boolean boosted() {
+        return boosted;
+    }
+
     boolean launching() {
         return launching;
     }
 
     boolean braking() {
         return braking;
+    }
+
+    /** Whether it rolls through a block brake. */
+    boolean blocked() {
+        return blocked;
     }
 }

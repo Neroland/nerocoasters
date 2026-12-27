@@ -7,16 +7,17 @@
 - Use a car on a station's Track Node to put it on the ride. The track must be a closed circuit first.
 - Every [family](Coaster-Families.md) has its own car, and a car only goes on its own track: a **Steel Car** on Steel Track,
   a **Wing Car** on Alloy Track, and so on. The car's tooltip says what it needs.
-- Every further car makes the train longer. A train can have up to 8 cars, a Timber coaster 7, a Mine Train 6 and a
+- Every further car makes the train longer. A ride with several trains takes one car for each. A train can have up to 8 cars, a Timber coaster 7, a Mine Train 6 and a
   Spinner 4, and no more than fit in the station. All of them must be the same kind.
 - A car seats four, a Single Rail Car two. Use a car to sit down.
+- A ride can have several trains. See [Running several trains](Running-Several-Trains.md).
 - The front car looks different from the rest. You don't need a special item for it.
 - When the train leaves, the lap bars lock. Nobody can get in or out until it is back in the station.
 - A rider who leaves the server is set down at the station first.
 
 ## When the train leaves
 
-A ride has three ways to send its train:
+A ride has three ways to send a train:
 
 | Mode | What happens |
 |------|--------------|
@@ -46,13 +47,20 @@ What a ride uses:
 
 | When | Energy per tick |
 |------|-----------------|
-| The train is under way | 8 |
-| The train is on a chain lift | 60 |
+| A train is under way | 8 |
+| A train is on a chain lift or a cable lift | 60 |
+| A train is on a booster | 90 |
+| A train is on a launch | 240 |
+| A piece of track moves | 40 more |
 
-This is the same for every family.
+A launch must never run dry under a train. So a ride with a launch first saves up what one whole launch needs, from 2,000 up to
+30,000 energy depending on its length, and shows **No power** until it has that much.
 
-If the power runs out, the lift, the brakes and the station hold the train where it is and the status is "No power".
-The ride starts again once 400 energy is stored.
+Every train counts. This is the same for every family.
+
+If the power runs out, lifts, brakes and the station hold the train where it is and the status is "No power".
+The ride starts again once 400 energy is stored, or more on a ride with a launch: enough for
+one run through it.
 
 ## Status
 

@@ -17,7 +17,14 @@ import za.co.neroland.nerocoasters.ride.RideStore;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 
-/** The loaded Power Inlets and which ride each one feeds: the one with the nearest station. Memory only, server thread. */
+/**
+ * The loaded Power Inlets and which ride each one feeds: the one with the nearest station. Memory only, server thread.
+ *
+ * <p>What a ride uses, in energy a tick ({@link RideTrains}): 8 for each train that rolls, or 60 while it is on a lift or
+ * a cable, 90 on a booster and 240 on a launch, and 40 for each piece of track that moves. A ride whose inlets hold too
+ * little stops, and goes on by itself once they hold 2,000 again. A ride with a launch needs what one whole launch takes
+ * before a train leaves, up to 30,000. A show ride uses nothing.
+ */
 public final class RidePower {
 
     /** How far an inlet or a Control Desk may stand from a station node, in blocks. */

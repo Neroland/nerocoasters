@@ -21,10 +21,12 @@ import za.co.neroland.nerocoasters.track.Vec;
  * @param leastSeat the strongest lift out of the seat
  * @param mostSide  the hardest push to a side
  * @param airtime   seconds of near weightlessness
+ * @param bump      how fast it hit the buffer at the end of a spur, in blocks a second; 0 when it never did
+ * @param bumpAt    where that buffer is, in blocks from the first node
  * @param speeds    the speed the train's middle passed every sample of the track at; empty when it did not finish
  */
 public record TestRun(boolean finished, double stalledAt, double seconds, double topSpeed, double mostSeat,
-        double leastSeat, double mostSide, double airtime, float[] speeds) {
+        double leastSeat, double mostSide, double airtime, double bump, double bumpAt, float[] speeds) {
 
     /** Below this share of weight a rider floats. */
     private static final double FLOATING = 0.15;
@@ -33,6 +35,12 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
     /** A holding brake stops the car in front this far before its end. */
     public static final double END = 1;
     private static final double LEVEL_BESIDE = 5;
+
+    /** A run without a buffer in its way. */
+    public TestRun(boolean finished, double stalledAt, double seconds, double topSpeed, double mostSeat, double leastSeat,
+            double mostSide, double airtime, float[] speeds) {
+        this(finished, stalledAt, seconds, topSpeed, mostSeat, leastSeat, mostSide, airtime, 0, 0, speeds);
+    }
 
     /** Sends a train from {@code start} once around a closed track, or to the end of an open one. */
     public static TestRun of(TrackPath track, RideForces ride, double start) {
@@ -64,8 +72,17 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
         int slow = 0;
         double[] stops = stops(track, ride);
         double stopAt = after(stops, track.length(), start);
+        double bump = 0;
+        double bumpAt = 0;
         for (int k = 1; k <= LONGEST; k++) {
+            double was = train.speed;
+            double at = track.onTrack(train.distance);
+            int turns = train.turns;
             train.step(track, ride, true, stopAt);
+            if (train.turns > turns && was > bump) {
+                bump = was;
+                bumpAt = at;
+            }
             if (train.speed == 0 && Math.abs(train.distance - stopAt) < 0.05) {
                 // A holding brake or a piece of track that moves: the wait itself does not count.
                 stopAt = after(stops, track.length(), train.distance);
@@ -90,19 +107,20 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
             }
             slow = train.speed < 0.4 ? slow + 1 : 0;
             if (train.speed < -2 || slow > STUCK) {
-                return new TestRun(false, track.onTrack(train.distance), k * TrainMotion.STEP, top, most, least, side, air,
-                        new float[0]);
+                return new TestRun(false, track.onTrack(train.distance), k * TrainMotion.STEP, top, most, least, side, air, bump,
+                        bumpAt, new float[0]);
             }
             if (train.distance >= end) {
-                return new TestRun(true, Double.NaN, k * TrainMotion.STEP, top, most, least, side, air, speeds);
+                return new TestRun(true, Double.NaN, k * TrainMotion.STEP, top, most, least, side, air, bump, bumpAt,
+                        speeds);
             }
         }
-        return new TestRun(false, track.onTrack(train.distance), LONGEST * TrainMotion.STEP, top, most, least, side, air,
-                new float[0]);
+        return new TestRun(false, track.onTrack(train.distance), LONGEST * TrainMotion.STEP, top, most, least, side, air, bump,
+                bumpAt, new float[0]);
     }
 
     /** Where every train stops on its way round besides the stations, in blocks from the first node. */
-    private static double[] stops(TrackPath track, RideForces ride) {
+    public static double[] stops(TrackPath track, RideForces ride) {
         List<Double> stops = new ArrayList<>();
         for (Mover mover : track.movers()) {
             if (mover.kind().cuts()) {
@@ -120,7 +138,7 @@ public record TestRun(boolean finished, double stalledAt, double seconds, double
     }
 
     /** The first of them after {@code distance}, counting on over every lap; NaN without any. */
-    private static double after(double[] stops, double length, double distance) {
+    public static double after(double[] stops, double length, double distance) {
         double best = Double.NaN;
         for (double stop : stops) {
             double at = stop + Math.ceil((distance - stop + 0.1) / length) * length;

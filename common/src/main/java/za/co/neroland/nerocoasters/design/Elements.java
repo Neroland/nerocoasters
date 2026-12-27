@@ -11,6 +11,7 @@ import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.ride.Family;
 import za.co.neroland.nerocoasters.ride.Livery;
 import za.co.neroland.nerocoasters.track.Cell;
+import za.co.neroland.nerocoasters.track.Mover;
 import za.co.neroland.nerocoasters.track.Section;
 import za.co.neroland.nerocoasters.track.TrackNode;
 import za.co.neroland.nerocoasters.track.Vec;
@@ -20,6 +21,13 @@ public final class Elements {
 
     /** A track that ends steeper than this, in degrees, is levelled out before the next part. */
     private static final double LEVEL = 1;
+    /** What a new turntable turns by, in degrees. */
+    private static final int QUARTER = 90;
+    /** The speed a new launch is set to and how hard it pushes, see {@code TrainMotion}. */
+    private static final int LAUNCH = Section.LAUNCH.setting(0);
+    private static final double PUSH = 14;
+    /** How hard a block brake stops a train. */
+    private static final double STOP = 7;
 
     private Elements() {
     }
@@ -64,7 +72,28 @@ public final class Elements {
             return WayHome.lay(from, end, Math.max(sizes[0], Math.min(sizes[2], size)));
         }
         double fitted = Math.max(sizes[0], Math.min(sizes[2], size));
-        return append(from, end, Shapes.of(part, fitted), part, left && part.sided());
+        boolean toLeft = left && part.sided();
+        // The size of a drop track is its depth: it is as long as the train.
+        Curve curve = part == Part.DROP_TRACK ? Devices.level(train(from) + 2, Section.DROP) : Shapes.of(part, fitted);
+        RidePlan next = append(from, end, curve, part, toLeft);
+        int value = part == Part.DROP_TRACK ? (int) fitted : part == Part.TURNTABLE && toLeft ? -QUARTER : 0;
+        if (next == null || value == 0) {
+            return next;
+        }
+        List<TrackNode> nodes = new ArrayList<>(next.nodes());
+        int first = nodes.size() - 2;
+        nodes.set(first, nodes.get(first).withSection(nodes.get(first).section(), value));
+        return new RidePlan(nodes, false, next.parts(), next.cars(), next.supports(), next.livery(), next.trains());
+    }
+
+    /** The length a train of {@code plan} takes up, in whole blocks. */
+    private static int train(RidePlan plan) {
+        return train(plan.livery().family(), plan.cars());
+    }
+
+    private static int train(Family family, int cars) {
+        RideForces forces = family.forces(1, cars);
+        return (int) Math.ceil(forces.cars() * forces.spacing());
     }
 
     /** A bend from the direction {@code end} has until the track is level. */
@@ -76,18 +105,42 @@ public final class Elements {
         return c;
     }
 
-    /** The last node with the direction the track has there, whatever fixes it. */
+    /**
+     * Where the track of an open plan ends: its last node with the direction the track has there, whatever fixes it.
+     * Behind a piece that moves, that is where the piece ends once it has moved.
+     */
     static TrackNode end(RidePlan plan) {
         List<TrackNode> nodes = plan.nodes();
-        TrackNode last = nodes.get(nodes.size() - 1);
-        TrackNode before = nodes.get(nodes.size() - 2);
+        int count = nodes.size();
+        Vec from = nodes.get(0).pos();
+        Mover cut = null;
+        for (int i = 0; i < count - 1; i++) {
+            TrackNode node = nodes.get(i);
+            Vec to = nodes.get(i + 1).pos();
+            if (node.section() == Section.SPUR && i > 0) {
+                from = nodes.get(i - 1).pos();
+            }
+            Vec along = to.minus(from);
+            cut = node.section().cuts() && along.length() > 1.0E-6 ? new Mover(node.section(), i, 0, 0, node.setting(),
+                    from.plus(along.times(0.5)), along.cross(Vec.UP).unit()) : null;
+            if (i < count - 2) {
+                from = cut == null ? to : cut.place(to, 1);
+            }
+        }
+        TrackNode last = nodes.get(count - 1);
+        TrackNode before = nodes.get(count - 2);
         if (last.steered() && !before.section().straight()) {
             return last;
         }
-        Vec along = last.pos().minus(before.pos()).unit();
+        Vec along = last.pos().minus(from).unit();
+        if (cut != null) {
+            along = cut.turn(along, 1);
+        }
         double level = Math.hypot(along.x(), along.z());
         float yaw = level < 1.0E-3 ? last.yaw() : Curve.tidy(Math.toDegrees(Math.atan2(-along.x(), along.z())));
-        return last.withDirection(true, yaw, Curve.tidy(Math.toDegrees(Math.atan2(along.y(), level))));
+        TrackNode end = last.withDirection(true, yaw, Curve.tidy(Math.toDegrees(Math.atan2(along.y(), level))));
+        return cut == null ? end : new TrackNode(cut.place(last.pos(), 1), end.steered(), end.yaw(), end.pitch(),
+                end.leaning(), end.lean(), end.section(), end.value());
     }
 
     /** {@code plan} with a drawn part behind its last node, or null when a node would stand in another one's block. */
@@ -96,7 +149,9 @@ public final class Elements {
         List<Part> parts = new ArrayList<>(plan.parts());
         Set<Cell> taken = new HashSet<>();
         nodes.forEach(n -> taken.add(Cell.of(n.pos())));
-        nodes.set(nodes.size() - 1, end);
+        if (!nodes.get(nodes.size() - 2).section().cuts()) {
+            nodes.set(nodes.size() - 1, end);
+        }
         int count = curve.marks.size();
         for (int i = 0; i < count; i++) {
             Curve.Mark mark = curve.marks.get(i);
@@ -105,7 +160,7 @@ public final class Elements {
             parts.set(previous, part);
             TrackNode node = null;
             // A node in the block of another one moves a little along the track; the last one stays where it is.
-            int reach = i == count - 1 ? 0 : curve.last() / 12;
+            int reach = i == count - 1 || part == Part.SPUR ? 0 : curve.last() / 12;
             for (int k = 0; k <= 2 * reach && node == null; k++) {
                 int at = mark.index() + (k % 2 == 0 ? k / 2 : -(k + 1) / 2);
                 if (at > 0 && at < curve.at.size()) {
@@ -119,7 +174,7 @@ public final class Elements {
             nodes.add(node);
             parts.add(Part.STRAIGHT);
         }
-        return new RidePlan(nodes, false, parts, plan.cars(), plan.supports(), plan.livery());
+        return new RidePlan(nodes, false, parts, plan.cars(), plan.supports(), plan.livery(), plan.trains());
     }
 
     /** {@code plan} without its last part, or opened again when it is closed; null when only the station is left. */
@@ -154,7 +209,7 @@ public final class Elements {
         rest.set(left - 1, rest.get(left - 1).withSection(Section.TRACK));
         List<Part> kinds = new ArrayList<>(parts.subList(0, left));
         kinds.set(left - 1, Part.STRAIGHT);
-        return new RidePlan(rest, false, kinds, plan.cars(), plan.supports(), plan.livery());
+        return new RidePlan(rest, false, kinds, plan.cars(), plan.supports(), plan.livery(), plan.trains());
     }
 
     /** The smallest, the usual and the biggest size of a card, in blocks: a height, a radius or a length. */
@@ -177,6 +232,13 @@ public final class Elements {
             case TOP_HAT -> new int[] {14, 34, 120};
             case BRAKES -> new int[] {6, 16, 40};
             case FINISH -> new int[] {10, 16, 40};
+            case CABLE_LIFT -> new int[] {16, 40, 120};
+            case LAUNCH -> new int[] {8, 30, 90};
+            case BOOSTER -> new int[] {4, 12, 40};
+            case BLOCK_BRAKE, HOLDING_BRAKE -> new int[] {6, 16, 60};
+            case DROP_TRACK -> new int[] {Section.DROP.least(), Section.DROP.setting(0), Section.DROP.most()};
+            case TURNTABLE, TRANSFER -> new int[] {6, 16, 40};
+            case SPUR -> new int[] {8, 20, 60};
         };
     }
 
@@ -184,8 +246,8 @@ public final class Elements {
     public static int[] sizes(Part part, Family family) {
         int[] sizes = sizes(part);
         int most = switch (part) {
-            case LIFT_HILL, DROP, HILL, LOOP, CORKSCREW, ZERO_G_ROLL, IMMELMANN, DIVE_LOOP, COBRA_ROLL, TOP_HAT ->
-                    Math.max(sizes[0], Math.min(sizes[2], family.limits().tallest()));
+            case LIFT_HILL, DROP, HILL, LOOP, CORKSCREW, ZERO_G_ROLL, IMMELMANN, DIVE_LOOP, COBRA_ROLL, TOP_HAT,
+                    CABLE_LIFT, SPUR -> Math.max(sizes[0], Math.min(sizes[2], family.limits().tallest()));
             default -> sizes[2];
         };
         return new int[] {sizes[0], Math.min(sizes[1], most), most};
@@ -217,8 +279,8 @@ public final class Elements {
             return next;
         }
         List<TrackNode> nodes = plan.nodes().stream().map(n -> new TrackNode(n.pos().plus(new Vec(0, up, 0)), n.steered(),
-                n.yaw(), n.pitch(), n.leaning(), n.lean(), n.section())).toList();
-        return new RidePlan(nodes, false, plan.parts(), plan.cars(), plan.supports(), next.livery());
+                n.yaw(), n.pitch(), n.leaning(), n.lean(), n.section(), n.value())).toList();
+        return new RidePlan(nodes, false, plan.parts(), plan.cars(), plan.supports(), next.livery(), plan.trains());
     }
 
     /** How much wider the bends of {@code family} are than those of a Steel Coaster, whose riders bear more. */
@@ -237,6 +299,11 @@ public final class Elements {
 
     /** As above, for the riders of {@code family}. */
     public static int fitting(Part part, double speed, double gravity, Family family) {
+        return fitting(part, speed, gravity, family, 1);
+    }
+
+    /** As above, for a train of {@code cars}: what holds, moves or drives one has to be long enough for it. */
+    public static int fitting(Part part, double speed, double gravity, Family family, int cars) {
         int[] sizes = sizes(part, family);
         double ease = ease(family);
         double g = Math.max(0.05, gravity) * RideForces.EARTH;
@@ -257,6 +324,12 @@ public final class Elements {
             case TOP_HAT -> 0.8 * climb;
             // Its press depends on the time it takes, not on its size.
             case HEARTLINE_ROLL -> 2.5 * speed;
+            case LAUNCH -> 4 + train(family, cars) / 2.0 + Math.max(0, LAUNCH * LAUNCH - speed * speed) / (2 * PUSH);
+            case BOOSTER -> 4 + train(family, cars);
+            case BLOCK_BRAKE, HOLDING_BRAKE -> 3 + Math.max(train(family, cars), 1.1 * speed * speed / (2 * STOP));
+            case TURNTABLE, TRANSFER -> 2 + train(family, cars);
+            // Its first car is higher up than its middle, and it should come to rest before the buffer.
+            case SPUR -> 1.05 * climb + 0.4 * train(family, cars) + 2;
             default -> sizes[1];
         };
         return (int) Math.max(sizes[0], Math.min(sizes[2], Math.round(size)));
