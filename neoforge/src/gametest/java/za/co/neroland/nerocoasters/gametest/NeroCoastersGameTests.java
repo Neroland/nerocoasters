@@ -1,0 +1,32 @@
+package za.co.neroland.nerocoasters.gametest;
+
+import java.util.function.Consumer;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Development-only server GameTests (NeoForge 26.4.1). Each test function has a {@code test_instance} file of the same
+ * name. Run with {@code gradlew :neoforge:26.4.1:runGameTestServer}.
+ */
+@Mod(NeroCoastersGameTests.MOD_ID)
+public final class NeroCoastersGameTests {
+
+    public static final String MOD_ID = "nerocoasters_gametest";
+
+    private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
+            DeferredRegister.create(Registries.TEST_FUNCTION, MOD_ID);
+
+    static {
+        FUNCTIONS.register("train_comes_back", () -> RideTests::trainComesBack);
+        FUNCTIONS.register("break_stops_and_repair_resumes", () -> RideTests::breakStopsAndRepairResumes);
+        FUNCTIONS.register("power_cut_holds_the_train", () -> RideTests::powerCutHoldsTheTrain);
+    }
+
+    public NeroCoastersGameTests(IEventBus modEventBus) {
+        FUNCTIONS.register(modEventBus);
+    }
+}

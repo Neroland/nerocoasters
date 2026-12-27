@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "nerocoasters:track_node",
+    "nerocoasters:track_piece",
+    "nerocoasters:power_inlet",
+    "nerocoasters:ride_generator",
+    "nerocoasters:control_desk"
+  ]
+}

@@ -28,6 +28,7 @@ public final class NeroCoastersNeoForge {
         // them to our mod event bus.
         RegistrationProvider.attach(modEventBus);
         NeoForgeCoasterNetwork.register(modEventBus);
+        NeoForgeCoasterCapabilities.register(modEventBus);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
                 NeroCoastersCommon.registerCommands(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) ->

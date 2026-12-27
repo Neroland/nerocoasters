@@ -8,6 +8,8 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider;
 import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.menu.GeneratorMenu;
 import za.co.neroland.nerocoasters.menu.NodeMenu;
 
 /** NeroCoasters' menu types. Each loader registers the matching screens in its client setup. */
@@ -18,6 +20,12 @@ public final class ModMenus {
 
     public static final RegistryEntry<MenuType<NodeMenu>> NODE =
             MENUS.register("node", key -> new MenuType<>(NodeMenu::new, FeatureFlags.VANILLA_SET));
+
+    public static final RegistryEntry<MenuType<DeskMenu>> DESK =
+            MENUS.register("desk", key -> new MenuType<>(DeskMenu::new, FeatureFlags.VANILLA_SET));
+
+    public static final RegistryEntry<MenuType<GeneratorMenu>> GENERATOR =
+            MENUS.register("generator", key -> new MenuType<>(GeneratorMenu::new, FeatureFlags.VANILLA_SET));
 
     private ModMenus() {
     }

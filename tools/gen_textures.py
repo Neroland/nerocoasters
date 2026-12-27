@@ -1,0 +1,680 @@
+#!/usr/bin/env python3
+"""Paint every NeroCoasters block and item texture (16x16 PNG).
+
+Needs Pillow. Deterministic: the same pixels on every run. Writes
+``common/src/main/resources/assets/nerocoasters/textures/{block,item}/<name>.png``.
+
+Usage, from the repo root:
+    python3 tools/gen_textures.py            # write the textures
+    python3 tools/gen_textures.py --check    # exit 1 if a file is missing, differs in pixels or is orphaned
+
+The block textures are painted for the models in ``tools/content.py``: most faces use the game's automatic UV, so a
+texture is the view of the block from one side, one texel for each model unit, and row 0 is the top of the block.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+TOOLS = Path(__file__).resolve().parent
+REPO = TOOLS.parent
+TEXTURES = REPO / "common" / "src" / "main" / "resources" / "assets" / "nerocoasters" / "textures"
+
+# ---- palette: lime on dark graphite ---------------------------------------------------------------------------
+
+GR = [(16, 18, 22), (24, 27, 32), (33, 37, 43), (43, 48, 56), (57, 63, 73), (78, 86, 98)]          # graphite
+ST = [(72, 80, 90), (98, 108, 119), (130, 140, 151), (168, 177, 187), (205, 212, 219), (236, 240, 244)]  # steel
+LI = [(70, 92, 14), (112, 144, 22), (158, 198, 32), (200, 240, 46), (226, 252, 120), (246, 255, 205)]    # lime
+RD = [(88, 14, 12), (140, 24, 20), (190, 34, 26), (226, 52, 38), (250, 104, 84), (255, 176, 160)]        # stop red
+FI = [(110, 34, 6), (190, 70, 10), (246, 130, 24), (255, 190, 56), (255, 232, 140), (255, 250, 220)]     # fire
+CU = [(96, 50, 26), (150, 84, 46), (196, 118, 68), (232, 158, 104)]                                      # copper
+YE = [(150, 112, 10), (226, 178, 22), (250, 218, 80)]                                                    # hazard
+INK = (10, 12, 14)
+
+BLOCK = {}
+ITEM = {}
+
+
+def block(name):
+    def deco(fn):
+        BLOCK[name] = fn
+        return fn
+    return deco
+
+
+def item(name):
+    def deco(fn):
+        ITEM[name] = fn
+        return fn
+    return deco
+
+
+def jitter(x, y, seed):
+    """A fixed small number for each texel, -1 to 1: the grain of brushed metal."""
+    n = (x * 374761393 + y * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFF) / 127.5 - 1.0
+
+
+class Tex:
+    """A 16x16 canvas. Colours are RGB; a texel never painted stays clear."""
+
+    def __init__(self):
+        self.px = {}
+
+    def set(self, x, y, colour):
+        if 0 <= x < 16 and 0 <= y < 16:
+            self.px[(x, y)] = tuple(colour[:3])
+
+    def rect(self, x1, y1, x2, y2, colour):
+        """Fills x1..x2, y1..y2, both ends included."""
+        for y in range(y1, y2 + 1):
+            for x in range(x1, x2 + 1):
+                self.set(x, y, colour)
+
+    def row(self, y, x1, x2, colour):
+        self.rect(x1, y, x2, y, colour)
+
+    def col(self, x, y1, y2, colour):
+        self.rect(x, y1, x, y2, colour)
+
+    def plate(self, x1, y1, x2, y2, ramp, level=2):
+        """A raised plate: lit along the top and left, in shade along the bottom and right."""
+        self.rect(x1, y1, x2, y2, ramp[level])
+        self.row(y1, x1, x2, ramp[min(len(ramp) - 1, level + 2)])
+        self.col(x1, y1, y2, ramp[min(len(ramp) - 1, level + 1)])
+        self.row(y2, x1, x2, ramp[max(0, level - 2)])
+        self.col(x2, y1, y2, ramp[max(0, level - 1)])
+
+    def grain(self, seed, strength=5, keep=()):
+        """Brushed-metal grain over everything but the colours in ``keep`` (lights stay clean)."""
+        for (x, y), c in list(self.px.items()):
+            if c in keep:
+                continue
+            d = jitter(x, y // 2 if seed % 2 else y, seed) * strength
+            self.px[(x, y)] = tuple(max(0, min(255, int(round(v + d)))) for v in c)
+
+    def image(self):
+        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        for (x, y), c in self.px.items():
+            img.putpixel((x, y), (*c, 255))
+        return img
+
+
+GLOW = tuple(LI) + tuple(FI) + tuple(RD) + tuple(YE)
+
+
+def scaled(colour, k):
+    return tuple(max(0, min(255, int(round(v * k)))) for v in colour)
+
+
+# ---- Track Node -----------------------------------------------------------------------------------------------
+
+def node_face(core, cap):
+    """One face of a node, the same from every side: the core's rim, a steel socket plate and a lime heart."""
+    t = Tex()
+    a, b = 8 - core, 7 + core
+    c, d = 8 - cap, 7 + cap
+    t.rect(0, 0, 15, 15, GR[2])
+    # the edges of the plates on the four neighbouring faces, seen side on
+    t.rect(a - 1, a - 1, b + 1, b + 1, ST[1])
+    t.row(a - 1, c, d, ST[3])
+    t.row(b + 1, c, d, ST[0])
+    t.plate(a, a, b, b, GR, 3)
+    for x, y in ((a, a), (b, a), (a, b), (b, b)):
+        t.set(x, y, LI[2])
+    t.plate(c, c, d, d, ST, 2)
+    t.rect(c + 1, c + 1, d - 1, d - 1, GR[0])
+    t.row(d - 1, c + 1, d - 1, GR[2])
+    t.rect(7, 7, 8, 8, LI[3])
+    t.set(7, 7, LI[5])
+    t.set(8, 8, LI[2])
+    t.grain(3, 4, GLOW)
+    return t.image()
+
+
+BLOCK["track_node"] = lambda: node_face(4, 3)
+BLOCK["track_node_linked"] = lambda: node_face(3, 2)
+
+
+@block("track_piece")
+def track_piece():
+    t = Tex()
+    for y in range(16):
+        t.row(y, 0, 15, ST[1 + (y % 4 == 0)] if y % 4 < 2 else GR[3])
+    t.row(7, 0, 15, LI[2])
+    t.grain(5, 6, GLOW)
+    return t.image()
+
+
+# ---- Control Desk ---------------------------------------------------------------------------------------------
+
+@block("control_desk_side")
+def desk_side():
+    t = Tex()
+    rows = [GR[2], GR[5], GR[3], GR[4], GR[2], GR[2], GR[5], GR[3], GR[3], GR[0], GR[4], GR[3], LI[3], GR[1],
+            GR[4], GR[0]]
+    for y, colour in enumerate(rows):
+        t.row(y, 0, 15, colour)
+    for x in (3, 7, 11, 15):                      # a rivet line under the top edge, wherever the face is cut
+        t.set(x, 7, ST[2])
+        t.set(x, 8, GR[1])
+    for x in range(0, 16, 2):                     # the louvre's ribs
+        t.set(x, 9, GR[2])
+    t.grain(7, 4, GLOW)
+    return t.image()
+
+
+@block("control_desk_top")
+def desk_top():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(1, 3, 14, 14, GR, 3)
+    t.plate(2, 10, 13, 13, GR, 4)
+    for x in (3, 12):
+        t.set(x, 11, ST[3])
+        t.set(x, 12, ST[0])
+    t.grain(8, 4)
+    return t.image()
+
+
+@block("control_desk_trim")
+def desk_trim():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[3])
+    t.row(0, 0, 15, ST[3])
+    t.row(1, 0, 15, LI[3])
+    t.row(2, 0, 15, GR[1])
+    t.grain(9, 5, GLOW)
+    return t.image()
+
+
+@block("control_desk_deck")
+def desk_deck():
+    """The deck from above: x runs 1..14, the operator's edge is row 1 and the screen's edge row 7."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    t.plate(1, 1, 14, 7, GR, 2)
+    # a label strip along the near edge
+    t.row(2, 2, 8, ST[1])
+    for x in (2, 4, 5, 7):
+        t.set(x, 2, ST[3])
+    # the wells of the two keys
+    t.rect(2, 3, 5, 5, GR[0])
+    t.rect(5, 3, 8, 5, GR[0])
+    t.rect(3, 3, 4, 4, LI[1])
+    t.rect(6, 3, 7, 4, ST[1])
+    # a row of lamps and a slider towards the screen
+    for x, colour in ((2, LI[3]), (4, LI[3]), (6, YE[1]), (8, RD[3])):
+        t.set(x, 6, colour)
+    # the stop button stands on a hazard plate
+    for y in range(2, 7):
+        for x in range(9, 14):
+            t.set(x, y, YE[1] if (x + y) % 3 else INK)
+    t.rect(10, 2, 13, 5, RD[0])
+    t.grain(10, 4, GLOW + (INK,))
+    return t.image()
+
+
+def desk_screen(on):
+    """The screen: twelve by five in the top left corner, starting at column 2."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    t.plate(2, 0, 13, 4, ST, 1)
+    back = (18, 44, 20) if on else (10, 16, 13)
+    line = LI[4] if on else LI[0]
+    t.rect(3, 1, 12, 3, back)
+    # a little ride: lift, drop and a hill
+    for x, y in ((3, 3), (4, 3), (5, 2), (6, 1), (7, 2), (8, 3), (9, 3), (10, 2), (11, 3), (12, 3)):
+        t.set(x, y, line)
+    t.set(6, 1, LI[5] if on else LI[1])
+    t.set(12, 1, RD[4] if on else RD[0])
+    return t.image()
+
+
+BLOCK["control_desk_screen"] = lambda: desk_screen(False)
+BLOCK["control_desk_screen_on"] = lambda: desk_screen(True)
+
+
+def desk_parts(on):
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    # the stop button's cap from above, its side, the collar under it
+    t.rect(0, 0, 3, 3, RD[3])
+    t.row(0, 0, 3, RD[4])
+    t.col(0, 0, 3, RD[4])
+    t.row(3, 0, 3, RD[1])
+    t.col(3, 0, 3, RD[2])
+    t.set(1, 1, RD[5])
+    t.set(0, 0, RD[2])
+    t.set(3, 0, RD[2])
+    t.set(0, 3, RD[1])
+    t.set(3, 3, RD[0])
+    t.row(4, 0, 3, RD[1])
+    t.set(0, 4, RD[2])
+    for x in range(4, 8):
+        t.set(x, 1, YE[1] if x % 2 else INK)
+    t.rect(4, 2, 7, 5, RD[0])
+    # the send key (lit while a signal holds it) and the plain key
+    send = LI[4] if on else LI[2]
+    t.rect(8, 0, 9, 1, send)
+    t.set(8, 0, LI[5] if on else LI[3])
+    t.row(2, 8, 9, LI[3] if on else LI[1])
+    t.rect(10, 0, 11, 1, ST[3])
+    t.set(10, 0, ST[5])
+    t.set(11, 1, ST[2])
+    t.row(2, 10, 11, ST[1])
+    return t.image()
+
+
+BLOCK["control_desk_parts"] = lambda: desk_parts(False)
+BLOCK["control_desk_parts_on"] = lambda: desk_parts(True)
+
+
+# ---- Power Inlet ----------------------------------------------------------------------------------------------
+
+def inlet_wall(t):
+    """What every side of the inlet shares: base, corner posts, a mounting plate, the lime line and the cap."""
+    t.rect(0, 0, 15, 15, GR[2])
+    t.row(0, 0, 15, GR[1])
+    t.row(1, 1, 14, GR[5])
+    t.row(2, 1, 14, GR[3])
+    t.rect(3, 3, 12, 13, GR[2])
+    t.row(3, 3, 12, GR[0])
+    t.plate(4, 4, 11, 11, GR, 3)
+    t.row(12, 3, 12, LI[3])
+    t.row(13, 3, 12, GR[0])
+    for x, ramp in ((1, (ST[4], ST[2])), (13, (ST[3], ST[1]))):
+        t.col(x, 3, 13, ramp[0])
+        t.col(x + 1, 3, 13, ramp[1])
+        t.set(x, 3, ST[5])
+        t.set(x + 1, 13, ST[0])
+    t.row(14, 0, 15, GR[4])
+    t.row(15, 0, 15, GR[0])
+    t.set(0, 14, GR[5])
+    t.set(15, 14, GR[2])
+
+
+@block("power_inlet_side")
+def inlet_side():
+    t = Tex()
+    inlet_wall(t)
+    t.grain(11, 4, GLOW)
+    return t.image()
+
+
+def inlet_front(lit):
+    t = Tex()
+    inlet_wall(t)
+    # the socket: a steel collar with its corners cut, a dark well and three copper pins
+    t.rect(4, 4, 11, 11, ST[2])
+    t.row(4, 5, 10, ST[4])
+    t.col(4, 5, 10, ST[3])
+    t.row(11, 5, 10, ST[0])
+    t.col(11, 5, 10, ST[1])
+    for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)):
+        t.set(x, y, GR[3])
+    ring = LI[3] if lit else LI[0]
+    t.rect(5, 5, 10, 10, ring)
+    well = (22, 34, 14) if lit else GR[0]
+    t.rect(6, 6, 9, 9, well)
+    for x, y in ((5, 5), (10, 5), (5, 10), (10, 10)):
+        t.set(x, y, ST[1])
+    pin = CU[3] if lit else CU[1]
+    for x, y in ((6, 9), (9, 6)):
+        t.set(x, y, pin)
+    bolt = LI[5] if lit else LI[1]              # the energy mark in the middle
+    for x, y in ((8, 6), (7, 7), (8, 7), (7, 8), (8, 8), (7, 9)):
+        t.set(x, y, bolt)
+    t.grain(12, 4, GLOW + tuple(CU) + ((22, 34, 14),))
+    return t.image()
+
+
+BLOCK["power_inlet_front"] = lambda: inlet_front(False)
+BLOCK["power_inlet_front_lit"] = lambda: inlet_front(True)
+
+
+@block("power_inlet_top")
+def inlet_top():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.row(0, 0, 15, GR[3])
+    t.row(15, 0, 15, GR[0])
+    t.plate(1, 1, 14, 14, GR, 3)
+    t.plate(4, 4, 11, 11, ST, 1)
+    t.rect(5, 5, 10, 10, GR[0])
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        t.set(x, y, ST[3])
+    for x in (7, 8):
+        t.set(x, 2, LI[2])
+        t.set(x, 13, LI[2])
+    t.grain(13, 4, GLOW)
+    return t.image()
+
+
+def inlet_lens(lit):
+    t = Tex()
+    if lit:
+        t.rect(5, 5, 10, 10, LI[3])
+        t.rect(6, 6, 9, 9, LI[4])
+        t.rect(7, 7, 8, 8, LI[5])
+        t.row(0, 5, 10, LI[3])
+    else:
+        t.rect(5, 5, 10, 10, (30, 40, 28))
+        t.rect(6, 6, 9, 9, (40, 54, 34))
+        t.set(6, 6, (84, 104, 60))
+        t.row(10, 5, 10, (22, 28, 22))
+        t.row(0, 5, 10, (30, 40, 28))
+    return t.image()
+
+
+BLOCK["power_inlet_lens"] = lambda: inlet_lens(False)
+BLOCK["power_inlet_lens_lit"] = lambda: inlet_lens(True)
+
+
+@block("power_inlet_port")
+def inlet_port():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    # a cable port end on: a steel ring round a dark hole with a copper core
+    t.plate(0, 0, 5, 5, ST, 2)
+    t.rect(1, 1, 4, 4, GR[0])
+    t.rect(2, 2, 3, 3, CU[1])
+    t.set(2, 2, CU[3])
+    for x, y in ((0, 0), (5, 0), (0, 5), (5, 5)):
+        t.set(x, y, ST[0])
+    # the same port from the side and from above: a ribbed sleeve
+    t.col(6, 0, 7, ST[3])
+    t.col(7, 0, 7, ST[1])
+    for x in range(6):
+        t.set(x, 6, ST[3] if x % 2 == 0 else ST[1])
+        t.set(x, 7, ST[1] if x % 2 == 0 else ST[0])
+    # the top of the socket's collar
+    t.row(0, 8, 15, ST[4])
+    t.row(1, 8, 15, ST[2])
+    t.grain(14, 4, tuple(CU))
+    return t.image()
+
+
+# ---- Ride Generator -------------------------------------------------------------------------------------------
+
+def generator_wall(t):
+    t.rect(0, 0, 15, 15, GR[2])
+    t.plate(1, 4, 14, 12, GR, 3)
+    t.row(4, 1, 14, GR[5])
+    t.row(11, 2, 13, LI[3])
+    t.row(12, 1, 14, GR[0])
+    for x, y in ((2, 5), (13, 5), (2, 10), (13, 10)):
+        t.set(x, y, ST[2])
+    t.row(13, 0, 15, GR[5])
+    t.row(14, 0, 15, GR[3])
+    t.row(15, 0, 15, GR[0])
+    for x in range(1, 16, 3):                     # the base's bolts
+        t.set(x, 14, ST[1])
+
+
+@block("ride_generator_side")
+def generator_side():
+    t = Tex()
+    generator_wall(t)
+    # cooling slots, seen on the back; the flywheels cover them on the sides
+    for y in (6, 8):
+        t.row(y, 4, 11, GR[0])
+        t.row(y + 1, 4, 11, GR[4])
+    t.grain(15, 4, GLOW)
+    return t.image()
+
+
+def generator_front(lit):
+    t = Tex()
+    generator_wall(t)
+    # the firebox door: a steel frame round a grate
+    t.rect(4, 6, 11, 12, ST[2])
+    t.row(6, 4, 11, ST[4])
+    t.col(4, 6, 12, ST[3])
+    t.col(11, 6, 12, ST[1])
+    t.row(12, 4, 11, ST[0])
+    glow = [FI[2], FI[3], FI[3], FI[4], FI[5]] if lit else [(26, 18, 16)] * 4 + [(40, 22, 16)]
+    for i, y in enumerate(range(7, 12)):
+        t.row(y, 5, 10, glow[i])
+    for y in (8, 10):
+        t.row(y, 5, 10, FI[0] if lit else GR[0])
+        for x in (6, 9):
+            t.set(x, y, FI[1] if lit else GR[2])
+    if lit:
+        t.set(7, 11, FI[5])
+        t.set(8, 9, FI[5])
+        t.set(6, 7, FI[1])
+    # a pressure gauge and the door's latch
+    t.rect(12, 6, 13, 7, ST[4])
+    t.set(13, 6, LI[3] if lit else LI[1])
+    t.set(12, 7, ST[1])
+    t.rect(2, 7, 2, 9, ST[1])
+    t.set(2, 7, ST[3])
+    t.grain(16, 4, GLOW)
+    return t.image()
+
+
+BLOCK["ride_generator_front"] = lambda: generator_front(False)
+BLOCK["ride_generator_front_lit"] = lambda: generator_front(True)
+
+
+@block("ride_generator_top")
+def generator_top():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[2])
+    t.row(0, 0, 15, GR[4])
+    t.col(0, 0, 15, GR[3])
+    t.row(15, 0, 15, GR[0])
+    t.plate(1, 1, 14, 14, GR, 3)
+    t.row(8, 9, 13, GR[1])
+    for x, y in ((2, 2), (13, 2), (2, 14), (13, 14), (9, 13), (13, 13)):
+        t.set(x, y, ST[2])
+    t.grain(17, 4)
+    return t.image()
+
+
+def generator_coil(lit):
+    """The dynamo's drum: copper windings between two lime rings. Its axis runs north to south."""
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    ring = LI[4] if lit else LI[1]
+
+    def winding(i, last):
+        if i in (0, last):
+            return ST[2]
+        if i in (1, last - 1):
+            return ring
+        return CU[3] if i % 2 else CU[1]
+
+    round_side = [1.12, 1.0, 0.84, 0.66]
+    for x in range(3, 13):                        # from the side: ten along, four high
+        for y in range(4):
+            c = winding(x - 3, 9)
+            t.set(x, y, c if c == ring and lit else scaled(c, round_side[y]))
+    round_top = [0.7, 0.88, 1.04, 1.16, 1.04, 0.88, 0.7]
+    for y in range(6, 16):                        # from above: seven across, ten along
+        for x in range(7):
+            c = winding(y - 6, 9)
+            t.set(x, y, c if c == ring and lit else scaled(c, round_top[x]))
+    # the end cap: a steel plate with a lime hub
+    t.plate(8, 6, 14, 9, ST, 2)
+    t.rect(10, 7, 12, 8, GR[1])
+    t.set(11, 7, ring)
+    t.set(11, 8, LI[5] if lit else LI[0])
+    return t.image()
+
+
+BLOCK["ride_generator_coil"] = lambda: generator_coil(False)
+BLOCK["ride_generator_coil_lit"] = lambda: generator_coil(True)
+
+
+@block("ride_generator_parts")
+def generator_parts():
+    t = Tex()
+    t.rect(0, 0, 15, 15, GR[1])
+    wheel = ["sSSSSs",
+             "SwGGsS",
+             "SGLlGS",
+             "SGlLGS",
+             "SsGGdS",
+             "sSSSSd"]
+    key = {"S": ST[2], "s": ST[1], "w": ST[4], "d": ST[0], "G": GR[1], "L": LI[3], "l": LI[1]}
+    for y, line in enumerate(wheel):
+        for x, ch in enumerate(line):
+            if 1 <= y <= 4:
+                t.set(x, y - 1, key[ch])          # the flywheel's wide half: six by four
+            if 1 <= x <= 4:
+                t.set(x - 1, 4 + y, key[ch])      # and its tall half: four by six
+    t.col(6, 0, 5, ST[1])
+    t.col(7, 0, 6, ST[1])
+    t.row(0, 8, 15, ST[4])
+    # the junction box: its side and its lid
+    t.row(2, 8, 11, GR[5])
+    t.row(3, 8, 11, GR[3])
+    t.set(9, 3, LI[3])
+    t.plate(8, 4, 11, 7, GR, 3)
+    t.set(9, 5, ST[3])
+    # the exhaust: its side and the hole at the top
+    for x, k in ((12, 1.1), (13, 0.95), (14, 0.75)):
+        t.set(x, 2, scaled(ST[3], k))
+        t.set(x, 3, scaled(ST[1], k))
+        t.set(x, 4, scaled(ST[0], k))
+        t.set(x, 5, scaled(GR[4], k))
+    t.rect(12, 6, 14, 8, ST[1])
+    t.row(6, 12, 14, ST[3])
+    t.set(13, 7, INK)
+    t.grain(18, 3, GLOW + (INK,))
+    return t.image()
+
+
+# ---- items ----------------------------------------------------------------------------------------------------
+
+KEY = {
+    "k": (14, 16, 20), "g": GR[2], "G": GR[4], "h": GR[5],
+    "d": ST[0], "s": ST[1], "S": ST[2], "w": ST[4], "W": ST[5],
+    "l": LI[1], "y": LI[2], "L": LI[3], "Y": LI[5],
+    "r": RD[1], "R": RD[3],
+}
+
+
+def sprite(rows):
+    if len(rows) != 16 or any(len(row) != 16 for row in rows):
+        raise SystemExit("a sprite is 16 rows of 16")
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x, y), (*KEY[ch], 255))
+    return img
+
+
+@item("track_wrench")
+def track_wrench():
+    return sprite([
+        "................",
+        "..........kk.kk.",
+        ".........kSk.kwk",
+        ".........kSk.kSk",
+        ".........kSwkwSk",
+        ".........kSSSSdk",
+        "..........kSSdk.",
+        ".........kSwdk..",
+        "........kSwdk...",
+        ".......kLYdk....",
+        "......kLYlk.....",
+        ".....kLYlk......",
+        "....kSwlk.......",
+        "...kSwdk........",
+        "...kSdk.........",
+        "....kk..........",
+    ])
+
+
+@item("steel_track")
+def steel_track():
+    """A curved piece: two steel rails on ties, with the lime spine between them."""
+    return sprite([
+        "................",
+        "...........kkkk.",
+        ".........kkwwSSk",
+        ".......kkwwSSkkk",
+        "......kwSSkkgLLk",
+        ".....kwSkkgLLYkk",
+        "....kwSkgGLYkkwk",
+        "...kwSkgLLkkwwSk",
+        "...kSkGLYkkwSSk.",
+        "..kwSkLYkkwSkk..",
+        "..kSkgLkkwSk....",
+        ".kwSkLYkwSk.....",
+        ".kSkgLkkSk......",
+        ".kSkLlkwSk......",
+        ".kkkkkkkkk......",
+        "................",
+    ])
+
+
+@item("steel_car")
+def steel_car():
+    """A coaster car from the side: a lime tub with a high back, the seat, a steel lap bar and two wheels."""
+    return sprite([
+        "................",
+        "................",
+        ".kkkk...........",
+        "kLYYLk....kk....",
+        "kLLLLk...kSwk...",
+        "kLGGLk..kSkkkkk.",
+        "kLGGLkkkSkkLLLLk",
+        "kLGGLLLLLLLLYYLk",
+        "kLYYYYYYYLLLLLLk",
+        "kyLLLLLLLLLLLLyk",
+        ".kyykkkyyykkkyk.",
+        "..kkSwSkkkSwSkk.",
+        "...kSkSk.kSkSk..",
+        "...kSSdk.kSSdk..",
+        "....kkk...kkk...",
+        "................",
+    ])
+
+
+# ---- writing --------------------------------------------------------------------------------------------------
+
+def expected():
+    out = {}
+    for name, paint in BLOCK.items():
+        out[TEXTURES / "block" / (name + ".png")] = paint()
+    for name, paint in ITEM.items():
+        out[TEXTURES / "item" / (name + ".png")] = paint()
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="verify the files on disk; write nothing")
+    args = parser.parse_args()
+    files = expected()
+    problems = []
+    for path, img in files.items():
+        same = path.exists() and Image.open(path).convert("RGBA").tobytes() == img.tobytes()
+        if same:
+            continue
+        if args.check:
+            problems.append(("STALE   " if path.exists() else "MISSING ") + path.relative_to(REPO).as_posix())
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            img.save(path, format="PNG", optimize=False, compress_level=9)
+    for kind in ("block", "item"):
+        folder = TEXTURES / kind
+        for path in sorted(folder.glob("*.png")) if folder.is_dir() else []:
+            if path not in files:
+                problems.append("ORPHAN  " + path.relative_to(REPO).as_posix())
+    for line in problems:
+        print(line)
+    print("%d block and %d item textures: %s" % (len(BLOCK), len(ITEM), "FAILED" if problems else "ok"))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

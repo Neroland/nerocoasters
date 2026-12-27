@@ -12,11 +12,13 @@ import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.data.CoasterData;
 import za.co.neroland.nerocoasters.network.CoasterNetwork;
 import za.co.neroland.nerocoasters.platform.Services;
+import za.co.neroland.nerocoasters.registry.ModBlockEntities;
 import za.co.neroland.nerocoasters.registry.ModBlocks;
 import za.co.neroland.nerocoasters.registry.ModCreativeTab;
 import za.co.neroland.nerocoasters.registry.ModEntities;
 import za.co.neroland.nerocoasters.registry.ModItems;
 import za.co.neroland.nerocoasters.registry.ModMenus;
+import za.co.neroland.nerocoasters.registry.ModSounds;
 import za.co.neroland.nerocoasters.server.RideServer;
 import za.co.neroland.nerocoasters.telemetry.NeroCoastersTelemetry;
 
@@ -50,12 +52,14 @@ public final class NeroCoastersCommon {
         //    the placeholder stays inert (see NeroCoastersTelemetry's PLACEHOLDER_DSN guard).
         NeroCoastersTelemetry.init();
 
-        // 3. Content registries, in dependency order: blocks, block entities, entities, items and
-        //    menus; the creative tab stays last.
+        // 3. Content registries, in dependency order: blocks, block entities, entities, items, menus and
+        //    sounds; the creative tab stays last.
         ModBlocks.init();
+        ModBlockEntities.init();
         ModEntities.init();
         ModItems.init();
         ModMenus.init();
+        ModSounds.init();
         ModCreativeTab.init();
 
         // 4. Player data: every store that names a player registers its eraser and exporter with Neroland Core here.

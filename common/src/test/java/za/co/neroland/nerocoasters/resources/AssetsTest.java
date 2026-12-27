@@ -1,0 +1,246 @@
+package za.co.neroland.nerocoasters.resources;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import org.junit.jupiter.api.Test;
+
+import za.co.neroland.nerocoasters.testkit.Resources;
+
+/** Every block and item has all of its files, and every file they name is there. */
+class AssetsTest {
+
+    private static final String NS = "nerocoasters";
+
+    /** Every block id. */
+    private static final List<String> BLOCKS =
+            List.of("track_node", "track_piece", "power_inlet", "ride_generator", "control_desk");
+
+    /** Every item id: the items of the four blocks that have one, then the plain items. */
+    private static final List<String> ITEMS = List.of("track_node", "power_inlet", "ride_generator", "control_desk",
+            "track_wrench", "steel_track", "steel_car");
+
+    private static final Path ASSETS = Resources.assets();
+    private static final Path MAIN = ASSETS.getParent().getParent();
+    private static final Path NEWER = MAIN.resolveSibling("resources-26.3");
+
+    @Test
+    void everyBlockstateLeadsToModelsAndTextures() {
+        Set<String> states = names(ASSETS.resolve("blockstates"));
+        assertEquals(new HashSet<>(BLOCKS), states, "one blockstate file for each block");
+        for (String block : BLOCKS) {
+            JsonObject variants =
+                    Resources.object(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonObject("variants");
+            assertFalse(variants.entrySet().isEmpty(), block + " has no variants");
+            for (Map.Entry<String, JsonElement> variant : variants.entrySet()) {
+                checkModel(variant.getValue().getAsJsonObject().get("model").getAsString(), true);
+            }
+        }
+    }
+
+    @Test
+    void machinesTurnToAllFourSides() {
+        for (String block : List.of("power_inlet", "ride_generator", "control_desk")) {
+            JsonObject variants =
+                    Resources.object(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonObject("variants");
+            assertEquals(8, variants.size(), block + ": four sides, on and off");
+            for (String facing : List.of("north", "east", "south", "west")) {
+                long count = variants.keySet().stream().filter(k -> k.startsWith("facing=" + facing + ",")).count();
+                assertEquals(2, count, block + " facing " + facing);
+            }
+        }
+    }
+
+    @Test
+    void everyItemHasADefinitionAndAModel() {
+        assertEquals(new HashSet<>(ITEMS), names(ASSETS.resolve("items")), "one item definition for each item");
+        assertEquals(new HashSet<>(ITEMS), names(ASSETS.resolve("models/item")), "one item model for each item");
+        for (String item : ITEMS) {
+            JsonObject model = Resources.object(ASSETS.resolve("items/" + item + ".json")).getAsJsonObject("model");
+            assertEquals("minecraft:model", model.get("type").getAsString(), item);
+            assertEquals(NS + ":item/" + item, model.get("model").getAsString(), item);
+            checkModel(NS + ":item/" + item, false);
+        }
+    }
+
+    @Test
+    void everyTextureIsAReadableSquare() throws IOException {
+        for (Path png : files(ASSETS.resolve("textures"), ".png")) {
+            BufferedImage image = ImageIO.read(png.toFile());
+            assertNotNull(image, png + " does not decode");
+            assertEquals(16, image.getWidth(), png.toString());
+            assertEquals(16, image.getHeight(), png.toString());
+        }
+    }
+
+    @Test
+    void noTextureIsLeftUnused() throws IOException {
+        Set<String> used = new HashSet<>();
+        for (Path model : Resources.jsonFiles(ASSETS.resolve("models"))) {
+            JsonObject textures = Resources.object(model).getAsJsonObject("textures");
+            if (textures != null) {
+                textures.entrySet().forEach(e -> used.add(e.getValue().getAsString()));
+            }
+        }
+        Path root = ASSETS.resolve("textures");
+        for (Path png : files(root, ".png")) {
+            String name = root.relativize(png).toString().replace('\\', '/').replace(".png", "");
+            assertTrue(used.contains(NS + ":" + name), name + " is used by no model");
+        }
+    }
+
+    @Test
+    void everyBlockHasALootTableInBothFormats() {
+        for (Path root : List.of(MAIN, NEWER)) {
+            Path tables = root.resolve("data/" + NS + "/loot_table/blocks");
+            assertEquals(new HashSet<>(BLOCKS), names(tables), "loot tables under " + root.getFileName());
+            for (String block : BLOCKS) {
+                JsonObject table = Resources.object(tables.resolve(block + ".json"));
+                assertEquals("minecraft:block", table.get("type").getAsString());
+                JsonObject pool = table.getAsJsonArray("pools").get(0).getAsJsonObject();
+                assertEquals(root == NEWER, pool.has("condition"), block + ": the newer format has one condition");
+                assertEquals(root == MAIN, pool.has("conditions"), block + ": the older format has a list");
+                String drop = pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString();
+                String expected = block.equals("track_piece") ? "steel_track" : block;
+                assertEquals(NS + ":" + expected, drop, block);
+            }
+        }
+    }
+
+    @Test
+    void everyItemHasARecipeAndItsUnlock() {
+        Path recipes = Resources.data().resolve("recipe");
+        assertEquals(new HashSet<>(ITEMS), names(recipes), "one recipe for each item");
+        Set<String> unlocked = new HashSet<>();
+        for (Path file : Resources.jsonFiles(Resources.data().resolve("advancement/recipes"))) {
+            JsonArray rewards = Resources.object(file).getAsJsonObject("rewards").getAsJsonArray("recipes");
+            rewards.forEach(r -> unlocked.add(r.getAsString()));
+        }
+        for (String item : ITEMS) {
+            JsonObject recipe = Resources.object(recipes.resolve(item + ".json"));
+            assertEquals(NS + ":" + item, recipe.getAsJsonObject("result").get("id").getAsString());
+            Set<Character> used = new HashSet<>();
+            recipe.getAsJsonArray("pattern").forEach(row -> row.getAsString().chars().forEach(c -> used.add((char) c)));
+            used.remove(' ');
+            for (char symbol : used) {
+                assertTrue(recipe.getAsJsonObject("key").has(String.valueOf(symbol)), item + " key " + symbol);
+            }
+            assertTrue(unlocked.contains(NS + ":" + item), item + " is never unlocked in the recipe book");
+        }
+    }
+
+    @Test
+    void aFirstRideIsCheap() {
+        JsonObject recipe = Resources.object(Resources.data().resolve("recipe/steel_track.json"));
+        int iron = 0;
+        for (JsonElement row : recipe.getAsJsonArray("pattern")) {
+            iron += (int) row.getAsString().chars().filter(c -> c == 'I').count();
+        }
+        assertEquals("minecraft:iron_ingot", recipe.getAsJsonObject("key").get("I").getAsString());
+        int count = recipe.getAsJsonObject("result").get("count").getAsInt();
+        assertTrue(count >= iron * 4, "at least four Steel Track for an iron ingot");
+    }
+
+    @Test
+    void everyIdHasAName() {
+        JsonObject lang = Resources.lang();
+        for (String block : BLOCKS) {
+            assertTrue(lang.has("block." + NS + "." + block), "no name for block " + block);
+        }
+        for (String item : ITEMS) {
+            assertTrue(lang.has("item." + NS + "." + item) || lang.has("block." + NS + "." + item),
+                    "no name for item " + item);
+        }
+    }
+
+    @Test
+    void tagsNameOnlyKnownIds() {
+        Path data = MAIN.resolve("data");
+        Set<String> mineable = values(data.resolve("minecraft/tags/block/mineable/pickaxe.json"));
+        for (String block : BLOCKS) {
+            assertTrue(mineable.contains(NS + ":" + block), block + " is not mined with a pickaxe");
+        }
+        Set<String> highlighted = new HashSet<>();
+        for (Path file : Resources.jsonFiles(data.resolve("neroland/tags/item/highlight"))) {
+            for (String id : values(file)) {
+                assertTrue(highlighted.add(id), id + " is in two highlight groups");
+            }
+        }
+        Set<String> items = new HashSet<>();
+        ITEMS.forEach(item -> items.add(NS + ":" + item));
+        assertEquals(items, highlighted, "every item is in one highlight group");
+    }
+
+    /** Follows a model and its parents within this mod, and checks every texture it names. */
+    private static void checkModel(String id, boolean block) {
+        if (!id.startsWith(NS + ":")) {
+            return;
+        }
+        Path file = ASSETS.resolve("models/" + id.substring(NS.length() + 1) + ".json");
+        assertTrue(Files.isRegularFile(file), "missing model " + id);
+        JsonObject model = Resources.object(file);
+        JsonObject textures = model.getAsJsonObject("textures");
+        Set<String> keys = new HashSet<>();
+        if (textures != null) {
+            for (Map.Entry<String, JsonElement> texture : textures.entrySet()) {
+                keys.add(texture.getKey());
+                String name = texture.getValue().getAsString();
+                assertTrue(name.startsWith(NS + ":"), id + " names a texture of another mod: " + name);
+                Path png = ASSETS.resolve("textures/" + name.substring(NS.length() + 1) + ".png");
+                assertTrue(Files.isRegularFile(png), id + " names the missing texture " + name);
+            }
+        }
+        if (block) {
+            assertTrue(keys.contains("particle"), id + " has no particle texture");
+        }
+        if (model.has("elements")) {
+            for (JsonElement element : model.getAsJsonArray("elements")) {
+                for (Map.Entry<String, JsonElement> face : element.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+                    String key = face.getValue().getAsJsonObject().get("texture").getAsString();
+                    assertTrue(key.startsWith("#") && keys.contains(key.substring(1)), id + " uses the unknown " + key);
+                }
+            }
+        }
+        if (model.has("parent")) {
+            checkModel(model.get("parent").getAsString(), false);
+        }
+    }
+
+    private static Set<String> values(Path tag) {
+        Set<String> out = new HashSet<>();
+        Resources.object(tag).getAsJsonArray("values").forEach(v -> out.add(v.getAsString()));
+        return out;
+    }
+
+    private static Set<String> names(Path dir) {
+        Set<String> out = new HashSet<>();
+        for (Path file : Resources.jsonFiles(dir)) {
+            out.add(file.getFileName().toString().replace(".json", ""));
+        }
+        return out;
+    }
+
+    private static List<Path> files(Path dir, String suffix) throws IOException {
+        try (Stream<Path> walk = Files.walk(dir)) {
+            return walk.filter(p -> p.toString().endsWith(suffix)).sorted().toList();
+        }
+    }
+}

@@ -1,0 +1,105 @@
+package za.co.neroland.nerocoasters.client;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
+
+import za.co.neroland.nerocoasters.entity.CarEntity;
+import za.co.neroland.nerocoasters.network.ClientSink;
+import za.co.neroland.nerocoasters.network.RidePayloads.RideForget;
+import za.co.neroland.nerocoasters.network.RidePayloads.RideSync;
+import za.co.neroland.nerocoasters.network.RidePayloads.TrainSync;
+import za.co.neroland.nerocoasters.track.Vec;
+
+/** The rides of the world this client is in. Memory only; everything here runs on the client's own thread. */
+public final class ClientRides implements ClientSink {
+
+    private static final Map<Integer, ClientRide> RIDES = new HashMap<>();
+    private static @Nullable ClientLevel level;
+
+    private ClientRides() {
+    }
+
+    static void install() {
+        ClientSink.Holder.install(new ClientRides());
+        CarEntity.drive(ClientRides::place);
+    }
+
+    /** Every ride there is, for drawing. */
+    public static Collection<ClientRide> rides() {
+        return RIDES.values();
+    }
+
+    public static @Nullable ClientRide ride(int id) {
+        return RIDES.get(id);
+    }
+
+    @Override
+    public void ride(RideSync sync) {
+        settle();
+        ClientRide ride = RIDES.get(sync.id());
+        if (ride == null) {
+            RIDES.put(sync.id(), new ClientRide(sync, eye()));
+        } else {
+            ride.take(sync, eye());
+        }
+    }
+
+    @Override
+    public void train(TrainSync sync) {
+        settle();
+        ClientRide ride = RIDES.get(sync.id());
+        if (ride != null) {
+            ride.take(sync);
+        }
+    }
+
+    @Override
+    public void forget(RideForget forget) {
+        settle();
+        RIDES.remove(forget.id());
+    }
+
+    /** At the end of a client tick. */
+    static void tick() {
+        settle();
+        for (ClientRide ride : RIDES.values()) {
+            ride.tick();
+        }
+    }
+
+    /** Forgets everything when the world is another one, or none. */
+    private static void settle() {
+        ClientLevel now = Minecraft.getInstance().level;
+        if (now != level) {
+            level = now;
+            RIDES.clear();
+        }
+    }
+
+    private static Vec eye() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return Vec.ZERO;
+        }
+        Vec3 at = minecraft.player.position();
+        return new Vec(at.x, at.y, at.z);
+    }
+
+    private static void place(CarEntity car) {
+        ClientRide ride = RIDES.get(car.ride());
+        if (ride == null) {
+            return;
+        }
+        ride.advance();
+        if (ride.path() != null) {
+            car.put(ride.path(), ride.car(car.index()));
+        }
+    }
+}

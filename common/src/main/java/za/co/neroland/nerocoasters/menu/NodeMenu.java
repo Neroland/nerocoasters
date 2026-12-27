@@ -29,8 +29,8 @@ import za.co.neroland.nerocoasters.track.Vec;
 /**
  * A Track Node's settings: which way the track runs through it, how far it leans and what the stretch after it is. It
  * holds no items. Everything is synced as menu data, and every change is a vanilla menu button the server checks again:
- * the menu still valid, the node still there, the player's right to change the ride, and {@value #ACTIONS_PER_SECOND}
- * changes a second at most.
+ * the menu still valid, the node still there, the player's right to change the ride, and no more
+ * than {@link ClickLimit} takes.
  */
 public class NodeMenu extends AbstractContainerMenu {
 
@@ -65,13 +65,11 @@ public class NodeMenu extends AbstractContainerMenu {
     public static final int BUTTON_LEAN = 40;
     public static final int[] STEPS = {-15, -5, -1, 1, 5, 15};
 
-    private static final int ACTIONS_PER_SECOND = 12;
     private static final double REACH_BUFFER = 4.0;
 
     private final BlockPos pos;
     private final ContainerData data;
-    private long windowStart;
-    private int inWindow;
+    private final ClickLimit clicks = new ClickLimit();
 
     /** The client's menu. */
     public NodeMenu(int containerId, Inventory inventory) {
@@ -196,18 +194,9 @@ public class NodeMenu extends AbstractContainerMenu {
                 && sp.isWithinBlockInteractionRange(pos, REACH_BUFFER);
     }
 
-    private boolean charge() {
-        long now = System.nanoTime();
-        if (now - windowStart >= 1_000_000_000L) {
-            windowStart = now;
-            inWindow = 0;
-        }
-        return ++inWindow <= ACTIONS_PER_SECOND;
-    }
-
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!(player instanceof ServerPlayer sp) || !stillValid(sp) || !charge()) {
+        if (!(player instanceof ServerPlayer sp) || !stillValid(sp) || !clicks.allows(System.nanoTime())) {
             return false;
         }
         ServerLevel level = (ServerLevel) sp.level();

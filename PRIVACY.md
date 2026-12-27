@@ -5,8 +5,25 @@ longer than needed, and let every player export, erase and opt out.
 
 ## What NeroCoasters stores
 
-Nothing about any player. This version adds no saved data, sends nothing between server and client, and writes no
-UUID, player name, position or free text to the log.
+One store, the ride store, kept with the world on the server:
+
+| What | Why | Kept until |
+|------|-----|-----------|
+| The game UUID of each ride's owner | So only the owner (and server operators) can change the ride | The ride is removed, or the owner's data is erased |
+| The name the owner gave the ride | To show it | The ride is removed, or the owner's data is erased |
+
+The rest of the store is world data: where the track runs and how the ride is set up.
+
+NeroCoasters never records who rode a ride, how often, or when. Who sits in a car is known only while they sit in it.
+Nothing about a player is written to the log, and what the server sends to players about a ride holds no player.
+
+## Your rights
+
+- **See and export.** `/nerocoasters privacy export` shows everything NeroCoasters keeps about you, to copy: for each
+  ride you own, its world, number, name, the number of Track Nodes and the place of its first node. Neroland Core's
+  own export includes the same.
+- **Erase.** When your data is erased through Neroland Core, your rides stay standing but belong to nobody and lose
+  their names. The store's backup copy is refreshed at once, so nothing of yours is left in it.
 
 ## Crash reports (telemetry)
 

@@ -16,6 +16,9 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider;
 import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.block.ControlDeskBlock;
+import za.co.neroland.nerocoasters.block.PowerInletBlock;
+import za.co.neroland.nerocoasters.block.RideGeneratorBlock;
 import za.co.neroland.nerocoasters.block.TrackNodeBlock;
 import za.co.neroland.nerocoasters.block.TrackPieceBlock;
 
@@ -31,6 +34,17 @@ public final class ModBlocks {
     /** Has no item: Steel Track is what it is made of. */
     public static final RegistryEntry<Block> TRACK_PIECE = BLOCKS.register("track_piece",
             key -> new TrackPieceBlock(track(PropertiesCompat.block(key))));
+
+    public static final RegistryEntry<Block> CONTROL_DESK = BLOCKS.register("control_desk",
+            key -> new ControlDeskBlock(machine(PropertiesCompat.block(key))));
+
+    public static final RegistryEntry<Block> POWER_INLET = BLOCKS.register("power_inlet",
+            key -> new PowerInletBlock(machine(PropertiesCompat.block(key))
+                    .lightLevel(s -> s.getValue(PowerInletBlock.LIT) ? 6 : 0)));
+
+    public static final RegistryEntry<Block> RIDE_GENERATOR = BLOCKS.register("ride_generator",
+            key -> new RideGeneratorBlock(machine(PropertiesCompat.block(key))
+                    .lightLevel(s -> s.getValue(RideGeneratorBlock.LIT) ? 13 : 0)));
 
     private ModBlocks() {
     }

@@ -6,6 +6,33 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.0.2-alpha.1] - 2026-12-27
+
+### Added
+
+- **Track Nodes and the Track Wrench.** Place nodes and join them with the wrench: smooth steel track runs through
+  them, up to 64 blocks between two nodes and 4,000 blocks in a ride. Join the last node to the first to close the
+  circuit.
+- **Steel Track.** One for each block of track; four iron ingots make sixteen. A change to the track costs or gives
+  back only the difference.
+- **Node settings.** A stretch can be plain track, a station, a chain lift or brakes. A node can be steered by
+  heading, pitch and lean, far enough for loops, and the ride leans into its curves by itself.
+- **Steel Cars.** Use one on a station to add a car, up to eight to a train. A car seats four, and the lap bars stay
+  down until the train is back.
+- **Three ways to send a train:** with riders, by hand or non-stop.
+- **Power Inlet and Ride Generator.** A ride runs on Neroland energy from an inlet within 16 blocks of its station.
+  The generator burns furnace fuel. Without power the lift, the brakes and the station hold the train.
+- **Control Desk.** Sends the train, has an emergency stop, and sends the train on a redstone signal.
+- **Repairs.** A broken block of track closes the ride until it is mended with Steel Track.
+- `/nerocoasters gallery` and `gallery clear`: a finished show ride for operators in creative mode.
+- `/nerocoasters privacy export`: everything the mod keeps about you.
+- Recipes for every item, with recipe book unlocks, and wiki pages for the first ride.
+
+### Privacy
+
+- The ride store keeps the game UUID of each ride's owner and the ride's name until the ride is removed or the
+  player's data is erased. Who rode is never recorded.
+
 ## [0.0.1-alpha.1] - 2026-12-27
 
 ### Added

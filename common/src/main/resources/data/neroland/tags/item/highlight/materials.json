@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "nerocoasters:track_node",
+    "nerocoasters:steel_track",
+    "nerocoasters:steel_car"
+  ]
+}

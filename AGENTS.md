@@ -6,18 +6,36 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Ne
 stations and the park around them. It never duplicates a sibling: item transport by rail is NeroLogistics' Freight Trains,
 and energy, the Field Repair Kit, batteries and the HUD notification stack are Core's.
 
-**Status: 0.0.1-alpha.1** (`mod_version`; Core pin 1.38.1): the empty frame. It registers the creative tab, the settings
-file and opt-out telemetry (placeholder DSN, so nothing is sent), and declares no payloads, blocks or items.
+**Status: 0.0.2-alpha.1** (`mod_version`; Core pin 1.38.1): the first ride. Track Nodes joined with the Track Wrench
+carry smooth steel track (one Steel Track a block); a node's settings make a stretch a station, chain lift or brakes and
+steer it by heading, pitch and lean. Steel Cars form a train that players ride. A ride runs on Neroland energy from a
+Power Inlet (the Ride Generator burns furnace fuel) and is run from a Control Desk. A broken block of track closes the
+ride until it is mended. `/nerocoasters gallery` builds a show ride; `/nerocoasters privacy export` shows a player's own
+rows. Telemetry still has the placeholder DSN, so nothing is sent.
+
+The rules of the ride code:
+
+- **The server decides.** Track, trains, power, materials and ownership live on the server (`server/`, `ride/`). A
+  client is sent a ride's nodes and now and then where its train is (`network/RidePayloads`), and repeats the same sums
+  in between; it never decides anything.
+- **`track/` and `physics/` are pure Java.** No Minecraft class, so the server, the client and the unit tests work out
+  the same shape and the same motion. Keep them that way.
+- **The ride store names only a ride's owner** (`ride/RideStore`, through Core's `SavedDataRecovery`): a UUID and the
+  ride's name, erased and exported by `data/CoasterData`. Never who rode, and no player in a packet or a log line.
+- **Assets and data are generated.** Edit `tools/content.py`, then run `tools/gen_textures.py` and
+  `tools/gen_resources.py` (both have `--check`); never edit their output by hand. `resources/AssetsTest` lists every
+  block and item id and fails on a missing file.
 
 ## Repository layout
 
 | Path | What lives there |
 |------|------------------|
 | `common/src/main/java/za/co/neroland/nerocoasters/` | Loader-agnostic code (vanilla + Core APIs only, no loader imports) |
-| `common/src/main/resources/` | Shared assets, lang, mixin config, `pack.mcmeta`, mod-list logo |
+| `common/src/main/resources/` | Shared assets, lang, mixin config, `pack.mcmeta`, mod-list logo. Blockstates, models, item definitions, textures, loot tables, recipes, unlocks and tags are generated |
+| `common/src/main/resources-26.3/` | The loot tables in the format of Minecraft 26.3 and newer (the base copy is the older format) |
 | `common/src/test/java/` | Plain-JVM JUnit 5 tests, run in every NeoForge cell |
 | `fabric/`, `forge/`, `neoforge/` | One branch per loader: entry points, platform and network implementations, manifest templates |
-| `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (the logo and its animation; `--gif`), the Gradle MCP server |
+| `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (the logo and its animation; `--gif`), `content.py` (every id, element model, recipe and tag, as data), `gen_textures.py` (paints the 16x16 textures; Pillow, `--check`), `gen_resources.py` (writes the JSON; stdlib, `--check`), `preview_models.py` (draws the models into `wiki/images/`; Pillow and numpy), the Gradle MCP server |
 | `art/` | Logo outputs and the website / CurseForge descriptions |
 | `wiki/` | Player-facing wiki pages, published to the public GitHub wiki |
 
@@ -27,11 +45,23 @@ Common packages so far:
 |---------|------------------|
 | (root) | `NeroCoastersCommon`: `MOD_ID`, `LOGGER`, the numbered `init()` and the server lifecycle hooks |
 | `platform` | `PlatformInfo` (loader facts), `NetworkPlatform` (per-loader payload send) and `Services` (resolved once during init) |
-| `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them; none yet), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
+| `network` | `CoasterNetwork` (channel `nerocoasters:main`, payloads declared once, loaders register them), `RidePayloads` (clientbound: a ride's track, where its train is, forget a ride; no player in any of them), `ClientSink` (where clientbound payloads land; common code never touches client classes) |
 | `config` | `NeroCoastersConfig` (Core `ConfigSchema`, file `config/nerocoasters.properties`; only `telemetryEnabled` so far) |
 | `telemetry` | `NeroCoastersTelemetry` (opt-out Sentry, placeholder DSN), `SentryLogAppender`, `ForeignMixinFailure` |
-| `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened) |
-| `registry` | `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`, through Core's `RegistrationProvider`) |
+| `menu` | `MenuOpener` (the only way any NeroCoasters GUI is opened), `NodeMenu` (a Track Node's settings: section, steering, reverse; every button checked against the owner, reach and 12 actions a second) |
+| `registry` | `ModBlocks`, `ModItems`, `ModEntities`, `ModMenus`, `ModCreativeTab` (id `nerocoasters`, title `itemGroup.nerocoasters`), all through Core's `RegistrationProvider` |
+| `track` | Pure Java: `TrackNode`, `Section` (track, station, lift, brakes), `TrackShape` and `TrackPath` (the smooth curve through the nodes, sampled), `TrackChain` (reversing and splitting a row of nodes), `TrackCells` and `Cell` (the blocks a track passes through), `Vec` |
+| `physics` | Pure Java: `RideForces` (gravity, rolling resistance, drag, the train's length), `TrainMotion` (one step of the train), `TestRun` (a lap that tells whether the train gets round and how the track should lean), `Force` |
+| `ride` | `Ride` (owner, name, nodes, sections, cars, dispatch, broken blocks), `RideStore` (the one `SavedData`), `RideTrack` (a ride's worked-out track; at most 8 cars), `TrainState`, `RideStatus`, `Dispatch`, `CarPlaces` (four seats a car) |
+| `server` | `TrackWork` (the wrench, materials, repairs, cars, who may edit), `RideRun` (one ride's running side: boarding, sending, power use, emergency stop, sync), `RidePower` (the inlet and desk that serve a station within 16 blocks), `RideServer` (the tick and the server's start and stop) |
+| `block` | `TrackNodeBlock` (`linked`, `waterlogged`), `TrackPieceBlock` (invisible: the ride draws the track), and the facing machines `power_inlet` (`lit`), `ride_generator` (`lit`) and `control_desk` (`powered`) |
+| `item` | `RideTool` (Track Wrench, Steel Track, Steel Car), `RideBlockItem`, `Tooltips` |
+| `entity` | `CarEntity` (a car riders sit in; placed along the track by the ride, never moved by itself) |
+| `data` | `CoasterData` (Core `PlayerDataErasure` eraser and `PlayerDataExport` section over the ride store, `backupNow` after erasing) |
+| `command` | `CoasterCommands` (`/nerocoasters privacy export` for everyone), `GalleryCommands` and the pure `GalleryLayout` (`gallery`, `gallery clear`: operators in creative) |
+| `compat` | Small stand-ins for vanilla helpers that older Minecraft lines lack |
+| `client` | Client only: `CoasterClient` (screens, the car renderer, the client tick that carries each train on between syncs) |
+| `mixin` | `PlayerMixin` (the lap bar: no sneaking out of a moving train), `PlayerListMixin` (a rider who leaves the server gets off at the station first) |
 
 ## Build
 
@@ -66,8 +96,9 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
 
 ## Ground rules
 
-- **POPIA/GDPR.** The mod stores no player data today. A ride may later record its owner and operators, never who rode it.
-  Any player-keyed store needs an owner decision and lands with its erasure, export, retention and `PRIVACY.md` entry in
+- **POPIA/GDPR.** The one player-keyed store is the ride store: a ride's owner (UUID) and its name, until the ride is
+  removed or the owner's data is erased; exported by `/nerocoasters privacy export` and Core's export. Never who rode it.
+  Any further player-keyed store needs an owner decision and lands with its erasure, export, retention and `PRIVACY.md` entry in
   the same change. Logs, telemetry, alerts and pushes carry no personal data: no UUIDs, names, coordinates or free text.
 - **Neroland Core is the only hard dependency.** No sibling mod in any manifest and no reflection into a sibling.
   Siblings are reached through Core's APIs and buses, optional tags (`"required": false`) and their public APIs behind
@@ -97,8 +128,8 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
 - **On-screen notices go through Core's shared HUD notification stack** (`NeroNotifications`).
 - **Block-entity renderers cull by distance and frustum** and never return a blanket `true` from `shouldRender`.
 - **Item highlight tags** (`neroland:highlight/*`) on every item.
-- **Gallery.** When the first block or item arrives, add an operator-only `/nerocoasters gallery` (and `clear`) that
-  shows it, and update the gallery in the same change as every later block, item or ride feature.
+- **Gallery.** The operator-only `/nerocoasters gallery` (and `clear`) builds a show ride; update it in the
+  same change as every later block, item or ride feature.
 - **Config through Core's `ConfigSchema`** (`config/nerocoasters.properties`).
 - **Opt-out Sentry telemetry** with no personal data. The DSN is a compile-time constant in
   `NeroCoastersTelemetry`; it is still the placeholder, so the build sends nothing. Keep the placeholder guard so a fork

@@ -48,6 +48,7 @@ final class ForeignMixinFailure {
      */
     static final Set<String> OWN_TARGETS = Set.of(
             "net.minecraft.client.Camera",
+            "net.minecraft.client.renderer.GameRenderer",
             "net.minecraft.client.renderer.LevelRenderer",
             "net.minecraft.client.renderer.entity.LivingEntityRenderer",
             "net.minecraft.client.renderer.entity.state.LivingEntityRenderState",

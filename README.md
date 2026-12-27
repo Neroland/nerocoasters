@@ -5,12 +5,21 @@
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Neroland Core**. Draw smooth, free-form
 track in the world, let a cart build it from your materials, power it, and ride it.
 
-**Status: 0.0.1-alpha.1.** This first version is the empty frame of the mod: it loads on every supported version, has
-its creative tab, settings and logo, and adds no blocks or items yet.
+**Status: 0.0.2-alpha.1.** The first ride works from start to finish:
+
+- **Track Nodes and the Track Wrench:** place nodes, join them with the wrench, and smooth steel track runs through
+  them. Each block of track costs one Steel Track; four iron ingots make sixteen.
+- **Node settings:** make a stretch a station, a chain lift or brakes, and steer the track by heading, pitch and lean,
+  far enough for loops. The ride leans into its curves by itself.
+- **A train to ride:** Steel Cars with four seats and lap bars, up to eight to a train, sent with riders, by hand or
+  non-stop.
+- **Power:** the Power Inlet feeds a ride with Neroland energy and the Ride Generator makes it from furnace fuel.
+- **The Control Desk:** send the train, stop it in an emergency, or let a redstone signal send it.
+- **Repairs:** a broken block of track closes the ride until it is mended with Steel Track.
+- `/nerocoasters gallery` builds a finished show ride for operators in creative mode.
 
 ## Planned for 1.0.0
 
-- **Smooth track:** place Track Nodes and the ride flows between them, with hills, loops, corkscrews and automatic banking.
 - **The Ride Designer:** plan a ride as a ghost, load the materials, and watch the **Builder Cart** build it one block at
   a time. Fireworks go up when it is finished.
 - **Eight coaster families,** from a wooden classic to a magnetic launch coaster, each with its own track and cars.
@@ -28,7 +37,8 @@ its creative tab, settings and logo, and adds no blocks or items yet.
 
 ## Privacy
 
-NeroCoasters stores no player data. See [PRIVACY.md](PRIVACY.md).
+NeroCoasters keeps the owner of each ride and nothing else about players. It never records who rode. See
+[PRIVACY.md](PRIVACY.md).
 
 ## Links
 

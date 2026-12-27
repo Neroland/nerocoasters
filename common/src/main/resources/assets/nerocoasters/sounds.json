@@ -1,0 +1,44 @@
+{
+  "train_roll": {
+    "subtitle": "subtitles.nerocoasters.train_roll",
+    "sounds": [
+      {
+        "name": "minecraft:entity.minecart.riding",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  },
+  "lift_chain": {
+    "subtitle": "subtitles.nerocoasters.lift_chain",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_chain",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "brake_hiss": {
+    "subtitle": "subtitles.nerocoasters.brake_hiss",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "ride_wind": {
+    "subtitle": "subtitles.nerocoasters.ride_wind",
+    "sounds": [
+      {
+        "name": "minecraft:item.elytra.flying",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  }
+}

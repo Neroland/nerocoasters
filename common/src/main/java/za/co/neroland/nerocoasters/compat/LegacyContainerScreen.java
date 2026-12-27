@@ -28,5 +28,22 @@ public abstract class LegacyContainerScreen<T extends AbstractContainerMenu>
     // The screens' panel pass; their call to the super version draws nothing here.
     public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
     }
+*///?}
+
+// Older container screens leave the item tooltip, and before 1.20.2 the dimmed world too, to each screen.
+//? if >=1.20.2 <26.1 {
+/*    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+}
+*///?} else if <1.20.2 {
+/*    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
 }
 *///?}

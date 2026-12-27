@@ -22,6 +22,9 @@ public final class ModItems {
     public static final RegistryEntry<Item> TRACK_NODE = block("track_node", ModBlocks.TRACK_NODE);
     public static final RegistryEntry<Item> STEEL_TRACK = tool("steel_track", RideTool.Job.MEND, 64);
     public static final RegistryEntry<Item> STEEL_CAR = tool("steel_car", RideTool.Job.ADD_CAR, 16);
+    public static final RegistryEntry<Item> CONTROL_DESK = block("control_desk", ModBlocks.CONTROL_DESK);
+    public static final RegistryEntry<Item> POWER_INLET = block("power_inlet", ModBlocks.POWER_INLET);
+    public static final RegistryEntry<Item> RIDE_GENERATOR = block("ride_generator", ModBlocks.RIDE_GENERATOR);
 
     private ModItems() {
     }

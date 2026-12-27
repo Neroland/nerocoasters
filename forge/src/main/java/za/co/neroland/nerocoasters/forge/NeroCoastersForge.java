@@ -27,6 +27,7 @@ public final class NeroCoastersForge {
         NeroCoastersCommon.init();
         // Forge seals the channel at build(), so the payloads are registered straight after common init.
         ForgeCoasterNetwork.register();
+        ForgeCoasterCapabilities.register();
         // Common init created NeroCoasters' deferred registers through Core's registration seam; this attaches
         // them to our mod bus group.
         //? if >=1.21.6 {

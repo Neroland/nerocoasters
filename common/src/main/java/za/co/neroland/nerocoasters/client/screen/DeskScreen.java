@@ -1,0 +1,206 @@
+package za.co.neroland.nerocoasters.client.screen;
+
+import java.util.Locale;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
+import za.co.neroland.nerocoasters.ride.Dispatch;
+import za.co.neroland.nerocoasters.ride.RideStatus;
+import za.co.neroland.nerocoasters.ride.RideTrack;
+import za.co.neroland.nerocoasters.server.RidePower;
+
+/** A Control Desk: what the ride is doing and what it needs, its train, its power, and the buttons that run it. */
+public class DeskScreen extends PanelScreen<DeskMenu> {
+
+    private static final int WIDTH = 256;
+    private static final int HEIGHT = 208;
+    private static final int INNER = WIDTH - 2 * PAD;
+    private static final int GAP = 4;
+    private static final int STATUS_Y = 21;
+    private static final int STATUS_H = 40;
+    private static final int TRAIN_Y = 73;
+    private static final int TRAIN_H = 18;
+    private static final int TRAIN_W = 160;
+    private static final int CAR_W = 17;
+    private static final int POWER_Y = 104;
+    private static final int POWER_H = 10;
+    private static final int FACTS_Y = 120;
+    private static final int FACTS_H = 28;
+    private static final int BUTTONS_Y = 156;
+    private static final int LOWER_Y = 182;
+    private static final String[] FACTS = {"length", "seconds", "top_speed", "hardest"};
+
+    private Flat.Push send;
+    private Flat.Push stop;
+    private Flat.Push open;
+    private Flat.Push dispatch;
+    private Flat.Push takeCar;
+    private Flat.Reading power;
+
+    public DeskScreen(DeskMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, WIDTH, HEIGHT);
+    }
+
+    @Override
+    protected void build() {
+        int half = (INNER - GAP) / 2;
+        send = push(PAD, BUTTONS_Y, half, 22, Flat.Kind.MAIN, Component.translatable("nerocoasters.desk.send"),
+                Component.translatable("nerocoasters.desk.send.hover"), DeskMenu.BUTTON_SEND);
+        stop = push(PAD + half + GAP, BUTTONS_Y, half, 22, Flat.Kind.STOP, Component.empty(),
+                Component.translatable("nerocoasters.desk.stop.hover"), DeskMenu.BUTTON_STOP);
+        int third = (INNER - 2 * GAP) / 3;
+        open = push(PAD, LOWER_Y, third, 18, Flat.Kind.SWITCH, Component.translatable("nerocoasters.desk.open"),
+                Component.translatable("nerocoasters.desk.open.hover"), DeskMenu.BUTTON_OPEN);
+        dispatch = push(PAD + third + GAP, LOWER_Y, third, 18, Flat.Kind.PLAIN, Component.empty(),
+                Component.translatable("nerocoasters.desk.dispatch.hover"), DeskMenu.BUTTON_DISPATCH);
+        takeCar = push(PAD + 2 * (third + GAP), LOWER_Y, third, 18, Flat.Kind.PLAIN,
+                Component.translatable("nerocoasters.desk.take_car"),
+                Component.translatable("nerocoasters.desk.take_car.hover"), DeskMenu.BUTTON_TAKE_CAR);
+        reading(PAD, TRAIN_Y, TRAIN_W, TRAIN_H).say(Component.translatable("nerocoasters.desk.train.hover"));
+        reading(PAD + TRAIN_W + GAP, TRAIN_Y, INNER - TRAIN_W - GAP, TRAIN_H)
+                .say(Component.translatable("nerocoasters.desk.speed.hover"));
+        power = reading(PAD, POWER_Y, INNER, POWER_H);
+        for (int i = 0; i < FACTS.length; i++) {
+            reading(factX(i), FACTS_Y, factW(), FACTS_H)
+                    .say(Component.translatable("nerocoasters.desk." + FACTS[i] + ".hover"));
+        }
+    }
+
+    private static int factW() {
+        return (INNER - 3 * GAP) / 4;
+    }
+
+    private static int factX(int i) {
+        return PAD + i * (factW() + GAP);
+    }
+
+    private RideStatus status() {
+        return RideStatus.byNumber(menu.value(DeskMenu.STATUS));
+    }
+
+    @Override
+    protected void refresh() {
+        boolean halted = menu.is(DeskMenu.HALTED);
+        send.show(menu.active(DeskMenu.BUTTON_SEND), false);
+        stop.show(menu.active(DeskMenu.BUTTON_STOP), halted);
+        stop.setMessage(Component.translatable(halted ? "nerocoasters.desk.resume" : "nerocoasters.desk.stop"));
+        open.show(menu.active(DeskMenu.BUTTON_OPEN), menu.is(DeskMenu.OPEN));
+        dispatch.show(menu.active(DeskMenu.BUTTON_DISPATCH), false);
+        dispatch.setMessage(Component.translatable("nerocoasters.dispatch."
+                + Dispatch.byNumber(menu.value(DeskMenu.DISPATCH)).id()));
+        takeCar.show(menu.active(DeskMenu.BUTTON_TAKE_CAR), false);
+        power.say(menu.is(DeskMenu.FREE_POWER) ? Component.translatable("nerocoasters.desk.power.free")
+                : Component.translatable("nerocoasters.desk.power.hover", menu.value(DeskMenu.INLETS), RidePower.REACH));
+    }
+
+    private int capacity() {
+        return menu.value(DeskMenu.INLETS) * PowerInletBlockEntity.CAPACITY;
+    }
+
+    private int color() {
+        if (!menu.is(DeskMenu.RIDE)) {
+            return Flat.WARN;
+        }
+        return switch (status()) {
+            case BOARDING, RUNNING -> Flat.GOOD;
+            case BROKEN, STOPPED, STALLED -> Flat.DANGER;
+            default -> Flat.WARN;
+        };
+    }
+
+    @Override
+    protected void plates(GuiGraphicsExtractor graphics, int x, int y) {
+        Flat.well(graphics, x + PAD, y + STATUS_Y, INNER, STATUS_H);
+        graphics.fill(x + PAD, y + STATUS_Y, x + PAD + 4, y + STATUS_Y + STATUS_H, color());
+        Flat.well(graphics, x + PAD, y + TRAIN_Y, TRAIN_W, TRAIN_H);
+        train(graphics, x + PAD + 5, y + TRAIN_Y + 5);
+        Flat.well(graphics, x + PAD + TRAIN_W + GAP, y + TRAIN_Y, INNER - TRAIN_W - GAP, TRAIN_H);
+        int capacity = capacity();
+        int share = menu.is(DeskMenu.FREE_POWER) ? 1000 : capacity == 0 ? 0 : (int) (1000L * menu.energy() / capacity);
+        Flat.bar(graphics, x + PAD, y + POWER_Y, INNER, POWER_H, share, share < 100 ? Flat.DANGER : Flat.LIME);
+        for (int i = 0; i < FACTS.length; i++) {
+            Flat.well(graphics, x + factX(i), y + FACTS_Y, factW(), FACTS_H);
+        }
+    }
+
+    /** A block for each car, front car right, and an outline for each more the station has room for. */
+    private void train(GuiGraphicsExtractor graphics, int x, int y) {
+        int cars = menu.value(DeskMenu.CARS);
+        int places = Math.min(RideTrack.MOST_CARS, Math.max(cars, menu.value(DeskMenu.LONGEST)));
+        for (int i = 0; i < places; i++) {
+            int left = x + (places - 1 - i) * (CAR_W + 2);
+            if (i >= cars) {
+                Flat.frame(graphics, left, y, CAR_W, 7, Flat.WELL, Flat.EDGE);
+                continue;
+            }
+            graphics.fill(left, y, left + CAR_W, y + 7, i == 0 ? Flat.LIME : Flat.SUBTLE);
+            graphics.fill(left + 3, y + 7, left + 6, y + 9, Flat.DIM);
+            graphics.fill(left + CAR_W - 6, y + 7, left + CAR_W - 3, y + 9, Flat.DIM);
+            if (i > 0) {
+                graphics.fill(left + CAR_W, y + 4, left + CAR_W + 2, y + 6, Flat.DIM);
+            }
+        }
+    }
+
+    @Override
+    protected void paint(GuiGraphicsExtractor graphics) {
+        boolean ride = menu.is(DeskMenu.RIDE);
+        if (ride && !menu.is(DeskMenu.EDITABLE)) {
+            Flat.text(graphics, font, Component.translatable("nerocoasters.screen.read_only").getString(), WIDTH / 2 - 20, 9,
+                    WIDTH / 2 + 20 - PAD, Flat.SUBTLE, TextFit.SMALLEST, Flat.Align.RIGHT);
+        }
+        String key = ride ? "nerocoasters.status." + status().id() : "nerocoasters.desk.no_ride";
+        Flat.text(graphics, font, Component.translatable(key, RidePower.REACH).getString(), PAD + 9, STATUS_Y + 5, INNER - 14,
+                color(), 1.4F, Flat.Align.LEFT);
+        int y = STATUS_Y + 20;
+        for (String line : TextFit.lines(Component.translatable(key + ".hint").getString(),
+                (int) ((INNER - 14) / TextFit.SMALLEST), 2, font::width)) {
+            Flat.text(graphics, font, line, PAD + 9, y, INNER - 14, Flat.TEXT, TextFit.SMALLEST, Flat.Align.LEFT);
+            y += 8;
+        }
+        Flat.caption(graphics, font, Component.translatable("nerocoasters.desk.train", menu.value(DeskMenu.CARS),
+                menu.value(DeskMenu.LONGEST), menu.value(DeskMenu.RIDERS)), PAD, TRAIN_Y - 8, TRAIN_W, Flat.Align.LEFT);
+        int speedX = PAD + TRAIN_W + GAP;
+        int speedW = WIDTH - PAD - speedX;
+        Flat.caption(graphics, font, Component.translatable("nerocoasters.desk.speed"), speedX, TRAIN_Y - 8, speedW,
+                Flat.Align.LEFT);
+        Flat.text(graphics, font, speed(menu.value(DeskMenu.SPEED)), speedX + 4, TRAIN_Y + 5, speedW - 8, Flat.TEXT,
+                Flat.Align.MIDDLE);
+        Flat.caption(graphics, font, Component.translatable("nerocoasters.desk.power"), PAD, POWER_Y - 8, 60,
+                Flat.Align.LEFT);
+        Flat.caption(graphics, font, menu.is(DeskMenu.FREE_POWER) ? Component.translatable("nerocoasters.desk.power.free")
+                : Component.translatable("nerocoasters.screen.energy", count(menu.energy()), count(capacity())),
+                PAD + 60, POWER_Y - 8, INNER - 60, Flat.Align.RIGHT);
+        facts(graphics);
+    }
+
+    private void facts(GuiGraphicsExtractor graphics) {
+        boolean tested = menu.is(DeskMenu.TESTED);
+        String none = "-";
+        int length = menu.value(DeskMenu.LENGTH);
+        String[] values = {
+            length == 0 ? none : Component.translatable("nerocoasters.desk.blocks", length).getString(),
+            tested ? Component.translatable("nerocoasters.desk.time", menu.value(DeskMenu.SECONDS)).getString() : none,
+            tested ? speed(menu.value(DeskMenu.TOP_SPEED)) : none,
+            tested ? String.format(Locale.ROOT, "%.1f G", menu.value(DeskMenu.HARDEST) / 100.0) : none
+        };
+        for (int i = 0; i < FACTS.length; i++) {
+            Flat.caption(graphics, font, Component.translatable("nerocoasters.desk." + FACTS[i]), factX(i) + 4, FACTS_Y + 4,
+                    factW() - 8, Flat.Align.LEFT);
+            Flat.text(graphics, font, values[i], factX(i) + 4, FACTS_Y + 15, factW() - 8, Flat.TEXT, Flat.Align.LEFT);
+        }
+    }
+
+    private static String speed(int tenths) {
+        return Component.translatable("nerocoasters.desk.a_second", String.format(Locale.ROOT, "%.1f", tenths / 10.0))
+                .getString();
+    }
+
+    static String count(int number) {
+        return String.format(Locale.ROOT, "%,d", number);
+    }
+}

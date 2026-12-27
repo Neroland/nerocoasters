@@ -1,0 +1,133 @@
+package za.co.neroland.nerocoasters.client.mesh;
+
+import java.util.Arrays;
+
+import za.co.neroland.nerocoasters.track.Vec;
+
+/**
+ * Quads in plain arrays, four vertices each. A vertex has a place, a texture coordinate, a normal, a colour and the
+ * number of the light sample it takes. Plain Java, so a mesh can be built on any thread and tested without a game.
+ */
+public final class Mesh {
+
+    /** Place, texture coordinate, normal. */
+    public static final int FLOATS = 8;
+    /** Colour, light sample. */
+    public static final int INTS = 2;
+
+    private float[] floats = new float[4 * FLOATS * 64];
+    private int[] ints = new int[4 * INTS * 64];
+    private int count;
+    private int slot;
+
+    public float[] floats() {
+        return floats;
+    }
+
+    public int[] ints() {
+        return ints;
+    }
+
+    /** How many vertices there are. */
+    public int count() {
+        return count;
+    }
+
+    /** The light sample every following vertex takes. */
+    public void slot(int number) {
+        slot = number;
+    }
+
+    /** Drops the spare room, once nothing more is added. */
+    public Mesh trim() {
+        floats = Arrays.copyOf(floats, count * FLOATS);
+        ints = Arrays.copyOf(ints, count * INTS);
+        return this;
+    }
+
+    void vertex(Vec at, float u, float v, Vec normal, int colour) {
+        if ((count + 1) * FLOATS > floats.length) {
+            floats = Arrays.copyOf(floats, floats.length * 2);
+            ints = Arrays.copyOf(ints, ints.length * 2);
+        }
+        int f = count * FLOATS;
+        floats[f] = (float) at.x();
+        floats[f + 1] = (float) at.y();
+        floats[f + 2] = (float) at.z();
+        floats[f + 3] = u;
+        floats[f + 4] = v;
+        floats[f + 5] = (float) normal.x();
+        floats[f + 6] = (float) normal.y();
+        floats[f + 7] = (float) normal.z();
+        ints[count * INTS] = colour;
+        ints[count * INTS + 1] = slot;
+        count++;
+    }
+
+    /**
+     * A flat quad seen from the side {@code normal} points to, whichever way round its corners are given. The texture
+     * runs from {@code a} (u0, v0) to {@code b} (u1, v0) and from {@code b} to {@code c} (u1, v1).
+     */
+    void quad(Vec a, Vec b, Vec c, Vec d, Vec normal, float u0, float v0, float u1, float v1, int colour) {
+        if (turnsTo(a, b, c, d, normal)) {
+            vertex(a, u0, v0, normal, colour);
+            vertex(b, u1, v0, normal, colour);
+            vertex(c, u1, v1, normal, colour);
+            vertex(d, u0, v1, normal, colour);
+        } else {
+            vertex(d, u0, v1, normal, colour);
+            vertex(c, u1, v1, normal, colour);
+            vertex(b, u1, v0, normal, colour);
+            vertex(a, u0, v0, normal, colour);
+        }
+    }
+
+    /** Whether these corners run anticlockwise for somebody {@code normal} points at. */
+    static boolean turnsTo(Vec a, Vec b, Vec c, Vec d, Vec normal) {
+        return c.minus(a).cross(d.minus(b)).dot(normal) >= 0;
+    }
+
+    /**
+     * A box from {@code low} to {@code high} in the frame of {@code at}: x to the right, y up and z forward along the
+     * unit vectors given.
+     */
+    void box(Vec at, Vec right, Vec up, Vec along, Vec low, Vec high, Skin skin, int colour) {
+        Vec[] c = new Vec[8];
+        for (int i = 0; i < 8; i++) {
+            c[i] = at.plus(right.times((i & 1) == 0 ? low.x() : high.x()))
+                    .plus(up.times((i & 2) == 0 ? low.y() : high.y()))
+                    .plus(along.times((i & 4) == 0 ? low.z() : high.z()));
+        }
+        double w = (high.x() - low.x()) * Skin.SCALE;
+        double h = (high.y() - low.y()) * Skin.SCALE;
+        double l = (high.z() - low.z()) * Skin.SCALE;
+        face(c[0], c[4], c[6], c[2], right.times(-1), skin, l, h, colour);
+        face(c[1], c[5], c[7], c[3], right, skin, l, h, colour);
+        face(c[0], c[1], c[5], c[4], up.times(-1), skin, w, l, colour);
+        face(c[2], c[3], c[7], c[6], up, skin, w, l, colour);
+        face(c[0], c[1], c[3], c[2], along.times(-1), skin, w, h, colour);
+        face(c[4], c[5], c[7], c[6], along, skin, w, h, colour);
+    }
+
+    void face(Vec a, Vec b, Vec c, Vec d, Vec normal, Skin skin, double across, double down, int colour) {
+        // A face longer than its part of the texture shows it squeezed rather than running into the next one.
+        quad(a, b, c, d, normal, skin.u(0), skin.v(0), skin.u(across), skin.v(down), colour);
+    }
+
+    /** A straight bar of square section between two points, without its ends. */
+    void bar(Vec from, Vec to, Vec up, double half, Skin skin, int colour) {
+        Vec along = to.minus(from).unit();
+        Vec u = up.without(along).unit();
+        Vec r = along.cross(u);
+        double l = to.minus(from).length() * Skin.SCALE;
+        double w = half * 2 * Skin.SCALE;
+        Vec[] corner = {r.times(half).plus(u.times(half)), u.times(half).minus(r.times(half)),
+                r.times(-half).minus(u.times(half)), r.times(half).minus(u.times(half))};
+        Vec[] out = {u, r.times(-1), u.times(-1), r};
+        for (int i = 0; i < 4; i++) {
+            Vec a = corner[i];
+            Vec b = corner[(i + 1) % 4];
+            face(from.plus(a), from.plus(b), to.plus(b), to.plus(a), out[i], skin, w, l, colour);
+        }
+    }
+}

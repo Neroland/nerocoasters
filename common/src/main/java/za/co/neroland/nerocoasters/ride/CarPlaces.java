@@ -17,6 +17,11 @@ public final class CarPlaces {
     private CarPlaces() {
     }
 
+    /** How far in front of a car's middle the hips of a row are; row 0 is the front one. */
+    public static double along(int row) {
+        return ALONG[row];
+    }
+
     /** The hips of whoever sits in {@code seat} (0 and 1 in front) of a car at {@code s}. */
     public static Vec hip(TrackPath track, double s, int seat) {
         Vec along = track.direction(s);

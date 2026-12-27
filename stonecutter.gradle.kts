@@ -31,6 +31,8 @@ neroland {
     // use when the look misses).
     // 26.4 renamed BlockSetType.OAK to DEFAULT_WOOD.
     rename("26.4", """\bBlockSetType\.DEFAULT_WOOD\b""", "BlockSetType.OAK")
+    // 26.4 gave every slot a section.
+    rename("26.4", """,\s*Slot\.Section\.\w+\)""", ")")
     // 26.3 renamed the piston push reactions (NORMAL/DESTROY/BLOCK/IGNORE/PUSH_ONLY ->
     // PUSH_PULL/POPPED/IMMOVEABLE/IGNORE_ENTITY/PUSH).
     rename("26.3", """\bPushReaction\.POPPED\b""", "PushReaction.DESTROY")
@@ -163,6 +165,8 @@ neroland {
     rename("1.20.5", """import net\.minecraft\.network\.chat\.ComponentSerialization;\r?\n""", "")
     rename("1.20.5", """(Type<(\w+)> TYPE\s*=\s*payloadType\([^;\r\n]+)\);""", "\$1, \$2.class);")
     rename("1.20.5", """\.getOrThrow\(\)""", ".getOrThrow(false, error -> { })")
+    // 1.20.2 and older: Containers had no dropContentsOnDestroy (compat.LegacyContainers stands in).
+    rename("1.20.3", """\bContainers\.dropContentsOnDestroy\(""", "za.co.neroland.nerocoasters.compat.LegacyContainers.dropContentsOnDestroy(")
     rename("1.20.3", """super\(BlockSetType\.(\w+), (\w+)\)""", "super(\$2, BlockSetType.\$1)")
 
     // --- NeroCoasters' own. ---
@@ -173,4 +177,11 @@ neroland {
     rename("1.21.11", """\bIdentifierArgument\b""", "ResourceLocationArgument")
     rename("1.21.11", """\bRenderTypes\.(entity\w*|textSeeThrough)\(""", "RenderType.\$1(")
     rename("1.21.6", """\bplayer\.level\(\)\.players\(\)""", "player.serverLevel().players()")
+    rename("26.1", """(InteractionResult interact\(Player \w+, InteractionHand \w+), Vec3 \w+\)""", "\$1)")
+    rename("1.21.11", """\bnet\.minecraft\.util\.Util\b""", "net.minecraft.Util")
+    rename("1.21.9", """\.nameAndId\(\)""", ".getGameProfile()")
+    rename("1.21.9", """\.noCollision\(\)\.""", ".noCollission().")
+    rename("1.21.2", """\bticks\.scheduleTick\(""", "level.scheduleTick(")
+    rename("1.20.5", """\bbuilder\.define\(""", "entityData.define(")
+    rename("1.20.5", """\.hasInfiniteMaterials\(\)""", ".getAbilities().instabuild")
 }

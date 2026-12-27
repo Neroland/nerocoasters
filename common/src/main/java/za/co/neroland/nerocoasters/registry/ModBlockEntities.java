@@ -1,0 +1,44 @@
+package za.co.neroland.nerocoasters.registry;
+
+import java.util.Set;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+
+import za.co.neroland.nerolandcore.registry.RegistrationProvider;
+import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
+
+import za.co.neroland.nerocoasters.NeroCoastersCommon;
+import za.co.neroland.nerocoasters.block.PowerInletBlockEntity;
+import za.co.neroland.nerocoasters.block.RideGeneratorBlockEntity;
+
+/** NeroCoasters' block entity types. */
+public final class ModBlockEntities {
+
+    public static final RegistrationProvider<BlockEntityType<?>> BLOCK_ENTITIES =
+            RegistrationProvider.get(Registries.BLOCK_ENTITY_TYPE, NeroCoastersCommon.MOD_ID);
+
+    public static final RegistryEntry<BlockEntityType<PowerInletBlockEntity>> POWER_INLET =
+            BLOCK_ENTITIES.register("power_inlet",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(PowerInletBlockEntity::new, Set.of(ModBlocks.POWER_INLET.get())));
+            //?} else {
+            /*// Before 1.21.2 a block entity type is built through its builder.
+            key -> BlockEntityType.Builder.of(PowerInletBlockEntity::new, ModBlocks.POWER_INLET.get()).build(null));
+            *///?}
+
+    public static final RegistryEntry<BlockEntityType<RideGeneratorBlockEntity>> RIDE_GENERATOR =
+            BLOCK_ENTITIES.register("ride_generator",
+            //? if >=1.21.2 {
+            key -> new BlockEntityType<>(RideGeneratorBlockEntity::new, Set.of(ModBlocks.RIDE_GENERATOR.get())));
+            //?} else {
+            /*key -> BlockEntityType.Builder.of(RideGeneratorBlockEntity::new, ModBlocks.RIDE_GENERATOR.get()).build(null));
+            *///?}
+
+    private ModBlockEntities() {
+    }
+
+    /** Forces registration (common init step 3, after the blocks). */
+    public static void init() {
+    }
+}

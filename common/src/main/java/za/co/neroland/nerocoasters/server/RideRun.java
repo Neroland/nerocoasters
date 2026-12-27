@@ -98,6 +98,16 @@ public final class RideRun {
         return RidePower.stored(inlets);
     }
 
+    /** How many loaded Power Inlets feed it. */
+    public int inlets() {
+        return inlets.size();
+    }
+
+    /** Whether the train stands ready in the station and nothing keeps it there. */
+    public boolean ready() {
+        return state == TrainState.BOARDING && status().well() && track != null;
+    }
+
     public boolean halted() {
         return halted;
     }
@@ -169,7 +179,7 @@ public final class RideRun {
 
     /** Sends the train round, if it is ready to go. */
     public boolean send() {
-        if (state != TrainState.BOARDING || !status().well() || track == null) {
+        if (!ready() || track == null) {
             return false;
         }
         stopAt = track.nextStop(train.distance);
@@ -272,6 +282,8 @@ public final class RideRun {
         }
         if (now != powered) {
             powered = now;
+            // The chain gets its time to pull again before the train counts as stuck.
+            still = 0;
             sendTrain(viewers);
         }
     }

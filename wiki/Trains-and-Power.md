@@ -1,0 +1,68 @@
+# Trains and power
+
+## The train
+
+![A Steel Car](images/first-ride-steel-car.png)
+
+- Use a **Steel Car** on a station's Track Node to put a car on the ride. The track must be a closed circuit first.
+- Every further car makes the train longer. A train can have up to 8 cars, and no more than fit in the station.
+- A car seats four. Use a car to sit down.
+- When the train leaves, the lap bars lock. Nobody can get in or out until it is back in the station.
+- A rider who leaves the server is set down at the station first.
+
+## When the train leaves
+
+A ride has three ways to send its train:
+
+| Mode | What happens |
+|------|--------------|
+| With riders | The train waits for riders. It leaves 10 seconds after the first one sits down, or 3 seconds after it is full. This is how a new ride starts out. |
+| By hand | The train waits until somebody sends it from the Control Desk. |
+| Non-stop | The train leaves again after every stop, with or without riders. |
+
+A ride that nobody is near stands still, so an empty park costs nothing.
+
+## Power
+
+A ride needs Neroland energy to run.
+
+![A Power Inlet](images/first-ride-power-inlet.png) ![A Power Inlet with power](images/first-ride-power-inlet-lit.png)
+
+The **Power Inlet** feeds the ride whose station is nearest, up to 16 blocks from the station's Track Node. Give it
+energy from any Neroland energy source or cable. Its lens lights up while it has power.
+
+![A Ride Generator](images/first-ride-ride-generator.png) ![A Ride Generator burning](images/first-ride-ride-generator-lit.png)
+
+The **Ride Generator** burns furnace fuel and gives the energy to the blocks beside it. Put it right next to the
+inlet and you need nothing else.
+
+What a ride uses:
+
+| When | Energy per tick |
+|------|-----------------|
+| The train is under way | 8 |
+| The train is on a chain lift | 60 |
+
+If the power runs out, the lift, the brakes and the station hold the train where it is and the status is "No power".
+The ride starts again once 400 energy is stored.
+
+## Status
+
+| Status | Meaning |
+|--------|---------|
+| Boarding | The train is in the station with the bars open. |
+| Running | The train is out on the track. |
+| Closed | The ride is not taking riders. |
+| The track is not a closed circuit yet | Join the last node to the first. |
+| It needs a station | No stretch is set to Station. |
+| It needs a car | No car has been added. |
+| Working out the track | The ride is testing its track. This takes a moment after a change. |
+| The train would stop half way | A test run did not make it round. Raise the lift or lower the hills. |
+| The track is broken | A block of track is missing. Repair it with Steel Track. |
+| Emergency stop | Somebody pressed the stop button on the Control Desk. |
+| No power | The ride has run out of energy. |
+| The train is stuck | The train came to rest where nothing moves it. |
+
+## Other worlds
+
+A ride uses the gravity of the world it stands in.

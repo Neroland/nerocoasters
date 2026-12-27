@@ -4,8 +4,18 @@
 
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on Neroland Core.
 
-**Current version: 0.0.1-alpha.1.** This is the empty frame of the mod: it loads and has its creative tab and settings,
-but adds no blocks or items yet. Each new feature gets its own page here.
+**Current version: 0.0.2-alpha.1.** The first ride: free-form steel track, a train you can sit in, stations, chain
+lifts and brakes, power, and a Control Desk.
+
+![A Control Desk](images/first-ride-control-desk.png)
+
+## Pages
+
+- [Your first ride](Your-First-Ride.md): step by step from crafting to riding.
+- [Track and nodes](Track-and-Nodes.md): laying track, node settings, loops, breaking and repairing.
+- [Trains and power](Trains-and-Power.md): cars, how a train leaves, the Power Inlet and the Ride Generator.
+- [Control Desk](Control-Desk.md): sending the train, the emergency stop and redstone.
+- [Commands](Commands.md): the privacy export and the gallery ride.
 
 ## Requirements
 
@@ -22,5 +32,5 @@ but adds no blocks or items yet. Each new feature gets its own page here.
 
 ## Privacy
 
-NeroCoasters stores nothing about players. See the
+NeroCoasters keeps one thing about players: who owns each ride. It never records who rode. See the
 [privacy notice](https://github.com/Neroland/nerocoasters/blob/main/PRIVACY.md).
