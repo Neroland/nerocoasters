@@ -8,22 +8,6 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [1.0.0] - 2026-12-27
 
-The first full release: everything from 0.1.0-beta.1, polished.
-
-### Changed
-
-- **Rides are quicker to draw.** The parts of the track and the trains that face away from you are skipped. A big coaster, or a park
-  full of them, takes about a third less of your computer's time for each picture, and looks the same.
-
-### Fixed
-
-- **Your ride is safe from other players.** Only the owner, and server operators, can break its nodes, track and supports, its Ride
-  Designer and the base of a flat ride. Before, anybody could dig them up.
-- The Ride Designer said the size of a Launch is a speed and the size of a Turntable an angle. Both are lengths, and it now says so.
-- The wiki and the privacy notice name every button, number and exported detail as they are in the game.
-
-## [0.1.0-beta.1] - 2026-12-27
-
 The first release of NeroCoasters, for Minecraft 1.20 to 26.4.1 on NeoForge, Forge and Fabric. It needs Neroland Core 1.39.0 or
 newer. Links with the other Nero mods are optional.
 
@@ -48,6 +32,8 @@ newer. Links with the other Nero mods are optional.
 - **Control Desk.** Sends the train, opens and closes the ride, takes a car off, has an emergency stop, and sends the
   train on a redstone signal. It shows the train's speed and what the test lap measured: length, time, top speed and
   hardest force.
+- **Your ride is safe from other players.** Only the owner, and server operators, can break its nodes, track and supports, its Ride
+  Designer and the base of a flat ride.
 - **Repairs.** A broken block of track closes the ride until it is mended with Steel Track.
 
 ### The Ride Designer and the Builder Cart
@@ -143,6 +129,8 @@ newer. Links with the other Nero mods are optional.
 
 ### Also in this release
 
+- **Quick to draw.** The parts of the track and the trains that face away from you are skipped, so a big coaster, or a park full of
+  them, stays light on your computer.
 - `/nerocoasters gallery` and `gallery clear`: a show park for operators in creative mode, with every coaster, the moving track, the
   park and the flat rides. It needs about 125 by 120 free blocks. `gallery build` sets a Builder Cart to work.
 - An exhibit in the Nero Mods Demo world (Minecraft 26.3 and newer): a steel coaster with a loop, moving track, a small park, a Sky
