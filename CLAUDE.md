@@ -6,7 +6,7 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Ne
 stations and the park around them. It never duplicates a sibling: item transport by rail is NeroLogistics' Freight Trains,
 and energy, the Field Repair Kit, batteries and the HUD notification stack are Core's.
 
-**Status: 0.6.0-beta.1** (`mod_version`; Core pin 1.39.0): the Ride Designer, the Builder Cart and eight coaster families
+**Status: 0.1.0-beta.1** (`mod_version`; Core pin 1.39.0): the Ride Designer, the Builder Cart and eight coaster families
 (Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail, Mag), each with its own track, supports, train and limits,
 and paint for all of them. A Ride Designer edits
 a ride's *plan* from twenty-seven parts or a ready-made ride, shows it as a ghost, sends a ghost train round it, rates it and

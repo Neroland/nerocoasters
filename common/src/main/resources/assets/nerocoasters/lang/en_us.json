@@ -868,7 +868,7 @@
   "nerocoasters.desk.takings.hover": "The credits guests have paid for tickets and photos so far. Only the total is kept, not who paid.",
   "nerocoasters.ticket.photo_paid": "You paid %s credits for the photo",
   "nerocoasters.ticket.photo_too_poor": "You need %s credits for this photo",
-  "nerocoasters.designer.gravity": "On this world: %s g",
+  "nerocoasters.plan.gravity": "On this world: %s g",
   "map.layer.nerocoasters.rides": "Your rides",
   "map.layer.nerocoasters.rides_nearby": "Rides nearby",
   "map.nerocoasters.ride.unnamed": "Unnamed ride",

@@ -25,6 +25,9 @@ class LangKeysTest {
 
     private static final Pattern LITERAL = Pattern.compile(
             "\"((?:screen|tooltip|block|item|itemGroup)\\.nerocoasters[a-z0-9_.]*[a-z0-9_]|nerocoasters\\.[a-z0-9_.]*[a-z0-9_])\"");
+    /** A screen's own prefix, and the short keys it adds to it with {@code say("...")}. */
+    private static final Pattern PREFIX = Pattern.compile("String [A-Za-z]+ = \"(nerocoasters\\.[a-z0-9_.]+\\.)\"");
+    private static final Pattern SAY = Pattern.compile("\\bsay\\(\"([a-z0-9_.]*[a-z0-9_])\"[,)]");
     private static final Pattern JSON_KEY = Pattern.compile("^\\s*\"([^\"]+)\"\\s*:", Pattern.MULTILINE);
 
     private static Path root() {
@@ -62,6 +65,24 @@ class LangKeysTest {
                         missing.add(m.group(1));
                     }
                 }
+            }
+        }
+        assertTrue(missing.isEmpty(), "missing lang keys: " + missing);
+    }
+
+    @Test
+    void everyShortKeyOfAScreenIsTranslated() throws IOException {
+        Path root = root();
+        Set<String> keys = langKeys(root);
+        Set<String> missing = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(root.resolve("common/src/main/java"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith("Screen.java")).toList()) {
+                String source = Files.readString(file, StandardCharsets.UTF_8);
+                Set<String> prefixes = new HashSet<>();
+                PREFIX.matcher(source).results().forEach(r -> prefixes.add(r.group(1)));
+                SAY.matcher(source).results().map(r -> r.group(1))
+                        .filter(k -> prefixes.stream().noneMatch(p -> keys.contains(p + k)))
+                        .forEach(k -> missing.add(file.getFileName() + ": " + k));
             }
         }
         assertTrue(missing.isEmpty(), "missing lang keys: " + missing);
