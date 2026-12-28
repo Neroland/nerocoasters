@@ -6,7 +6,7 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Ne
 stations and the park around them. It never duplicates a sibling: item transport by rail is NeroLogistics' Freight Trains,
 and energy, the Field Repair Kit, batteries and the HUD notification stack are Core's.
 
-**Status: 1.0.0** (`mod_version`; Core pin 1.39.0): the Ride Designer, the Builder Cart and eight coaster families
+**Status: 1.1.0** (`mod_version`; Core pin 1.39.2): the Ride Designer, the Builder Cart and eight coaster families
 (Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail, Mag), each with its own track, supports, train and limits,
 and paint for all of them. A Ride Designer edits
 a ride's *plan* from twenty-seven parts or a ready-made ride, shows it as a ghost, sends a ghost train round it, rates it and
@@ -93,6 +93,9 @@ The rules of the ride code:
 - **Assets and data are generated.** Edit `tools/content.py`, then run `tools/gen_textures.py` and
   `tools/gen_resources.py` (both have `--check`); never edit their output by hand. `resources/AssetsTest` lists every
   block and item id and fails on a missing file.
+- **Block textures are finished by `tools/neroland_style.py`** (the same file in every Nero mod; `--check`). `gen_textures.py` writes
+  them through its `save_block`. It keeps every pixel's colour and only changes shading, and skips natural blocks by name; never run a
+  hue change over a block. After a texture change, run `tools/preview_models.py` to redraw the wiki pictures.
 
 ## Other Nero mods
 
@@ -122,7 +125,7 @@ The rules of the ride code:
 | `common/src/main/resources-26.3/` | The loot tables in the format of Minecraft 26.3 and newer (the base copy is the older format) |
 | `common/src/test/java/` | Plain-JVM JUnit 5 tests, run in every NeoForge cell |
 | `fabric/`, `forge/`, `neoforge/` | One branch per loader: entry points, platform and network implementations, manifest templates |
-| `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (the logo and its animation; `--gif`), `content.py` (every id, element model, recipe and tag, as data), `gen_textures.py` (paints the 16x16 textures; Pillow, `--check`), `gen_resources.py` (writes the JSON; stdlib, `--check`), `gen_colony_blueprints.py` (the NeroColonies Fairground; stdlib, `--check`), `preview_models.py` (draws the models into `wiki/images/`; Pillow and numpy), the Gradle MCP server |
+| `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (the logo and its animation; `--gif`), `content.py` (every id, element model, recipe and tag, as data), `gen_textures.py` (paints the 16x16 textures; Pillow, `--check`), `neroland_style.py` (the shared shading of block textures; Pillow, `--check`), `gen_resources.py` (writes the JSON; stdlib, `--check`), `gen_colony_blueprints.py` (the NeroColonies Fairground; stdlib, `--check`), `preview_models.py` (draws the models into `wiki/images/`; Pillow and numpy), the Gradle MCP server |
 | `art/` | Logo outputs, the website / CurseForge descriptions, and the captured `gallery/` and `demo/` pictures |
 | `wiki/` | Player-facing wiki pages, published to the public GitHub wiki |
 

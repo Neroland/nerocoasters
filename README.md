@@ -5,7 +5,7 @@
 NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Neroland Core**. Draw smooth, free-form
 track in the world, let a cart build it from your materials, power it, and ride it.
 
-**Status: 1.0.0.** Pick it, plan it, build it, ride it, and open a park around it:
+**Status: 1.1.0.** Pick it, plan it, build it, ride it, and open a park around it:
 
 - **Eight coaster families:** Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail and Mag, each with its own track,
   supports and train. Paint the track, the supports and the cars in 16 colours.
@@ -45,7 +45,7 @@ track in the world, let a cart build it from your materials, power it, and ride 
 ## Requirements
 
 - Minecraft 1.20 to 26.4.1 on NeoForge (1.20.2 and later), Forge (all but 1.20.5) or Fabric with Fabric API.
-- **Neroland Core** 1.39.0 or later. No other mod is required.
+- **Neroland Core** 1.39.2 or later. No other mod is required.
 
 ## Privacy
 

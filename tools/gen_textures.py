@@ -10,6 +10,8 @@ Usage, from the repo root:
 
 The block textures are painted for the models in ``tools/content.py``: most faces use the game's automatic UV, so a
 texture is the view of the block from one side, one texel for each model unit, and row 0 is the top of the block.
+
+Block textures get the shared shading of ``tools/neroland_style.py`` as they are written; item textures do not.
 """
 
 import argparse
@@ -21,7 +23,12 @@ from PIL import Image
 
 TOOLS = Path(__file__).resolve().parent
 REPO = TOOLS.parent
-TEXTURES = REPO / "common" / "src" / "main" / "resources" / "assets" / "nerocoasters" / "textures"
+sys.path.insert(0, str(TOOLS))
+
+from neroland_style import finish, is_finished, save_block  # noqa: E402
+
+NAMESPACE = "nerocoasters"
+TEXTURES = REPO / "common" / "src" / "main" / "resources" / "assets" / NAMESPACE / "textures"
 
 # ---- palette: lime on dark graphite ---------------------------------------------------------------------------
 
@@ -1870,12 +1877,25 @@ def carousel_floor():
 # ---- writing --------------------------------------------------------------------------------------------------
 
 def expected():
+    """Every texture as it is painted, before the finishing step of the block textures."""
     out = {}
     for name, paint in BLOCK.items():
         out[TEXTURES / "block" / (name + ".png")] = paint()
     for name, paint in ITEM.items():
         out[TEXTURES / "item" / (name + ".png")] = paint()
     return out
+
+
+def up_to_date(path, img):
+    """True when the file on disk has the pixels it should have; a block texture must be finished and marked."""
+    if not path.exists():
+        return False
+    with Image.open(path) as there:
+        if path.parent.name == "block":
+            if not is_finished(there):
+                return False
+            img = finish(img, path.stem, NAMESPACE)
+        return there.convert("RGBA").tobytes() == img.tobytes()
 
 
 def main():
@@ -1885,14 +1905,16 @@ def main():
     files = expected()
     problems = []
     for path, img in files.items():
-        same = path.exists() and Image.open(path).convert("RGBA").tobytes() == img.tobytes()
-        if same:
+        if up_to_date(path, img):
             continue
         if args.check:
             problems.append(("STALE   " if path.exists() else "MISSING ") + path.relative_to(REPO).as_posix())
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            img.save(path, format="PNG", optimize=False, compress_level=9)
+            if path.parent.name == "block":
+                save_block(img, str(path), NAMESPACE)
+            else:
+                img.save(path, format="PNG", optimize=False, compress_level=9)
     for kind in ("block", "item"):
         folder = TEXTURES / kind
         for path in sorted(folder.glob("*.png")) if folder.is_dir() else []:
