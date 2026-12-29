@@ -6,6 +6,17 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+Requires Neroland Core 1.39.2 or newer.
+
+### Changed
+
+- **Block textures have new shading.** Blocks are a little brighter, most of all in the middle tones. Every block keeps its
+  own colours. The screen of the Control Desk is unchanged, and so are items, and the track, supports, trains and moving parts a ride draws itself.
+- For contributors: block textures are finished by `tools/neroland_style.py` (`--check`), which `tools/gen_textures.py` uses as it
+  writes them.
+
 ## [1.0.0] - 2026-12-27
 
 The first release of NeroCoasters, for Minecraft 1.20 to 26.4.1 on NeoForge, Forge and Fabric. It needs Neroland Core 1.39.0 or
