@@ -6,7 +6,7 @@ reach NeroCoasters only through Core's APIs and event buses, or through a siblin
 
 ## Version pin and floor
 
-`nerolandcore_version` in `gradle.properties` (currently **1.39.2**) is the Core version NeroCoasters compiles
+`nerolandcore_version` in `gradle.properties` (currently **1.41.0**) is the Core version NeroCoasters compiles
 against. Every manifest derives its floor from it, so the loader refuses a Core older than the one NeroCoasters
 was built against:
 
