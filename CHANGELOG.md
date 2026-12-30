@@ -6,6 +6,20 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-30
+
+Requires Neroland Core 1.41.0 or newer.
+
+### Fixed
+
+- Forge: a hopper or pipe under a Ride Generator no longer pulls out its fuel. It takes only empty buckets, as on Fabric
+  and NeoForge.
+
+### Changed
+
+- Built against Neroland Core 1.41.0, Nerospace 2.25.0, and newer Forge versions for Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2,
+  26.3 and 26.4.1 and NeoForge for 1.21.1.
+
 ## [1.1.0] - 2026-12-28
 
 Requires Neroland Core 1.39.2 or newer.

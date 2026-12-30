@@ -19,6 +19,7 @@ import za.co.neroland.nerocoasters.block.RideSignBlockEntity;
 import za.co.neroland.nerocoasters.block.RideSpeakerBlockEntity;
 import za.co.neroland.nerocoasters.block.TrackEyeBlockEntity;
 import za.co.neroland.nerocoasters.flat.FlatKind;
+import za.co.neroland.nerocoasters.platform.Services;
 
 /** NeroCoasters' block entity types. */
 public final class ModBlockEntities {
@@ -38,9 +39,9 @@ public final class ModBlockEntities {
     public static final RegistryEntry<BlockEntityType<RideGeneratorBlockEntity>> RIDE_GENERATOR =
             BLOCK_ENTITIES.register("ride_generator",
             //? if >=1.21.2 {
-            key -> new BlockEntityType<>(RideGeneratorBlockEntity::new, Set.of(ModBlocks.RIDE_GENERATOR.get())));
+            key -> new BlockEntityType<>(Services.PLATFORM::rideGenerator, Set.of(ModBlocks.RIDE_GENERATOR.get())));
             //?} else {
-            /*key -> BlockEntityType.Builder.of(RideGeneratorBlockEntity::new, ModBlocks.RIDE_GENERATOR.get()).build(null));
+            /*key -> BlockEntityType.Builder.of(Services.PLATFORM::rideGenerator, ModBlocks.RIDE_GENERATOR.get()).build(null));
             *///?}
 
     public static final RegistryEntry<BlockEntityType<RideDesignerBlockEntity>> RIDE_DESIGNER =

@@ -23,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerocoasters.menu.MenuOpener;
+import za.co.neroland.nerocoasters.platform.Services;
 
 /** The Ride Generator: burns furnace fuel and gives the energy to the blocks beside it. Lit while it burns. */
 public class RideGeneratorBlock extends MachineBlock implements EntityBlock {
@@ -41,7 +42,7 @@ public class RideGeneratorBlock extends MachineBlock implements EntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new RideGeneratorBlockEntity(pos, state);
+        return Services.PLATFORM.rideGenerator(pos, state);
     }
 
     @Override
