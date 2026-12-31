@@ -6,6 +6,10 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
+
 ## [1.1.1] - 2026-12-30
 
 Requires Neroland Core 1.41.0 or newer.
