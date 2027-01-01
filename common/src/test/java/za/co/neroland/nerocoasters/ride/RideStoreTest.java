@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.mojang.serialization.JsonOps;
@@ -50,8 +51,25 @@ class RideStoreTest {
         assertEquals(Dispatch.TIMER, loaded.dispatch());
         assertEquals(1, again.operatedBy(operator).size());
         assertEquals(1, again.erase(operator));
-        assertEquals(new Park(List.of(), 5, 90, true, 1, 3, 7, 42), loaded.park());
+        assertEquals(new Park(List.of(), 5, 90, true, 1, 3, 7, 42, Optional.empty()), loaded.park());
         assertEquals(0, again.erase(operator));
+    }
+
+    @Test
+    void theCompanyThatIsPaidIsSavedAndGoesWithTheOwner() {
+        RideStore store = new RideStore();
+        UUID owner = new UUID(1, 4);
+        UUID company = new UUID(7, 8);
+        Ride ride = store.add(owner, TestTracks.familyRide(), true, false);
+        assertEquals(Optional.empty(), ride.park().company());
+        store.setPark(ride, Park.NEW.withCompany(company).withPrice(5).withPaid(5));
+        RideStore again = RideStore.CODEC.parse(JsonOps.INSTANCE,
+                RideStore.CODEC.encodeStart(JsonOps.INSTANCE, store).result().orElseThrow()).result().orElseThrow();
+        Ride loaded = again.ride(ride.id());
+        assertEquals(Optional.of(company), loaded.park().company());
+        again.erase(owner);
+        assertEquals(Optional.empty(), loaded.park().company());
+        assertEquals(Optional.empty(), ride.park().withCompany(null).company());
     }
 
     @Test

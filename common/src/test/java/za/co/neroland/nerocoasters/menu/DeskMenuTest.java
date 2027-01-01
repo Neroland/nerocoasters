@@ -100,6 +100,7 @@ class DeskMenuTest {
 
     @Test
     void everyStepHasItsButton() {
+        assertFalse(DeskMenu.runs(DeskMenu.BUTTON_PAYEE));
         for (int step : DeskMenu.PRICE_STEPS) {
             int button = DeskMenu.price(step);
             assertTrue(DeskMenu.runs(button));

@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import za.co.neroland.nerolandcore.economy.Businesses;
 import za.co.neroland.nerolandcore.economy.CoreCurrencies;
 import za.co.neroland.nerolandcore.economy.CurrencyApi;
 
@@ -120,9 +121,10 @@ public final class Tickets {
         return true;
     }
 
+    /** To the owner, or to the company of theirs they chose; the guest is not told which. */
     private static boolean transfer(ServerPlayer player, RideStore store, Ride ride, int amount, String reason) {
-        if (!CurrencyApi.transfer(player.getUUID(), ride.owner(), CoreCurrencies.CREDITS, amount,
-                NeroCoastersCommon.MOD_ID, reason)) {
+        if (!CurrencyApi.transfer(player.getUUID(), Businesses.payee(ride.owner(), ride.park().company().orElse(null)),
+                CoreCurrencies.CREDITS, amount, NeroCoastersCommon.MOD_ID, reason)) {
             return false;
         }
         store.setPark(ride, ride.park().withPaid(amount));

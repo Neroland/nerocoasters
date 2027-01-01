@@ -49,6 +49,7 @@ starts and set up the Park tab, just like a coaster. Its size is changed at its 
 | Time between trains | How long a ride set to "On a timer" waits before it sends the next train, from 15 to 600 seconds. It starts at 60. |
 | Mobs may ride | Lets villagers walk to the train by themselves and small animals hop in. See [Park](Park.md#guests-who-are-not-players). |
 | Operators | The people who help run the ride. |
+| Paid to | Whether you or one of your companies gets the credits. Only the owner of a ride who has a company sees it. |
 
 Hold Shift or Ctrl for bigger steps. The page also shows three totals: how often a train has left with riders, how many guests they were, and the
 credits they paid for tickets and photos. Nobody's name is with them.
@@ -66,8 +67,21 @@ name to take them off again. Only the owner and server operators see the names.
 | Ride for free | Yes | Yes | No |
 | Rename the ride, pick the music, paint it, add or take off cars and trains, change the track, use the Ride Designer or take the ride down | Yes | No | No |
 | Choose the operators | Yes | No | No |
+| Choose who is paid | Yes | No | No |
 
-Server operators can do everything the owner can.
+Server operators can do everything the owner can, except choose who is paid.
+
+### Letting a company run your ride
+
+![The Park tab of a ride whose guests pay a company](images/park-desk-company.jpg)
+
+With a mod that has player companies, such as NeroEconomy, guests can pay your company instead of you. Press the button at the
+bottom of the Park tab: it goes from you to each company you may collect credits for, and back to you.
+
+- It counts for tickets and for photos, from the next one that is paid.
+- Only you see which company it is. Guests see the same prices as before.
+- If the company closes, or you may no longer collect for it, the credits go to you again.
+- The ride stays yours. The company only gets the credits.
 
 ## The Music tab
 

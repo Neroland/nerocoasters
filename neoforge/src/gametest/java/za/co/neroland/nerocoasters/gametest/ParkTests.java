@@ -3,6 +3,7 @@ package za.co.neroland.nerocoasters.gametest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,9 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import za.co.neroland.nerolandcore.economy.Business;
+import za.co.neroland.nerolandcore.economy.BusinessProvider;
+import za.co.neroland.nerolandcore.economy.Businesses;
 import za.co.neroland.nerolandcore.economy.Currency;
 import za.co.neroland.nerolandcore.economy.CurrencyApi;
 import za.co.neroland.nerolandcore.economy.CurrencyProvider;
@@ -92,6 +96,24 @@ final class ParkTests {
         @Override
         public void forgetPlayer(UUID player) {
             balances.remove(player);
+        }
+    }
+
+    /** Everyone may collect for one company. */
+    private static final class OneCompany implements BusinessProvider {
+
+        static final String NAME = "Skyline Parks";
+        static final UUID ACCOUNT = new UUID(7, 8);
+        private static final Business COMPANY = new Business(ACCOUNT, NAME);
+
+        @Override
+        public List<Business> of(UUID player) {
+            return List.of(COMPANY);
+        }
+
+        @Override
+        public Optional<Business> find(UUID account) {
+            return ACCOUNT.equals(account) ? Optional.of(COMPANY) : Optional.empty();
         }
     }
 
@@ -381,7 +403,10 @@ final class ParkTests {
         return pig;
     }
 
-    /** A guest pays the owner for a photo when they take it, at no more than it cost when it was shot. */
+    /**
+     * A guest pays the owner for a photo when they take it, at no more than it cost when it was shot; the next one pays the
+     * company the owner has chosen on the desk.
+     */
     static void paidPhoto(GameTestHelper helper) {
         BuiltRide built = new BuiltRide(helper);
         CurrencyProvider before = CurrencyApi.provider();
@@ -391,8 +416,10 @@ final class ParkTests {
         guest.snapTo(built.player.position());
         UUID id = guest.getUUID();
         UUID owner = built.player.getUUID();
+        Vec3 atTheDesk = built.player.position();
         new Steps(helper, () -> {
             CurrencyApi.setProvider(before);
+            Businesses.setProvider(null);
             helper.getLevel().getServer().getPlayerList().remove(guest);
             built.clear();
         }).now(built::layTrack).now(built::placeMachines).then(built::addCars)
@@ -422,6 +449,25 @@ final class ParkTests {
             built.check(bank.balances.get(id) == 5 && bank.balances.get(owner) == PRICE, "the owner is paid");
             built.check(built.ride().park().takings() == PRICE, "the takings were not counted");
             built.check(!PhotoBook.take(guest, 0, false) && bank.balances.get(id) == 5, "a photo is paid for once");
+        }).then(() -> built.run().ready()).now(() -> {
+            Businesses.setProvider(new OneCompany());
+            built.player.stopRiding();
+            built.player.snapTo(atTheDesk);
+            built.press(DeskMenu.BUTTON_PAYEE);
+            built.check(built.ride().park().company().equals(Optional.of(OneCompany.ACCOUNT)), "the company is not paid");
+            bank.balances.put(id, PRICE * 2L);
+            built.board();
+            built.car().interact(guest, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            built.check(built.run().send(), "the second train did not leave");
+        }).then(() -> !PhotoBook.of(guest).isEmpty()).now(() -> {
+            built.check(PhotoBook.take(guest, 0, false), "the second photo did not come out");
+            built.check(bank.balances.get(OneCompany.ACCOUNT) == PRICE * 2L && bank.balances.get(owner) == PRICE,
+                    "the company should have been paid, not the owner");
+        }).then(() -> built.run().ready()).now(() -> {
+            built.player.stopRiding();
+            built.player.snapTo(atTheDesk);
+            built.press(DeskMenu.BUTTON_PAYEE);
+            built.check(built.ride().park().company().isEmpty(), "the owner is paid again");
         }).start();
     }
 }

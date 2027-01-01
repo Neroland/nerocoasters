@@ -38,6 +38,9 @@ With **NeroEconomy**, or any other mod that keeps credits for Neroland Core, the
 a seat and for a photo. See [Gates and tickets](Gates-and-Tickets.md#tickets) and
 [On-ride photos](On-Ride-Photos.md#what-a-photo-costs). Without one everything is free.
 
+A mod with player companies, such as NeroEconomy, also lets guests pay one of the owner's companies. See
+[Letting a company run your ride](Control-Desk.md#letting-a-company-run-your-ride).
+
 ## Your own music
 
 With **NeroNotes** you can write a song and press it onto a Custom Disk. Then:

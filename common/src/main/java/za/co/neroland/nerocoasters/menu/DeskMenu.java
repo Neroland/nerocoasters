@@ -19,6 +19,8 @@ import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerolandcore.economy.Businesses;
+
 import za.co.neroland.nerocoasters.compat.MusicDisk;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.design.PlanCode;
@@ -45,7 +47,8 @@ import za.co.neroland.nerocoasters.server.TrackWork;
  * A Control Desk's readings and buttons for the ride with the nearest station or base. It keeps no items: a disk
  * put in for its song goes back to whoever put it there. Anybody may read it;
  * a button only does something for a player who may run or change the ride, and the server checks that on every press.
- * Nothing here says who the ride belongs to or who is riding; only its owner sees who else may run it.
+ * Nothing here says who the ride belongs to or who is riding; only its owner sees who else may run it, and
+ * whether a company of theirs is paid for it.
  */
 public class DeskMenu extends AbstractContainerMenu {
 
@@ -139,6 +142,8 @@ public class DeskMenu extends AbstractContainerMenu {
     public static final int BUTTON_MOBS = 71;
     /** From here, a button for each of {@link #PRICE_STEPS}, for the price of a photo. */
     public static final int BUTTON_PHOTO_PRICE = 72;
+    /** Changes who is paid for the ride: its owner or one of their companies. For the owner alone. */
+    public static final int BUTTON_PAYEE = 78;
     /** From here, a button for each choice of {@link Music}, and one that copies the song of the disk. */
     public static final int BUTTON_MUSIC = 85;
     public static final int BUTTON_COPY = BUTTON_MUSIC + Music.CHOICES;
@@ -382,9 +387,10 @@ public class DeskMenu extends AbstractContainerMenu {
         if (viewer != null && viewer.level() instanceof ServerLevel level && level.getGameTime() >= lookAt) {
             lookAt = level.getGameTime() + LOOK_TICKS;
             Ride ride = RidePower.rideNear(level, pos);
-            RidePayloads.DeskInfo now = ride == null ? new RidePayloads.DeskInfo(containerId, "", List.of(), List.of())
+            RidePayloads.DeskInfo now = ride == null ? new RidePayloads.DeskInfo(containerId, "", List.of(), List.of(),
+                    false, "")
                     : new RidePayloads.DeskInfo(containerId, ride.name(), people.operators(viewer, ride),
-                            people.near(viewer, ride, pos));
+                            people.near(viewer, ride, pos), DeskPeople.choice(viewer, ride), DeskPeople.company(viewer, ride));
             if (!now.equals(info) && CoasterNetwork.send(viewer, now)) {
                 info = now;
             }
@@ -446,6 +452,11 @@ public class DeskMenu extends AbstractContainerMenu {
             default -> button >= BUTTON_PRICE && button < BUTTON_PRICE + PRICE_STEPS.length
                     || button >= BUTTON_EVERY && button < BUTTON_EVERY + EVERY_STEPS.length || pricesPhotos(button);
         };
+    }
+
+    /** Whether the viewer may choose who is paid for the ride. Client only. */
+    public boolean choosesPayee() {
+        return info != null && info.choice();
     }
 
     private static boolean pricesPhotos(int button) {
@@ -560,6 +571,15 @@ public class DeskMenu extends AbstractContainerMenu {
         RideRun run = RideServer.run(level, ride);
         if (run == null || ride.flat() != null && coasterOnly(id)) {
             return false;
+        }
+        if (id == BUTTON_PAYEE) {
+            if (!DeskPeople.paid(sp, ride)) {
+                return false;
+            }
+            RideStore.get(level).setPark(ride, ride.park().withCompany(
+                    Businesses.next(sp.getUUID(), ride.park().company().orElse(null))));
+            lookAt = 0;
+            return true;
         }
         if (!(runs(id) ? TrackWork.mayRun(sp, ride) : TrackWork.mayEdit(sp, ride))) {
             TrackWork.say(sp, "not_yours");

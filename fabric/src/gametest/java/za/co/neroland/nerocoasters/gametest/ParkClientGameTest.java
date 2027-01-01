@@ -1,5 +1,9 @@
 package za.co.neroland.nerocoasters.gametest;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -10,12 +14,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 
+import za.co.neroland.nerolandcore.economy.Business;
+import za.co.neroland.nerolandcore.economy.BusinessProvider;
+import za.co.neroland.nerolandcore.economy.Businesses;
+
 import za.co.neroland.nerocoasters.client.RideSettings;
+import za.co.neroland.nerocoasters.client.screen.DeskScreen;
 import za.co.neroland.nerocoasters.client.screen.PhotoBoothScreen;
 import za.co.neroland.nerocoasters.client.screen.PhotoScreen;
 import za.co.neroland.nerocoasters.client.screen.SettingsScreen;
 import za.co.neroland.nerocoasters.entity.CarEntity;
 import za.co.neroland.nerocoasters.item.PhotoItem;
+import za.co.neroland.nerocoasters.menu.DeskMenu;
 import za.co.neroland.nerocoasters.menu.PhotoBoothMenu;
 import za.co.neroland.nerocoasters.ride.Ride;
 import za.co.neroland.nerocoasters.ride.RideStore;
@@ -24,7 +34,8 @@ import za.co.neroland.nerocoasters.server.TrackWork;
 
 /**
  * DEV ONLY: a guest's visit in a real client. Rides past a Ride Camera with raised arms, takes the photo at the booth,
- * opens it, and opens the settings. Fails when an arm stays down, no photo is taken or a screen does not open.
+ * opens it, and opens the settings. Then, as an owner at the Control Desk, lets a company be paid. Fails when an arm stays
+ * down, no photo is taken, a screen does not open or the company is not chosen.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class ParkClientGameTest implements FabricClientGameTest {
@@ -120,6 +131,63 @@ public final class ParkClientGameTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("park_settings");
             context.setScreen(() -> null);
+            payACompany(context, world);
+        }
+    }
+
+    /** The desk of a ride the player owns: its Park page lets them choose a company, and nobody but them. */
+    private static void payACompany(ClientGameTestContext context, TestSingleplayerContext world) {
+        BlockPos desk = new BlockPos(6, -60, -2);
+        world.getServer().runCommand("setblock 6 -60 -2 nerocoasters:control_desk[facing=south]");
+        int id = world.getServer().computeOnServer(server -> {
+            RideStore store = RideStore.get(FirstRideClientGameTest.level(server));
+            Ride show = store.rides().iterator().next();
+            store.remove(show);
+            Ride ride = store.add(server.getPlayerList().getPlayers().get(0).getUUID(), show.nodes(), show.closed(), false);
+            store.setPark(ride, ride.park().withPrice(25).withPhotoPrice(10).withPaid(1_340));
+            Businesses.setProvider(new OneCompany());
+            return ride.id();
+        });
+        try {
+            context.waitTicks(20);
+            world.getServer().runOnServer(server -> DeskMenu.open(FirstRideClientGameTest.level(server), desk,
+                    server.getPlayerList().getPlayers().get(0)));
+            context.waitForScreen(DeskScreen.class);
+            context.waitTicks(30);
+            context.clickScreenButton("nerocoasters.desk.tab.park");
+            context.waitTicks(10);
+            context.takeScreenshot("park_desk_owner");
+            context.clickScreenButton("nerocoasters.desk.payee.you");
+            context.getInput().setCursorPos(0, 0);
+            context.waitTicks(40);
+            context.takeScreenshot("park_desk_company");
+            world.getServer().runOnServer(server -> {
+                RideStore store = RideStore.get(FirstRideClientGameTest.level(server));
+                if (!store.ride(id).park().company().equals(Optional.of(OneCompany.ACCOUNT))) {
+                    throw new AssertionError("the company was not chosen");
+                }
+            });
+            context.setScreen(() -> null);
+        } finally {
+            world.getServer().runOnServer(server -> Businesses.setProvider(null));
+        }
+    }
+
+    /** Everyone may collect for one company. */
+    private static final class OneCompany implements BusinessProvider {
+
+        static final String NAME = "Skyline Parks";
+        static final UUID ACCOUNT = new UUID(7, 8);
+        private static final Business COMPANY = new Business(ACCOUNT, NAME);
+
+        @Override
+        public List<Business> of(UUID player) {
+            return List.of(COMPANY);
+        }
+
+        @Override
+        public Optional<Business> find(UUID account) {
+            return ACCOUNT.equals(account) ? Optional.of(COMPANY) : Optional.empty();
         }
     }
 }

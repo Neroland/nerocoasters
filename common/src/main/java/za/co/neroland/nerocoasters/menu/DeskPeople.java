@@ -11,6 +11,9 @@ import net.minecraft.world.phys.Vec3;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.nerolandcore.economy.Business;
+import za.co.neroland.nerolandcore.economy.Businesses;
+
 import za.co.neroland.nerocoasters.network.RidePayloads.Person;
 import za.co.neroland.nerocoasters.ride.Park;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -27,6 +30,9 @@ final class DeskPeople {
     static final int MOST = 64;
     /** How far from the desk a player can be added, in blocks. */
     static final double REACH = 16;
+
+    /** The longest company name the desk shows. */
+    private static final int MAX_COMPANY = 64;
 
     private final List<UUID> known = new ArrayList<>();
 
@@ -96,6 +102,23 @@ final class DeskPeople {
         ServerPlayer player = viewer.level().getServer().getPlayerList().getPlayer(picked);
         return player == null || park.operators().size() >= Park.MOST_OPERATORS
                 || !addable(viewer, player, ride, desk) ? null : park.withOperator(picked, true);
+    }
+
+    /** Whether the money of {@code ride} is the viewer's own; not even an operator of the server is asked or told. */
+    static boolean paid(ServerPlayer viewer, Ride ride) {
+        return viewer.getUUID().equals(ride.owner()) && Businesses.available();
+    }
+
+    /** Whether the viewer has a company to choose from. */
+    static boolean choice(ServerPlayer viewer, Ride ride) {
+        return paid(viewer, ride) && !Businesses.of(viewer.getUUID()).isEmpty();
+    }
+
+    /** The company paid for {@code ride}, for its owner's eyes only; empty while they are paid themselves. */
+    static String company(ServerPlayer viewer, Ride ride) {
+        String name = choice(viewer, ride) ? Businesses.chosen(viewer.getUUID(), ride.park().company().orElse(null))
+                .map(Business::name).orElse("") : "";
+        return name.length() > MAX_COMPANY ? name.substring(0, MAX_COMPANY) : name;
     }
 
     /** What the server last knew {@code player} as; a question mark when it does not remember. */

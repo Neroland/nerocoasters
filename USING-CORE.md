@@ -36,6 +36,7 @@ from:
 | `data.PlayerDataExport` | The owner's rides in Core's export and in `/nerocoasters privacy export` |
 | `protection.ClaimChecks` | Asking whether a player may lay track on protected ground |
 | `economy.CurrencyApi` | Paying for a ticket or a photo, from the guest to the ride's owner; without a provider everything is free |
+| `economy.Businesses` | Letting a ride's owner choose one of their companies to be paid instead; without a provider there is no choice |
 | `progression.ProgressionGates` | The player milestones in `data/nerocoasters/neroland_gates/` (`progression/CoasterMilestones`): written, never read for access |
 | `event.ThresholdEvents` | The channel `nerocoasters:guests_carried` (`progression/GuestCount`); the scope is a dimension id |
 | `map` (`MapLayerProvider`, `MapLayerRegistry`) | The layers `nerocoasters:rides` and `nerocoasters:rides_nearby` (`map/`) |

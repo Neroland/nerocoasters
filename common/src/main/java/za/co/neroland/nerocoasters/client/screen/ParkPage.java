@@ -35,6 +35,7 @@ final class ParkPage {
     private Flat.Push sooner;
     private Flat.Push later;
     private Flat.Push mobs;
+    private Flat.Push payee;
     private Flat.Reading runs;
     private Flat.Reading operators;
     private final Flat.Push[][] acts = new Flat.Push[LISTS][DeskLayout.ROWS];
@@ -78,6 +79,8 @@ final class ParkPage {
         later = step(DeskLayout.LATER, "+", "every.hover", () -> DeskMenu.every(size(5, 30, 30)));
         mobs = screen.own(DeskLayout.MOBS, Flat.Kind.SWITCH, say("mobs"), say("mobs.hover"),
                 () -> screen.press(DeskMenu.BUTTON_MOBS));
+        payee = screen.own(DeskLayout.PAYEE, Flat.Kind.PLAIN, say("payee.you"), say("payee.hover"),
+                () -> screen.press(DeskMenu.BUTTON_PAYEE));
         screen.readingAt(DeskLayout.PRICE).say(say("price.hover"));
         screen.readingAt(DeskLayout.PHOTO_PRICE).say(say("photo_price.hover"));
         screen.readingAt(DeskLayout.TAKINGS).say(say("takings.hover"));
@@ -140,8 +143,12 @@ final class ParkPage {
 
     private @Nullable Person person(int list, int row) {
         List<Person> people = people(list);
-        int at = DeskLayout.first(pages[list], people.size()) + row;
-        return at < people.size() ? people.get(at) : null;
+        int at = DeskLayout.first(pages[list], people.size(), rows()) + row;
+        return row < rows() && at < people.size() ? people.get(at) : null;
+    }
+
+    private int rows() {
+        return DeskLayout.rows(menu.choosesPayee());
     }
 
     private String known() {
@@ -169,8 +176,13 @@ final class ParkPage {
         runs.say(screen.says("runs.hover"));
         operators.say(screen.says("operators.hover"));
         mobs.show(menu.active(DeskMenu.BUTTON_MOBS), menu.is(DeskMenu.MOBS));
+        payee.there(here && menu.choosesPayee());
+        if (menu.choosesPayee()) {
+            String company = menu.info().company();
+            payee.setMessage(company.isEmpty() ? say("payee.you") : say("payee.company", company));
+        }
         for (int list = 0; list < LISTS; list++) {
-            nexts[list].there(here && people(list).size() > DeskLayout.ROWS);
+            nexts[list].there(here && people(list).size() > rows());
             for (int row = 0; row < DeskLayout.ROWS; row++) {
                 Person person = person(list, row);
                 acts[list][row].there(here && person != null);
