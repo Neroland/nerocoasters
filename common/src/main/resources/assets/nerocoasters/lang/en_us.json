@@ -928,5 +928,7 @@
   "nerocoasters.tune.7": "Last level",
   "nerocoasters.settings.music": "Ride music: %s",
   "nerocoasters.settings.music.hover": "How loud the music on board is for you. Press for the next step.",
-  "nerocoasters.track.strength": "Signal strength: %s"
+  "nerocoasters.track.strength": "Signal strength: %s",
+  "season.nerocoasters.rides": "Finish rides",
+  "season.nerocoasters.loops": "Finish coaster rides that go upside down"
 }

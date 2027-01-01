@@ -95,6 +95,10 @@ park with five rides and a hundred guests.
 With **NeroTrophies** there are ten trophies to earn, from All Aboard for your first ride to Park Legend for having all the
 others. Together they make the collection Theme Park.
 
+A server's **Trophy Season** can also draw two challenges from NeroCoasters: finish rides, on a coaster or a flat ride, and
+finish coaster rides that go upside down. You have to stay on board to the end. The rides of the gallery and the demo world
+do not count.
+
 ### For pack makers
 
 NeroCoasters opens these milestones with Neroland Core, one for each player. Nothing in the mod ever asks for them, so

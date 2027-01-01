@@ -31,6 +31,7 @@ import io.sentry.protocol.SentryStackTrace;
 import za.co.neroland.nerocoasters.NeroCoastersCommon;
 import za.co.neroland.nerocoasters.config.NeroCoastersConfig;
 import za.co.neroland.nerocoasters.platform.Services;
+import za.co.neroland.nerolandcore.telemetry.RegistrationKnockOn;
 
 /**
  * Crash/error reporting for NeroCoasters via Sentry (EU ingest), built to satisfy both the
@@ -155,7 +156,8 @@ public final class NeroCoastersTelemetry {
         boolean dev = Services.PLATFORM.isDevelopmentEnvironment();
         // Dev/IDE runs report under a dedicated environment so they never mix with real releases.
         SentryOptions options = baseOptions(modVersion, dev ? "development" : environmentOf(modVersion));
-        options.setBeforeSend((event, hint) -> ForeignMixinFailure.matches(event) ? null : filterAndScrub(event));
+        options.setBeforeSend((event, hint) -> ForeignMixinFailure.matches(event)
+                || RegistrationKnockOn.matches(event.getThrowable()) ? null : filterAndScrub(event));
         IScopes own = isolatedScopes(options, "nerocoasters");
         scopes = own;
         own.configureScope(scope -> {

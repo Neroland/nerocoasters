@@ -6,7 +6,7 @@ NeroCoasters is the roller coaster mod of the Neroland mod family, built on **Ne
 stations and the park around them. It never duplicates a sibling: item transport by rail is NeroLogistics' Freight Trains,
 and energy, the Field Repair Kit, batteries and the HUD notification stack are Core's.
 
-**Status: 1.1.1** (`mod_version`; Core pin 1.41.0): the Ride Designer, the Builder Cart and eight coaster families
+**Status: 1.2.0** (`mod_version`; Core pin 1.42.0): the Ride Designer, the Builder Cart and eight coaster families
 (Steel, Mine Train, Timber, Spinner, Inverted, Wing, Single Rail, Mag), each with its own track, supports, train and limits,
 and paint for all of them. A Ride Designer edits
 a ride's *plan* from twenty-seven parts or a ready-made ride, shows it as a ghost, sends a ghost train round it, rates it and
@@ -109,6 +109,8 @@ The rules of the ride code:
   (`link/`, contract in `USING-NEROLINK.md`) goes last in init and sends no place; raise `RideLinkModule.SCHEMA_VERSION` when a section changes its shape.
 - **Milestones** (`progression/CoasterMilestones`, files in `data/nerocoasters/neroland_gates/`) are records for quests and trophies: written, never read to allow anything, and
   the UUID goes only into `ProgressionGates.open`. `progression/GuestCount` fires `nerocoasters:guests_carried` with a dimension id as its scope. Quest packs read the ids: never rename one.
+- **Deeds** (`progression/RideDeeds`) go to Core each time a player finishes a ride, never on a show ride; an id is never renamed. NeroTrophies' season
+  challenges over them are data in `data/nerocoasters/neroland_seasons/` (`SeasonDataTest`).
 - **Quests and trophies** are data only: the chapter `park_life` in `data/nerocoasters/neroquests/`, `neroland_trophies/` and the collection `theme_park`.
   `progression/QuestPackTest` checks them. No quest depends on a gate that a server setting or another mod can keep shut.
 - **Fairground for NeroColonies** (1.0.0 or later), data only: three blueprint levels and a morale file (2, 3 and 4), written by `tools/gen_colony_blueprints.py`

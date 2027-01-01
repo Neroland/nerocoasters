@@ -6,8 +6,21 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
+Requires Neroland Core 1.42.0 or newer.
+
+### Added
+
+- Finished rides, and coaster rides that go upside down, count towards NeroTrophies' Trophy Seasons: two season challenges.
+
+### Changed
+
+- Built against Neroland Core 1.42.0 and Nerospace 2.25.3.
+
 ### Fixed
 
+- Errors that only follow from another mod's failed start are no longer sent as crash reports.
 - For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
 
 ## [1.1.1] - 2026-12-30
