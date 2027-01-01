@@ -6,20 +6,6 @@ All notable changes to NeroCoasters are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.3.0] - 2027-01-01
-
-Requires Neroland Core 1.42.0 or newer.
-
-### Added
-
-- A company can run your ride: on the Control Desk's Park tab the owner chooses whether guests pay them or one of their companies, for
-  tickets and for photos. This needs a mod with player companies, such as NeroEconomy.
-
-### Changed
-
-- The server and its players need the same version of NeroCoasters from this release on.
-- Built against newer NeoForge versions for Minecraft 26.3 and 26.4.1.
-
 ## [1.2.0] - 2027-01-01
 
 Requires Neroland Core 1.42.0 or newer.
@@ -27,10 +13,14 @@ Requires Neroland Core 1.42.0 or newer.
 ### Added
 
 - Finished rides, and coaster rides that go upside down, count towards NeroTrophies' Trophy Seasons: two season challenges.
+- A company can run your ride: on the Control Desk's Park tab the owner chooses whether guests pay them or one of their companies, for
+  tickets and for photos. This needs a mod with player companies, such as NeroEconomy.
 
 ### Changed
 
 - Built against Neroland Core 1.42.0 and Nerospace 2.25.3.
+- The server and its players need the same version of NeroCoasters from this release on.
+- Built against newer NeoForge versions for Minecraft 26.3 and 26.4.1.
 
 ### Fixed
 
