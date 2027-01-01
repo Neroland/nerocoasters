@@ -1,0 +1,13 @@
+{
+  "icon": "nerocoasters:steel_car",
+  "requires_mods": [
+    "nerocoasters"
+  ],
+  "deed": "nerocoasters:ride_finished",
+  "steps": [
+    5,
+    15,
+    40
+  ],
+  "daily": 8
+}

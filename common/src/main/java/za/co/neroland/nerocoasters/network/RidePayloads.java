@@ -268,9 +268,11 @@ public final class RidePayloads {
      * @param name      what the ride is called, or an empty string
      * @param operators who may run the ride; empty for anybody but its owner and the operators of the server
      * @param near      who could be added, under the same rule
+     * @param choice    whether the viewer owns the ride and may have a company of theirs paid for it
+     * @param company   the name of the company that is paid; empty for the owner, and always for anybody else
      */
-    public record DeskInfo(int menu, String name, List<Person> operators, List<Person> near)
-            implements CustomPacketPayload {
+    public record DeskInfo(int menu, String name, List<Person> operators, List<Person> near, boolean choice,
+            String company) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<DeskInfo> TYPE = payloadType("desk_info");
         public static final StreamCodec<FriendlyByteBuf, DeskInfo> STREAM_CODEC = StreamCodec.of((b, p) -> {
@@ -278,7 +280,10 @@ public final class RidePayloads {
             b.writeUtf(p.name, TEXT);
             writePeople(b, p.operators);
             writePeople(b, p.near);
-        }, b -> new DeskInfo(b.readVarInt(), b.readUtf(TEXT), readPeople(b), readPeople(b)));
+            b.writeBoolean(p.choice);
+            b.writeUtf(p.company, TEXT);
+        }, b -> new DeskInfo(b.readVarInt(), b.readUtf(TEXT), readPeople(b), readPeople(b), b.readBoolean(),
+                b.readUtf(TEXT)));
 
         private static void writePeople(FriendlyByteBuf b, List<Person> people) {
             b.writeVarInt(people.size());

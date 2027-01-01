@@ -29,7 +29,7 @@ Good to know:
 - A ticket is good for 10 minutes and for one ride. If you never leave the station, you never pay.
 - If you can't pay when the train is about to leave, you are set down first.
 - If the price changes, you are shown the new one before you can take a ticket.
-- The credits go to the ride's owner.
+- The credits go to the ride's owner, or to [their company](Control-Desk.md#letting-a-company-run-your-ride).
 - The owner, the people who help run the ride, server operators and players in creative mode ride for free.
 - A ride that belongs to nobody is always free.
 

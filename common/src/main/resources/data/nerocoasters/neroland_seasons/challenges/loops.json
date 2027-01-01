@@ -1,0 +1,13 @@
+{
+  "icon": "nerocoasters:inverted_car",
+  "requires_mods": [
+    "nerocoasters"
+  ],
+  "deed": "nerocoasters:loop_finished",
+  "steps": [
+    3,
+    10,
+    25
+  ],
+  "daily": 5
+}

@@ -107,6 +107,7 @@ public final class CoasterData {
                 }
                 row.addProperty("photo_price", ride.park().photoPrice());
                 row.addProperty("takings", ride.park().takings());
+                ride.park().company().ifPresent(account -> row.addProperty("paid_to_company", account.toString()));
                 rides.add(row);
             }
         }

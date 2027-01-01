@@ -16,6 +16,7 @@ import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.physics.TrainMotion;
 import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.progression.GuestCount;
+import za.co.neroland.nerocoasters.progression.RideDeeds;
 import za.co.neroland.nerocoasters.ride.CarPlaces;
 import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Guide;
@@ -387,6 +388,7 @@ final class RideTrains implements Runner {
         if (crew.fast) {
             CoasterMilestones.record(server, player.getUUID(), CoasterMilestones.HUNDRED_KMH);
         }
+        RideDeeds.finished(player, ride, crew.upsideDown);
     }
 
     /** Whether somebody sits in a train that waits out on the track. */

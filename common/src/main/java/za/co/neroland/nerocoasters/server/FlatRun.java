@@ -19,6 +19,7 @@ import za.co.neroland.nerocoasters.network.RidePayloads;
 import za.co.neroland.nerocoasters.physics.RideForces;
 import za.co.neroland.nerocoasters.progression.CoasterMilestones;
 import za.co.neroland.nerocoasters.progression.GuestCount;
+import za.co.neroland.nerocoasters.progression.RideDeeds;
 import za.co.neroland.nerocoasters.ride.Dispatch;
 import za.co.neroland.nerocoasters.ride.Guide;
 import za.co.neroland.nerocoasters.ride.Ride;
@@ -374,6 +375,7 @@ final class FlatRun implements Runner {
         for (ServerPlayer player : players(number)) {
             CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.FIRST_RIDE);
             CoasterMilestones.record(level.getServer(), player.getUUID(), CoasterMilestones.rode(flat.kind()));
+            RideDeeds.finished(player, ride, false);
         }
     }
 

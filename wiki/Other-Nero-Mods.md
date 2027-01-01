@@ -38,6 +38,9 @@ With **NeroEconomy**, or any other mod that keeps credits for Neroland Core, the
 a seat and for a photo. See [Gates and tickets](Gates-and-Tickets.md#tickets) and
 [On-ride photos](On-Ride-Photos.md#what-a-photo-costs). Without one everything is free.
 
+A mod with player companies, such as NeroEconomy, also lets guests pay one of the owner's companies. See
+[Letting a company run your ride](Control-Desk.md#letting-a-company-run-your-ride).
+
 ## Your own music
 
 With **NeroNotes** you can write a song and press it onto a Custom Disk. Then:
@@ -94,6 +97,10 @@ park with five rides and a hundred guests.
 
 With **NeroTrophies** there are ten trophies to earn, from All Aboard for your first ride to Park Legend for having all the
 others. Together they make the collection Theme Park.
+
+A server's **Trophy Season** can also draw two challenges from NeroCoasters: finish rides, on a coaster or a flat ride, and
+finish coaster rides that go upside down. You have to stay on board to the end. The rides of the gallery and the demo world
+do not count.
 
 ### For pack makers
 

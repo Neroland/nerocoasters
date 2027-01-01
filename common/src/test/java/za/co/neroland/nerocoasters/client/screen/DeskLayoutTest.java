@@ -64,13 +64,28 @@ class DeskLayoutTest {
     }
 
     @Test
+    void whoIsPaidTakesTheListsLastRow() {
+        assertEquals(DeskLayout.ROWS, DeskLayout.rows(false));
+        List<Box> all = new ArrayList<>(List.of(DeskLayout.PAYEE));
+        for (int list = 0; list < 2; list++) {
+            all.add(DeskLayout.heading(list));
+            all.add(DeskLayout.next(list));
+            for (int row = 0; row < DeskLayout.rows(true); row++) {
+                all.add(DeskLayout.person(list, row));
+                all.add(DeskLayout.act(list, row));
+            }
+        }
+        apart(all);
+    }
+
+    @Test
     void behindTheLastNamesComeTheFirst() {
         int rows = DeskLayout.ROWS;
-        assertEquals(0, DeskLayout.first(0, 0));
-        assertEquals(0, DeskLayout.first(3, rows));
-        assertEquals(rows, DeskLayout.first(1, rows + 1));
-        assertEquals(0, DeskLayout.first(2, rows + 1));
-        assertEquals(rows, DeskLayout.first(3, 2 * rows));
+        assertEquals(0, DeskLayout.first(0, 0, rows));
+        assertEquals(0, DeskLayout.first(3, rows, rows));
+        assertEquals(rows, DeskLayout.first(1, rows + 1, rows));
+        assertEquals(0, DeskLayout.first(2, rows + 1, rows));
+        assertEquals(rows, DeskLayout.first(3, 2 * rows, rows));
     }
 
     @Test

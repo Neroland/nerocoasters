@@ -878,6 +878,9 @@
   "nerocoasters.desk.photo_price": "Photos",
   "nerocoasters.desk.photo_price.hover": "What a guest pays for a photo at a Photo Booth. Hold Shift for steps of 10, Ctrl for steps of 100.",
   "nerocoasters.desk.photo_price.off": "Payments off",
+  "nerocoasters.desk.payee.company": "Paid to: %s",
+  "nerocoasters.desk.payee.hover": "Press to choose between yourself and your companies. Only you see this.",
+  "nerocoasters.desk.payee.you": "Paid to: you",
   "nerocoasters.desk.takings": "Takings",
   "nerocoasters.desk.takings.hover": "The credits guests have paid for tickets and photos so far. Only the total is kept, not who paid.",
   "nerocoasters.ticket.photo_paid": "You paid %s credits for the photo",
@@ -928,5 +931,7 @@
   "nerocoasters.tune.7": "Last level",
   "nerocoasters.settings.music": "Ride music: %s",
   "nerocoasters.settings.music.hover": "How loud the music on board is for you. Press for the next step.",
-  "nerocoasters.track.strength": "Signal strength: %s"
+  "nerocoasters.track.strength": "Signal strength: %s",
+  "season.nerocoasters.rides": "Finish rides",
+  "season.nerocoasters.loops": "Finish coaster rides that go upside down"
 }

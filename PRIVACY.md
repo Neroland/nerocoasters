@@ -12,16 +12,19 @@ One store, the ride store, kept with the world on the server:
 | The game UUID of each ride's owner | So only the owner (and server operators) can change the ride | The ride is removed, or the owner's data is erased |
 | The game UUIDs of the people who help run the ride, at most 16, chosen by its owner | So they can send its trains, open and close it and set its price | The owner takes them off, the ride is removed, or their data is erased |
 | The name the owner gave the ride | To show it | The ride is removed, or the owner's data is erased |
+| The account number of the company the owner lets their guests pay, if they chose one | So the credits go to that company | The owner chooses themselves again, the ride is removed, or the owner's data is erased |
 
 The rest of the store is world data: where the track runs, how the ride is set up, the plan drawn in a Ride Designer,
 how far a Builder Cart has come, the prices of a seat and a photo, and the music it plays. None of it says who drew the plan, who started the build or who brought the
-materials. A ride also counts how often it ran, how many guests it had and how many credits they paid its owner, without saying who they were. A song copied from a NeroNotes
+materials. A ride also counts how often it ran, how many guests it had and how many credits they paid, without saying who they were. A song copied from a NeroNotes
 disk, into a ride or a Ride Speaker, is kept as notes only: never its title or its composer. The steps that Undo goes back through are kept in memory only and hold nothing but the plan.
 
 NeroCoasters never records who rode a ride, how often, or when. Who sits in a car is known only while they sit in it.
 Nothing about a player is written to the log. What the server sends to players about a ride holds no player, with one
 exception: the owner and server operators see the names of the people who help run the ride, and of players near the desk
 who could be added. The names are looked up while the screen is open and are not kept.
+Which company a ride pays is shown only to its owner, not to guests, the people who help run the ride or server operators. Its
+name is looked up in the mod that keeps companies and is not stored.
 
 ## Milestones
 
@@ -64,10 +67,10 @@ Your ride settings, such as a level horizon, are in `config/nerocoasters-client.
 ## Your rights
 
 - **See and export.** `/nerocoasters privacy export` shows everything NeroCoasters keeps about you, to copy: for each
-  ride you own, its world, number, name, the number of Track Nodes, the place of its first node, the price of a photo, the credits it took in, the music it plays and, for a flat ride, its kind and the place of its base, and for each ride you help run, its world and number. Neroland Core's
+  ride you own, its world, number, name, the number of Track Nodes, the place of its first node, the price of a photo, the credits it took in, whether a company is paid for it, the music it plays and, for a flat ride, its kind and the place of its base, and for each ride you help run, its world and number. Neroland Core's
   own export includes the same.
 - **Erase.** When your data is erased through Neroland Core, your rides stay standing but belong to nobody and lose
-  their names and the total of credits they took in, and you are taken off every ride you help run. The store's backup copy is refreshed at once, so nothing of yours is left in it.
+  their names, the total of credits they took in and the company that was paid, and you are taken off every ride you help run. The store's backup copy is refreshed at once, so nothing of yours is left in it.
 
 ## Crash reports (telemetry)
 

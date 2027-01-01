@@ -29,7 +29,7 @@ picture, and you pay when you take the photo. Looking is always free.
 
 - You never pay more than the price at the moment the picture was taken.
 - If you can't pay, the game tells you the price and the picture stays in the booth.
-- The credits go to the ride's owner. The owner, the people who help run the ride, server operators and players in creative mode pay nothing.
+- The credits go to the ride's owner, or to [their company](Control-Desk.md#letting-a-company-run-your-ride). The owner, the people who help run the ride, server operators and players in creative mode pay nothing.
 - It needs a mod that keeps credits, such as NeroEconomy. Without one, photos are free.
 
 ## The Ride Photo

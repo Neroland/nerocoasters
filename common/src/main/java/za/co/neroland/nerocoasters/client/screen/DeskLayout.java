@@ -58,6 +58,9 @@ final class DeskLayout {
     private static final int LISTS_Y = 142;
     private static final int ROW_H = 14;
 
+    /** Who is paid, in place of the lists' last row for an owner who can choose. */
+    static final Box PAYEE = new Box(X, LISTS_Y + (ROWS - 1) * ROW_H, INNER, ROW_H - 1);
+
     private static final int MUSIC_Y = 30;
     private static final int MUSIC_H = 15;
     private static final int THIRD = (INNER - 2 * GAP) / 3;
@@ -104,9 +107,14 @@ final class DeskLayout {
         return new Box(X + list * (HALF + GAP) + HALF - STEP_W, LISTS_Y + row * ROW_H, STEP_W, ROW_H - 1);
     }
 
-    /** The first row shown on {@code page} of a list of {@code size}; behind the last page comes the first. */
-    static int first(int page, int size) {
-        int pages = Math.max(1, (size + ROWS - 1) / ROWS);
-        return page % pages * ROWS;
+    /** How many players of a list are shown, {@code payee} while {@link #PAYEE} is. */
+    static int rows(boolean payee) {
+        return payee ? ROWS - 1 : ROWS;
+    }
+
+    /** The first row shown on {@code page} of a list of {@code size}, {@code rows} at once; behind the last page comes the first. */
+    static int first(int page, int size, int rows) {
+        int pages = Math.max(1, (size + rows - 1) / rows);
+        return page % pages * rows;
     }
 }
